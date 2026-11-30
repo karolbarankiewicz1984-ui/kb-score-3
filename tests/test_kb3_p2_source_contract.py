@@ -224,3 +224,32 @@ class CardContractTests(unittest.TestCase):
         self.assertEqual(counts["card_units"]["total"].reason, "NATIVE_CARD_EVENT_SEMANTICS_UNVERIFIED")
         counts = validate(FIXTURE, cards=source(cards([])), card_rule=CARD_RULE)
         self.assertEqual(counts["card_units"]["total"].value, 0)
+
+
+class MalformedRuleMetadataTests(unittest.TestCase):
+    def test_blank_or_nontext_review_metadata_cannot_approve_stat_counts(self):
+        payload = stats()
+        for field, value in (("definition_ref", "  "), ("definition_ref", 42),
+                             ("format_type", ""), ("native_period", "  ")):
+            with self.subTest(field=field, value=value):
+                rule = replace(RULES["fouls_called"], **{field: value})
+                result = validate(FIXTURE, stats=source(payload), stat_rules={"fouls_called": rule})
+                count = result["fouls_called"]["total"]
+                self.assertEqual((count.status, count.value), ("UNKNOWN", None))
+
+    def test_half_time_policy_must_be_boolean(self):
+        for value in ("false", 0, None):
+            with self.subTest(value=value):
+                result = validate(FIXTURE, cards=source(cards([])),
+                                  card_rule=replace(CARD_RULE, include_half_time=value))
+                self.assertEqual(result["yellow_cards"]["total"].status, "UNKNOWN")
+                self.assertIsNone(result["yellow_cards"]["total"].value)
+
+    def test_host_reference_must_be_nonblank_text(self):
+        captured = source(stats())
+        for value in ("  ", 42):
+            with self.subTest(value=value):
+                evidence = replace(captured, host=replace(captured.host, reference=value))
+                count = validate(FIXTURE, stats=evidence, stat_rules=RULES)["fouls_called"]["total"]
+                self.assertEqual((count.status, count.value, count.reason),
+                                 ("QUARANTINE", None, "HOST_PROOF_NOT_BOUND_TO_PAYLOAD"))
