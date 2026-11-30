@@ -1,5 +1,24 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## Aktualizacja obowiązującej kolejki — 30.11.2026
+
+Poniższa aktualizacja zastępuje nieaktualne statusy i liczniki historycznej migawki 24.11, która pozostaje niżej jako dokument dowodowy. Zawsze sprawdzać późniejsze wpisy [ZMIANY.md](ZMIANY.md) i rzeczywiste receipts. Nie ponawiać zadań zakończonych.
+
+| Obszar | Stan 30.11 | Następna akcja |
+| --- | --- | --- |
+| ESP host proofs / TUR 9 / PR193/196/197 | ZAKOŃCZONE | Nie powtarzać napraw. Naturalny cykl 30.11: 346 poświadczonych, 285 rozliczonych; kolejny forecast +10 = 356 zamrożonych, nowych proofs nie zakładać. |
+| P0 HOLDOUT50 | OTWARTE | Naprawić drift bazy względem settle receipt bez osłabiania guardów; rzeczywiste CI i niezależny review. |
+| P1 audyt i GATE16 | CZĘŚCIOWO WYKONANE | Audyt 285 i per liga/bin zweryfikowany; 138 post-fit nie oznacza strict post-review, T=.7 nie zmieniać. |
+| P1 GATE17 | ZBIERA DANE | 167 wspólnych, 3/8 tygodni; 5 dalszych bloków, CI95, pełne porównanie challengerów. |
+| P2 issue #190 / PR194 | DRAFT, NOWE REGRESJE | Kod i 3 nowe testy w head 1cc14dc6f216f012af8d6074a55bd46052657cb2, CI niepotwierdzone. Osiem UNKNOWN; nie zatwierdzać bez dowodów. Następnie syntetyczny prototyp pozabramkowy i osobny ledger po odbiorze targetu. |
+| P3 xG5/V3-R | AUDYT WYKONANY, BADANIA OTWARTE | Nie duplikować ablacji 1457/625. Przygotować niezależny forward challenger xG/ensemble na poświadczonych danych, bez auto-promocji. |
+| 3 shifted / GATE14 strict / private store | ZABLOKOWANE DOWODEM | Lokalny dowód źródeł i zgodności; nie żądać sekretów, nie publikować plaintext, nie blokować innych prac. |
+| P4 automatyzacja | GODZINOWA WYŁĄCZONA | Jednorazowy kompleksowy cykl Codex według [specyfikacji i kryteriów odbioru](KB3_CODEX_ONE_PASS_ACCEPTANCE_2026-11-30.md); istniejące harmonogramy GitHub Actions bez zmian. |
+
+Formalnie 15/29. Bez dodatkowych płatnych zapytań, refitu, promocji i naruszania TEST. Szczegóły metryk i dowodów w wpisie KB3-P1-P4-AUDIT-AND-ACTIVE-QUEUE w ZMIANY.md.
+
+---
+
 **Checkpoint:** 24.11.2026, Europe/Warsaw. **Jedyny punkt odniesienia dla bieżących rekomendacji:** poniższa tabela *razem z najnowszym realnym M0 receipt*. Ten dokument jest migawką i **nie aktualizuje się automatycznie**. Przy następnych odpowiedziach najpierw odczytać najnowszy receipt i tę tabelę. Starsze liczby w issue #188 (60, 49 i 8) są wyłącznie historyczne.
 
 **Zasada oznaczeń:** `WYKONANE` = działający kod/odbiór potwierdzony; `DZIAŁA — ZBIERA DANE` = mechanizm funkcjonuje, ale formalna jakość/nowa kohorta wciąż otwarte; `ZABLOKOWANE` = wymaga konkretnego dowodu lub rzeczywistego wyniku, nie powtarzać implementacji; `DO ZROBIENIA` = konkretna nowa praca, której dotąd nie zakończono. Statusy **nie** zastępują formalnych GATE.
