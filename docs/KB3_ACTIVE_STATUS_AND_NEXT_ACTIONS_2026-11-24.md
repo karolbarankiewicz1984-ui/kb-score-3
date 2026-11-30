@@ -13,7 +13,7 @@ Poniższa aktualizacja zastępuje nieaktualne statusy i liczniki historycznej mi
 | P2 issue #190 / PR194 | DRAFT, NOWE REGRESJE | Kod i 3 nowe testy w head 1cc14dc6f216f012af8d6074a55bd46052657cb2, CI niepotwierdzone. Osiem UNKNOWN; nie zatwierdzać bez dowodów. Następnie syntetyczny prototyp pozabramkowy i osobny ledger po odbiorze targetu. |
 | P3 xG5/V3-R | AUDYT WYKONANY, BADANIA OTWARTE | Nie duplikować ablacji 1457/625. Przygotować niezależny forward challenger xG/ensemble na poświadczonych danych, bez auto-promocji. |
 | 3 shifted / GATE14 strict / private store | ZABLOKOWANE DOWODEM | Lokalny dowód źródeł i zgodności; nie żądać sekretów, nie publikować plaintext, nie blokować innych prac. |
-| P4 automatyzacja | ZAKTUALIZOWANA | Aktywny rozwój: wybierać wykonalne zadanie, kod/testy/CI/main/rejestr; powiadamiać tylko o ukończonych pakietach lub blokadzie właściciela. |
+| P4 automatyzacja | GODZINOWA WYŁĄCZONA | Jednorazowy kompleksowy cykl Codex według [specyfikacji i kryteriów odbioru](KB3_CODEX_ONE_PASS_ACCEPTANCE_2026-11-30.md); istniejące harmonogramy GitHub Actions bez zmian. |
 
 Formalnie 15/29. Bez dodatkowych płatnych zapytań, refitu, promocji i naruszania TEST. Szczegóły metryk i dowodów w wpisie KB3-P1-P4-AUDIT-AND-ACTIVE-QUEUE w ZMIANY.md.
 
