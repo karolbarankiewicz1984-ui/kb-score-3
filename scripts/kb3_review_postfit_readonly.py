@@ -253,6 +253,31 @@ def valid_paired_ci_evidence(paired):
     return True
 
 
+def preliminary_step17(paired, *, evaluation_domain):
+    """Owner-approved descriptive acceptance, separate from formal inference.
+
+    Call only after recomputation and immutable receipt equality checks.
+    Never changes the model, training eligibility, or formal gates.
+    """
+    n = paired["common_n"]
+    weeks = len(paired["per_iso_week"])
+    ready = evaluation_domain == "FORWARD_GITHUB_HOST_ATTESTED" and n >= 150 and weeks >= 3
+    return {
+        "policy": "OWNER_PRELIMINARY_150_MATCHES_3_ISO_WEEKS_V1",
+        "status": "CONDITIONAL_ACCEPTANCE" if ready else "INSUFFICIENT_PRELIMINARY_EVIDENCE",
+        "minimum_common_matches": 150,
+        "minimum_iso_week_blocks": 3,
+        "common_n": n,
+        "observed_iso_week_blocks": weeks,
+        "formal_ci95_ready": valid_paired_ci_evidence(paired),
+        "additional_weeks_block_existing_forecasts": False,
+        "formal_gate_pass": False,
+        "winner_auto_selected": False,
+        "production_model_changed": False,
+        "automatic_refit_authorized": False,
+    }
+
+
 def same_report_values(recomputed, saved):
     """Counts and structure are exact. Scores can round differently across Python versions."""
     if type(recomputed) is not type(saved):
@@ -542,6 +567,8 @@ def review(root=ROOT, *, main_revision=None):
                     0, MIN_BLOCKS-weeks),
                 "ci95_resampling_unit": "ISO_WEEK_CLUSTER_WITH_REPLACEMENT",
                 "confidence_intervals_ready": valid_paired_ci_evidence(paired),
+                "preliminary_acceptance": preliminary_step17(
+                    paired, evaluation_domain=paired_review["evaluation_domain"]),
                 "winner_selected": False
             },
             "history_pit": {
@@ -615,6 +642,20 @@ def self_test():
          "SELFTEST_NO_FAKE_CI_WITH_EIGHT_WEEKS")
     need(valid_paired_ci_evidence(paired_sample(8, [-.01, .01])),
          "SELFTEST_EIGHT_WEEKS_VALID_CI_NOT_RECOGNIZED")
+    for n, weeks, domain, expected in (
+        (149, 3, "FORWARD_GITHUB_HOST_ATTESTED", False),
+        (150, 2, "FORWARD_GITHUB_HOST_ATTESTED", False),
+        (150, 3, "HISTORICAL_RECONSTRUCTED_RESEARCH", False),
+        (150, 3, "FORWARD_GITHUB_HOST_ATTESTED", True),
+        (167, 3, "FORWARD_GITHUB_HOST_ATTESTED", True),
+    ):
+        sample = paired_sample(weeks, None)
+        sample["common_n"] = n
+        decision = preliminary_step17(sample, evaluation_domain=domain)
+        need((decision["status"] == "CONDITIONAL_ACCEPTANCE") == expected
+             and not decision["formal_ci95_ready"] and not decision["formal_gate_pass"]
+             and not decision["winner_auto_selected"] and not decision["automatic_refit_authorized"],
+             "SELFTEST_PRELIMINARY_POLICY")
     wrong_pair = paired_sample(8, [-.01, .01])
     comparisons = wrong_pair["paired_deltas"]
     comparisons["UNRELATED_ENGINES"] = comparisons.pop(next(iter(comparisons)))
@@ -756,7 +797,8 @@ def main():
                                          "other_postfit_settlements_not_used_in_original_holdout50",
                                          "empty_reason")},
         "three_engine": {key: comparison[key] for key in (
-            "common_n", "independent_week_blocks", "confidence_intervals_ready", "winner_selected")},
+            "common_n", "independent_week_blocks", "confidence_intervals_ready", "winner_selected",
+            "preliminary_acceptance")},
         "pending_settlement_review": {key: pending[key] for key in (
             "frozen_not_yet_settled", "unverified_host_publication_count", "pending_reason_counts")},
         "formal_gates": report["formal_gates"],
