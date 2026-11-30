@@ -1,0 +1,67 @@
+name: KB3 one-pass offline regression
+
+on:
+  pull_request:
+    paths: &offline_paths
+      - .github/workflows/kb3-one-pass-offline.yml
+      - .github/workflows/kb3-holdout50-weekly-research.yml
+      - config/step16_ci_requirements.txt
+      - scripts/kb3_review_postfit_readonly.py
+      - scripts/kb3_review_shifted_kickoff_source.py
+      - scripts/kb3_settle_snapshot.py
+      - src/kb3_step17_challenger_provenance.py
+      - src/kb3_step17_engine_comparison.py
+      - src/kb3_xg_forward_research.py
+      - tests/test_kb3_settle_snapshot.py
+      - tests/test_kb3_review_postfit_readonly.py
+      - tests/test_kb3_review_shifted_kickoff_source.py
+      - tests/test_kb3_xg_forward_research.py
+  push:
+    branches: [main]
+    paths: *offline_paths
+
+permissions:
+  contents: read
+
+jobs:
+  offline-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install offline regression dependencies
+        run: python -m pip install --disable-pip-version-check -r config/step16_ci_requirements.txt
+      - name: Verify the tested revision and run offline regressions
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git log -1 --format='Tested SHA %H'
+          python -m unittest discover -s tests -p 'test_step1[67]*.py' -v
+          for suite in \
+            test_m0720_operations.py \
+            test_kb3_v3r_forward_readiness.py \
+            test_kb3_v3r_forward_shadow.py \
+            test_kb3_p2_non_goal_offline_coverage.py \
+            'test_kb3_p2_source_*.py' \
+            test_kb3_p2_count_research.py \
+            test_kb3_settle_snapshot.py \
+            test_kb3_review_postfit_readonly.py \
+            test_kb3_review_shifted_kickoff_source.py \
+            test_kb3_xg_forward_research.py
+          do
+            compgen -G "tests/$suite" >/dev/null
+            python -m unittest discover -s tests -p "$suite" -v
+          done
+          git diff --exit-code -- data/ models/
+          git diff --check

@@ -1,5 +1,11 @@
+from contextlib import redirect_stdout
+import io
+import json
+from pathlib import Path
 import unittest
+from unittest.mock import patch
 
+from scripts import kb3_review_shifted_kickoff_source as review
 from scripts.kb3_review_shifted_kickoff_source import verified_fixture
 
 
@@ -37,3 +43,44 @@ class ShiftedKickoffSourceTests(unittest.TestCase):
         self.source["chain_sha256"] = "b"*64
         with self.assertRaisesRegex(ValueError, "SHIFTED_KICKOFF_ORIGINAL_SOURCE_CHAIN_OR_CLOCK_MISMATCH"):
             verified_fixture([self.source], self.case, self.kickoff, frozen=True)
+
+    def test_cli_uses_pending_case_and_revised_bundle_from_same_snapshot(self):
+        revised_kickoff = "2026-11-07T18:00:00Z"
+        self.case.update({
+            "provider_source_identity_and_cutoff_checks_pass": True,
+            "original_frozen_kickoff_utc": self.kickoff,
+            "provider_revised_kickoff_utc": revised_kickoff,
+        })
+        revised_source = {
+            **self.source,
+            "chain_sha256": "b" * 64,
+            "payload": {"matches": [{**self.match, "time_utc": revised_kickoff}]},
+        }
+        receipt_path = Path("data/example/settle-1/RECEIPT.json")
+        receipt = {"source_chain_sha256": "c" * 64}
+        db = object()
+        original = {"receipts": [self.source]}
+        revised = {
+            "receipts": [revised_source],
+            "proof": {"final_chain_sha256": receipt["source_chain_sha256"]},
+        }
+        output = io.StringIO()
+        with (patch.object(review, "settle_snapshot") as snapshot,
+              patch.object(review, "pending_settlement_review") as pending,
+              patch.object(review, "read_bundle", side_effect=[original, revised]) as read,
+              redirect_stdout(output)):
+            snapshot.return_value.__enter__.return_value = (
+                db, receipt, {"receipt_path": str(receipt_path)},
+            )
+            pending.return_value = {"kickoff_changed_review_cases": [self.case]}
+            review.main([
+                self.case["native_match_id"], "--frozen-source", "original",
+                "--owner-key", "local.pem", "--main-revision", "a" * 40,
+            ])
+        snapshot.assert_called_once_with(review.ROOT, main_revision="a" * 40)
+        pending.assert_called_once_with(db, receipt)
+        self.assertEqual([call.args for call in read.call_args_list], [
+            (Path("original"), Path("local.pem")),
+            (review.ROOT / receipt_path.parent, Path("local.pem")),
+        ])
+        self.assertFalse(json.loads(output.getvalue())["automatic_settlement_permitted"])

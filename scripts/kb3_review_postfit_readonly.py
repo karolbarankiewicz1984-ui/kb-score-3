@@ -20,12 +20,15 @@ ROOT = Path(__file__).resolve().parents[1]
 if not __package__:
     sys.path.insert(0, str(ROOT))
 
+from scripts.kb3_settle_snapshot import equal_ids, settle_snapshot
 from src.kb3_step17_challenger_provenance import paired_settled_report_from_connection
 from src.kb3_step17_engine_comparison import FORWARD_TRIO, MIN_BLOCKS, MIN_FUTURE_PAIRED, iso_week
 
 MODEL = "M0_ELO_POISSON_RESEARCH_720TRAIN_V1"
 LABELS = ("1", "X", "2")
 LEAGUES = frozenset(("BEL", "ESP", "FRA", "GER", "ITA", "NED", "POL", "TUR"))
+FIRST_HOLDOUT_REVIEW_UTC = "2026-11-23T02:47:33.184434Z"
+FROZEN_TEMPERATURE = 0.7
 EPS = 1e-15
 
 
@@ -86,14 +89,18 @@ def metrics(rows):
         b[0] += 1
         b[1] += p[winner]
         b[2] += won
-    reliability = [{"bin": i, "count": t[0], "mean_confidence": t[1] / t[0],
-                    "observed_top1_accuracy": t[2] / t[0]}
-                   for i, t in enumerate(bins) if t[0]]
+    reliability = [
+        {"bin": i, "lower": i/10, "upper": (i+1)/10, "count": n_bin,
+         "mean_confidence": confidence/n_bin if n_bin else None,
+         "observed_top1_accuracy": correct/n_bin if n_bin else None}
+        for i, (n_bin, confidence, correct) in enumerate(bins)
+    ]
     return {"n": n, "top1_correct": hit, "top1_accuracy": hit/n,
             "brier_sum3": brier/n, "log_loss": logloss/n,
+            "top1_reliability_bins": reliability,
             "top1_ece_10bins": sum(t["count"]/n *
                 abs(t["mean_confidence"] - t["observed_top1_accuracy"])
-                for t in reliability)}
+                for t in reliability if t["count"])}
 
 
 def bands(rows):
@@ -145,10 +152,35 @@ def source_rows(db, *, as_of):
     return output
 
 
-def latest_receipt(root):
-    files = sorted((root / "data/pit_sidecar/m0_720_eight").glob("*/settle-*/RECEIPT.json"))
-    need(bool(files), "M0_RECEIPT_MISSING")
-    return files[-1], json.loads(files[-1].read_text(encoding="utf-8"))
+def score_cohort(rows, temperature, *, empty_reason):
+    pairs = [(row["p"], row["y"]) for row in rows]
+    return {
+        "unique_matches": len(rows),
+        "raw": metrics(pairs),
+        "fixed_T_calibrated": metrics([(rescale(p, temperature), y) for p, y in pairs]),
+        "empty_reason": None if rows else empty_reason,
+    }
+
+
+def summarize_cohort(rows, temperature, *, empty_reason, include_empty_leagues=False):
+    by_league = defaultdict(list)
+    by_week = defaultdict(list)
+    for row in rows:
+        by_league[row["league"]].append(row)
+        by_week[iso_week(row["kick"])].append(row)
+    leagues = LEAGUES if include_empty_leagues else by_league
+    return {
+        **score_cohort(rows, temperature, empty_reason=empty_reason),
+        "per_league": {
+            league: score_cohort(by_league[league], temperature,
+                                 empty_reason="NO_QUALIFIED_MATCHES_IN_LEAGUE")
+            for league in sorted(leagues)
+        },
+        "per_iso_week": {
+            week: score_cohort(group, temperature, empty_reason=empty_reason)
+            for week, group in sorted(by_week.items())
+        },
+    }
 
 
 def post_holdout_followup(rows, fit_ids, holdout_ids, *,
@@ -157,38 +189,37 @@ def post_holdout_followup(rows, fit_ids, holdout_ids, *,
 
     Never train, re-fit T, or make a formal GATE16 promotion decision.
     """
-    need(utc(reviewed_at_utc) > utc(fitted_at_utc),
-         "HOLDOUT_REVIEW_NOT_AFTER_FIT")
+    fit_time, review_time = utc(fitted_at_utc), utc(reviewed_at_utc)
+    need(review_time > fit_time, "HOLDOUT_REVIEW_NOT_AFTER_FIT")
     forbidden = set(fit_ids) | set(holdout_ids)
     later = []
-    by_league = defaultdict(list)
-    by_week = defaultdict(list)
-    other_postfit = 0
+    before_or_at_review = []
     for fid, row in rows.items():
         if fid in forbidden:
             continue
-        if (utc(row["captured"]) > utc(fitted_at_utc)
-                and utc(row["kick"]) > utc(fitted_at_utc)):
-            other_postfit += 1
-        if (utc(row["captured"]) > utc(reviewed_at_utc)
-                and utc(row["kick"]) > utc(reviewed_at_utc)):
-            pair = (row["p"], row["y"])
-            later.append(pair)
-            by_league[row["league"]].append(pair)
-            by_week[iso_week(row["kick"])].append(pair)
+        captured, kickoff = utc(row["captured"]), utc(row["kick"])
+        if captured <= fit_time or kickoff <= fit_time:
+            continue
+        if captured > review_time and kickoff > review_time:
+            later.append(row)
+        else:
+            before_or_at_review.append(row)
 
-    def score(sample):
-        return {"raw": metrics(sample),
-                "fixed_T_calibrated": metrics([(rescale(p, temperature), y) for p, y in sample])}
-
+    locked_holdout = [rows[fid] for fid in holdout_ids]
+    postfit = before_or_at_review + later + locked_holdout
     return {
         "scope": "STRICT_NEW_FORECASTS_CREATED_AFTER_FIRST_HOLDOUT_REVIEW",
         "first_holdout_reviewed_at_utc": reviewed_at_utc,
-        "other_postfit_settlements_not_used_in_original_holdout50": other_postfit,
+        "other_postfit_settlements_not_used_in_original_holdout50": len(before_or_at_review) + len(later),
         "strictly_new_after_review_n": len(later),
-        **score(later),
-        "per_league": {k: score(v) for k, v in sorted(by_league.items())},
-        "per_iso_week": {k: score(v) for k, v in sorted(by_week.items())},
+        **summarize_cohort(later, temperature, empty_reason="NO_QUALIFIED_STRICT_POST_REVIEW_MATCHES",
+                           include_empty_leagues=True),
+        "post_fit_all": {
+            "includes_locked_holdout_and_strict_post_review": True,
+            **summarize_cohort(postfit, temperature, empty_reason="NO_QUALIFIED_POST_FIT_MATCHES"),
+        },
+        "post_fit_at_or_before_review_excluding_holdout": summarize_cohort(
+            before_or_at_review, temperature, empty_reason="NO_QUALIFIED_POST_FIT_MATCHES_OUTSIDE_HOLDOUT"),
         "temperature_reused_without_refit": temperature,
         "new_calibrator_trained": False,
         "holdout50_reused_as_training": False,
@@ -264,9 +295,10 @@ def pending_settlement_review(db, receipt):
           LEFT JOIN settlements s ON s.forecast_id=f.id
           LEFT JOIN m0720_github_push_proofs p ON p.forecast_id=f.id
           WHERE s.forecast_id IS NULL ORDER BY f.kickoff_utc, f.id""").fetchall()
+    pending_ids = {r[0] for r in pending}
+    need(len(pending_ids) == len(pending), "DUPLICATE_DB_PENDING_FORECAST")
+    equal_ids(pending_ids, decision_index.keys(), "PENDING_IDS_VS_RECEIPT_DRIFT")
     need(len(pending) == len(open_decisions), "PENDING_DB_VS_RECEIPT_DRIFT")
-    need(set(decision_index) == {r[0] for r in pending},
-         "PENDING_IDS_VS_RECEIPT_DRIFT")
     by_reason = defaultdict(Counter)
     needs_kickoff_check = []
     missing_results = []
@@ -376,18 +408,10 @@ def pending_settlement_review(db, receipt):
     }
 
 
-def review(root=ROOT):
+def review(root=ROOT, *, main_revision=None):
     root = Path(root).resolve()
-    path = root / "data/forward_m0_720_eight/kb3_forward_eight.sqlite"
-    need(path.is_file(), "SQLITE_NOT_FOUND")
-    receipt_path, receipt = latest_receipt(root)
-    run_at = utc(receipt["run_utc"])
-    uri = path.as_uri()+"?mode=ro"
-    with sqlite3.connect(uri, uri=True) as db:
-        db.execute("PRAGMA query_only=ON")
-        need(db.execute("PRAGMA integrity_check").fetchone()[0] == "ok",
-             "SQLITE_INTEGRITY_FAIL")
-        need(not db.execute("PRAGMA foreign_key_check").fetchall(), "SQLITE_FOREIGN_KEYS")
+    with settle_snapshot(root, main_revision=main_revision) as (db, receipt, provenance):
+        run_at = utc(receipt["run_utc"])
         fits = db.execute("""SELECT candidate_sha256, fitted_at_utc, temperature, payload_json,
                              production_approved FROM m0720_calibrators""").fetchall()
         reviews = db.execute("""SELECT review_sha256, candidate_sha256,
@@ -404,8 +428,8 @@ def review(root=ROOT):
              and sha(h_body) == h[0] and
              h_body["candidate_sha256"] == fit[0], "IMMUTABLE_HASH_CHANGED")
         need(fit_body["fitted_at_utc"] == fit[1]
-             and fit_body["fitted_temperature"] == fit[2]
-             and h_body["reviewed_at_utc"] == h[9]
+             and fit_body["fitted_temperature"] == fit[2] == FROZEN_TEMPERATURE
+             and h_body["reviewed_at_utc"] == h[9] == FIRST_HOLDOUT_REVIEW_UTC
              and fit_body["model"] == h_body["model"] == MODEL
              and fit_body["phase"] == h_body["phase"] == "EARLY"
              and fit_body["scope"] == h_body["scope"]
@@ -427,11 +451,9 @@ def review(root=ROOT):
             need(utc(row["captured"]) > utc(fit[1]) and
                  utc(row["kick"]) > utc(fit[1]), "HOLDOUT_CREATED_BEFORE_FIT")
             need(utc(row["settled"]) <= utc(h[9]), "HOLDOUT_RESULT_AFTER_REVIEW")
-        sample = [rows[fid] for fid in holdout_ids]
-        raw_rows = [(x["p"], x["y"]) for x in sample]
-        post_rows = [(rescale(x["p"], fit[2]), x["y"]) for x in sample]
-        raw = metrics(raw_rows)
-        calibrated = metrics(post_rows)
+        locked_holdout = summarize_cohort(
+            [rows[fid] for fid in holdout_ids], fit[2], empty_reason="LOCKED_HOLDOUT_EMPTY")
+        raw, calibrated = locked_holdout["raw"], locked_holdout["fixed_T_calibrated"]
         followup = post_holdout_followup(
             rows, fit_ids, holdout_ids, fitted_at_utc=fit[1],
             reviewed_at_utc=h_body["reviewed_at_utc"], temperature=fit[2])
@@ -443,53 +465,69 @@ def review(root=ROOT):
             need(abs(calc-db_value) < 1e-10 and abs(calc-saved) < 1e-10,
                  "HOLDOUT_METRIC_DRIFT_" + name)
         all_rows = list(rows.values())
-        by_league = defaultdict(list)
-        for x in all_rows:
-            by_league[x["league"]].append((x["p"], x["y"]))
+        all_scores = summarize_cohort(all_rows, fit[2], empty_reason="NO_ELIGIBLE_SETTLED_MATCHES")
         settlement_queue = pending_settlement_review(db, receipt)
         need(len(all_rows) == receipt["calibration_readiness"]["eligible_settled_unique"],
              "RECEIPT_VS_DB_COHORT_DRIFT")
-        need(followup["other_postfit_settlements_not_used_in_original_holdout50"]
-             + len(holdout_ids) ==
+        need(followup["post_fit_all"]["unique_matches"] ==
              receipt["calibration_readiness"]["post_fit_newly_created_settled_verified"],
              "POSTFIT_COHORT_VS_RECEIPT_DRIFT")
-        paired_review = paired_settled_report_from_connection(db)
+        paired_review = paired_settled_report_from_connection(db, as_of=run_at)
         paired = paired_review["exact_three_engine_comparison"]
-        saved_paired = receipt["step17_paired_same_fixture_readiness"]["exact_three_engine_comparison"]
+        saved_benchmark = receipt["step17_paired_same_fixture_readiness"]
+        saved_paired = saved_benchmark["exact_three_engine_comparison"]
         comparison_fields = ["common_n", "scores", "per_league", "paired_deltas"]
         if "per_iso_week" in saved_paired:
             comparison_fields.append("per_iso_week")
-        need(all(same_report_values(paired[key], saved_paired[key]) for key in comparison_fields),
+        need(paired_review["input_sha256"] == saved_benchmark["input_sha256"]
+             and all(same_report_values(paired[key], saved_paired[key]) for key in comparison_fields),
              "STEP17_SAME_GAME_COMPARISON_DRIFT")
         weeks = len(paired["per_iso_week"])
         latest_pit = sorted((root / "data/audits").glob("STEP14_INDEPENDENT_RECHECK_*.json"))[-1]
         pit = json.loads(latest_pit.read_text(encoding="utf-8"))
         result = {
             "schema": "kb3-readonly-holdout-weekly-research-v1",
-            "source_receipt": str(receipt_path.relative_to(root)),
+            "source_receipt": provenance["receipt_path"],
+            "source_snapshot": provenance,
             "source_holdout_review_sha256": h[0],
             "source_calibrator_sha256": fit[0],
             "source_pit_audit": str(latest_pit.relative_to(root)),
             "research_only": True,
             "production_approved": False,
             "protected_eng_test_read": False,
+            "evaluation_scopes": {
+                "m0_eight_league": {"model": MODEL, "leagues": sorted(LEAGUES), "market": "1X2_90MIN"},
+                "legacy_three_league": {"metrics": None, "reason": "SEPARATE_LEDGER_EXCLUDED_FROM_THIS_AUDIT"},
+                "research_challengers": {"engines": FORWARD_TRIO, "scope": paired["scope"],
+                                         "ledger_counts_added_to_m0": False},
+            },
+            "fit": {
+                "fitted_at_utc": fit[1],
+                "interpretation": "IN_SAMPLE_DIAGNOSTICS",
+                **summarize_cohort([rows[fid] for fid in fit_ids], fit[2], empty_reason="LOCKED_FIT_EMPTY"),
+            },
             "holdout": {
                 "fit_n": 100, "holdout_n": 50,
                 "additional_post_fit_settled": receipt["calibration_readiness"][
                     "post_fit_newly_created_settled_verified"],
                 "fit_temperature": fit[2], "raw": raw, "calibrated": calibrated,
+                "unique_matches": locked_holdout["unique_matches"],
+                "per_league": locked_holdout["per_league"],
+                "per_iso_week": locked_holdout["per_iso_week"],
                 "calibrated_minus_raw_log_loss": calibrated["log_loss"]-raw["log_loss"],
                 "calibrated_minus_raw_brier_sum3": calibrated["brier_sum3"]-raw["brier_sum3"],
                 "leakage_checks": "PASS",
                 "report_saved_immutably": True
             },
             "post_holdout_forward_followup": followup,
-            "m0_overall": metrics([(x["p"], x["y"]) for x in all_rows]),
-            "m0_per_league": {k: metrics(v) for k, v in sorted(by_league.items())},
+            "m0_overall": all_scores["raw"],
+            "m0_per_league": {k: v["raw"] for k, v in all_scores["per_league"].items()},
+            "m0_per_iso_week": {k: v["raw"] for k, v in all_scores["per_iso_week"].items()},
             "m0_top1_confidence_bands": bands([(x["p"], x["y"]) for x in all_rows]),
             "pending_settlement_review": settlement_queue,
             "step17_exact_three_engine_paired": {
                 "common_n": paired["common_n"], "independent_week_blocks": weeks,
+                "benchmark_input_sha256": paired_review["input_sha256"],
                 "scores": paired["scores"],
                 "per_league": paired["per_league"],
                 "per_iso_week": paired["per_iso_week"],
@@ -499,8 +537,10 @@ def review(root=ROOT):
                 "engines_without_frozen_predictions_in_comparison": [
                     engine for engine, version in paired_review["candidate_versions"].items() if version is None],
                 "minimum_independent_week_blocks_for_ci": MIN_BLOCKS,
+                "minimum_common_matches_for_ci_acceptance": MIN_FUTURE_PAIRED,
                 "missing_independent_week_blocks_for_ci": max(
                     0, MIN_BLOCKS-weeks),
+                "ci95_resampling_unit": "ISO_WEEK_CLUSTER_WITH_REPLACEMENT",
                 "confidence_intervals_ready": valid_paired_ci_evidence(paired),
                 "winner_selected": False
             },
@@ -533,11 +573,11 @@ def self_test():
         "fit": {"captured": "2026-11-01T12:00:00Z",
                 "kick": "2026-11-01T18:00:00Z", "p": p0, "y": "1"},
         "holdout": {"captured": "2026-11-04T12:00:00Z",
-                    "kick": "2026-11-05T18:00:00Z", "p": p0, "y": "X"},
+                    "kick": "2026-11-05T18:00:00Z", "p": p0, "y": "X", "league": "TUR"},
         "new": {"captured": "2026-11-12T12:00:00Z",
                 "kick": "2026-11-13T18:00:00Z", "p": p0, "y": "1", "league": "POL"},
         "frozen_at_review": {"captured": "2026-11-10T00:00:00Z",
-                             "kick": "2026-11-11T18:00:00Z", "p": p0, "y": "2"}}
+                             "kick": "2026-11-11T18:00:00Z", "p": p0, "y": "2", "league": "BEL"}}
     future = post_holdout_followup(
         follow_rows, ["fit"], ["holdout"],
         fitted_at_utc="2026-11-03T12:00:00Z",
@@ -689,36 +729,38 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("--self-test", action="store_true")
     a.add_argument("--output", type=Path)
+    a.add_argument("--main-revision", help="Replay an earlier commit contained in local origin/main")
     x = a.parse_args()
     if x.self_test:
         self_test()
         return
     need(x.output is not None, "OUTPUT_REQUIRED")
-    report = review()
+    report = review(main_revision=x.main_revision)
     x.output.parent.mkdir(parents=True, exist_ok=True)
     with x.output.open("x", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False)
         f.write("\n")
-    summary = {"holdout": report["holdout"], "m0_overall": report["m0_overall"],
-               "m0_per_league": report["m0_per_league"],
-               "m0_top1_confidence_bands": report["m0_top1_confidence_bands"],
-               "three_engine": report["step17_exact_three_engine_paired"],
-               "post_holdout_forward_followup": report[
-                   "post_holdout_forward_followup"],
-               "pending_settlement_review": {
-                    "frozen_not_yet_settled": report["pending_settlement_review"][
-                        "frozen_not_yet_settled"],
-                    "unverified_host_publication_count": report["pending_settlement_review"][
-                        "unverified_host_publication_count"],
-                    "unverified_host_publication_cases": report["pending_settlement_review"][
-                        "unverified_host_publication_cases"],
-                    "pending_reason_counts": report["pending_settlement_review"][
-                        "pending_reason_counts"],
-                    "by_reason_and_league": report["pending_settlement_review"][
-                        "by_reason_and_league"],
-                    "kickoff_changed_review_cases": report["pending_settlement_review"][
-                        "kickoff_changed_review_cases"]},
-               "formal_gates": report["formal_gates"]}
+    print("KB3_HOLDOUT_SETTLE_SNAPSHOT", json.dumps(report["source_snapshot"], sort_keys=True))
+    holdout = report["holdout"]
+    followup = report["post_holdout_forward_followup"]
+    comparison = report["step17_exact_three_engine_paired"]
+    pending = report["pending_settlement_review"]
+    summary = {
+        "holdout": {key: holdout[key] for key in (
+            "fit_n", "holdout_n", "fit_temperature", "additional_post_fit_settled",
+            "calibrated_minus_raw_log_loss", "calibrated_minus_raw_brier_sum3", "leakage_checks")},
+        "m0_overall": {key: value for key, value in report["m0_overall"].items()
+                       if key != "top1_reliability_bins"},
+        "post_holdout_forward_followup": {
+            key: followup[key] for key in ("first_holdout_reviewed_at_utc", "strictly_new_after_review_n",
+                                         "other_postfit_settlements_not_used_in_original_holdout50",
+                                         "empty_reason")},
+        "three_engine": {key: comparison[key] for key in (
+            "common_n", "independent_week_blocks", "confidence_intervals_ready", "winner_selected")},
+        "pending_settlement_review": {key: pending[key] for key in (
+            "frozen_not_yet_settled", "unverified_host_publication_count", "pending_reason_counts")},
+        "formal_gates": report["formal_gates"],
+    }
     print("KB3_HOLDOUT_REAL_READONLY_AUDIT", json.dumps(
         summary, sort_keys=True, ensure_ascii=False))
 

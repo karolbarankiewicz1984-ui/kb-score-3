@@ -3,9 +3,9 @@
 import argparse
 import json
 from pathlib import Path
-import sqlite3
 
-from scripts.kb3_review_postfit_readonly import ROOT, latest_receipt, need, pending_settlement_review, utc
+from scripts.kb3_review_postfit_readonly import ROOT, need, pending_settlement_review, utc
+from scripts.kb3_settle_snapshot import settle_snapshot
 from src.kb3_pitch_uefa_evidence import restore
 
 
@@ -38,17 +38,16 @@ def read_bundle(folder, owner_key):
                    include_receipts=True)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("native_match_id")
     parser.add_argument("--frozen-source", required=True, type=Path)
     parser.add_argument("--owner-key", required=True, type=Path,
                         help="Path to the private recipient key on the owner's machine")
-    args = parser.parse_args()
+    parser.add_argument("--main-revision", help="Optional pinned commit on origin/main")
+    args = parser.parse_args(argv)
 
-    receipt_path, receipt = latest_receipt(ROOT)
-    ledger = ROOT / "data/forward_m0_720_eight/kb3_forward_eight.sqlite"
-    with sqlite3.connect(ledger.as_uri()+"?mode=ro", uri=True) as db:
+    with settle_snapshot(ROOT, main_revision=args.main_revision) as (db, receipt, provenance):
         pending = pending_settlement_review(db, receipt)
     cases = [c for c in pending["kickoff_changed_review_cases"]
              if c["native_match_id"] == args.native_match_id]
@@ -57,7 +56,7 @@ def main():
     need(case["provider_source_identity_and_cutoff_checks_pass"], "SHIFTED_KICKOFF_SOURCE_REVIEW_FAILED")
 
     original = read_bundle(args.frozen_source, args.owner_key)
-    revised = read_bundle(receipt_path.parent, args.owner_key)
+    revised = read_bundle((ROOT / provenance["receipt_path"]).parent, args.owner_key)
     need(revised["proof"]["final_chain_sha256"] == receipt["source_chain_sha256"],
          "SHIFTED_KICKOFF_SETTLEMENT_SOURCE_CHAIN_MISMATCH")
     original_teams, original_chain = verified_fixture(
