@@ -1,0 +1,107 @@
+{
+  "active": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1",
+  "audit": [],
+  "models": {
+    "5679952ddf2233ed0e6522e2d49967a68da85693abb8a7f4df3060bf3eea5ec1": {
+      "freezes": {
+        "01ae3e06a470586ad54b16da01c869265b8f578e9217234aee0e1b5b650d95b1": {
+          "at": "2026-11-30T19:54:52.851674Z",
+          "pin": "154f0497efa71212b45b471c82a0336e0b9f3473050ef89ad6e626bbf52d0bd2",
+          "proof": null
+        },
+        "46a2e979408e6ab5d536f908a203cd9d1d7cbd013d883bad29f7179c32bf7f2d": {
+          "at": "2026-11-30T19:54:52.851674Z",
+          "pin": "3903d1a6ba740b9e4348806141e6d200fe23c1c8d7e47bd47d21312e98862bf3",
+          "proof": null
+        },
+        "50f0fde03a0a901225e4d62e848d681efd6437bb9447d20364594a1e497e65c3": {
+          "at": "2026-11-30T19:54:52.851674Z",
+          "pin": "16d605d3f917d0f92a4629bd2e6d9aaaf0ea26aeefdc9205d279febacfb2b9ab",
+          "proof": null
+        },
+        "7241e35deb86bbf1ad8479b9ddec56101a37e4b9b02b5a83e8920af10539c76c": {
+          "at": "2026-11-30T19:54:52.851674Z",
+          "pin": "87c650861109027787ebd293b5c087a4fa8641367635ec5513173a7b2b28c08e",
+          "proof": null
+        },
+        "74b67fcc09ac1d3cde4c2c35bedd773139075de3224d7ab193d968367225bc6c": {
+          "at": "2026-11-30T19:54:52.851674Z",
+          "pin": "6ac5eeb2bcd87598c7c8d9969d2fc061a383b7ea50f3be356a4c731cba35f342",
+          "proof": null
+        },
+        "7f101b852e9013a85c86a4e715a69608c9c781cdd87e2d55907cd0ddd819c729": {
+          "at": "2026-11-30T19:54:52.851674Z",
+          "pin": "4442e5d43d12aad01ccafe45ededa3fd98a4e4127c21d2b0a17403e5809e18b2",
+          "proof": null
+        },
+        "85b9545cdced2482773bcf8c243d7ca5676971de3a0234b44d2c3ef6be2772fb": {
+          "at": "2026-11-30T19:54:52.851674Z",
+          "pin": "03d8e5b9587935551136abc25eb873d02d0f1ef68767456fa16784b695ef8c99",
+          "proof": null
+        },
+        "8f8591ca34f40e7f59762940f783a62d282c64d39f8a0d7a84d43c14b16468ea": {
+          "at": "2026-11-30T19:54:52.851674Z",
+          "pin": "0a82d54d2f55f21932cf67ef59873e79e119abf85d50b4c13c85e892b53f3aae",
+          "proof": null
+        },
+        "95bfe2d346c880643ebe08848117f9366b4e2e20c799e7dbace3db843e095278": {
+          "at": "2026-11-30T19:54:52.851674Z",
+          "pin": "4f6ade7dd327c3d4c2fbf2a6d0669ab41dbfafb0f0c0d016b3987100db1b69f2",
+          "proof": null
+        },
+        "bbf5728c77d0564625c48085cb547d03d4a623a67808bd24e42f331412b712d6": {
+          "at": "2026-11-30T19:54:52.851674Z",
+          "pin": "0db1122a02f40cd9837b8b542c51359fadb59d21530628b8ca47a33ede83f9f3",
+          "proof": null
+        },
+        "cdd027b6ae38f5e199cc220321a3caa2bd64e70ed3934545e8b25a5a29003e04": {
+          "at": "2026-11-30T19:54:52.851674Z",
+          "pin": "21cfa77655950725832fddb1de6d31ffdd0086692176985c434061b39a93f057",
+          "proof": null
+        },
+        "d223189d2b7d4c23c7bc671e1a58ba5581d1e71d7e549bf74842cf16203f353b": {
+          "at": "2026-11-30T19:54:52.851674Z",
+          "pin": "52ca2878da4d4f3325250b04849dce50a5811972bbe7abd674cdb9fb1d315341",
+          "proof": null
+        },
+        "d6cc67c9d92c76480da29e299c9fcbe4dda3e12d3931d0d4e90ff717ac4b79f0": {
+          "at": "2026-11-30T19:54:52.851674Z",
+          "pin": "c698dfa83f20e0d8edf5830d9ad40a4d1f22e203d4e5dc566972f8e1c8438ae3",
+          "proof": null
+        }
+      },
+      "review": {
+        "candidate": "5679952ddf2233ed0e6522e2d49967a68da85693abb8a7f4df3060bf3eea5ec1",
+        "compared_to": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1",
+        "coverage": null,
+        "eligible_settled_parents": 0,
+        "horizon": "EARLY_90MIN_OR_MORE",
+        "market": "1X2_90MIN",
+        "matched_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "paired": 0,
+        "paired_ci": {
+          "brier_sum3": {
+            "ci95": null,
+            "n": 0,
+            "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+            "week_blocks": 0
+          },
+          "log_loss": {
+            "ci95": null,
+            "n": 0,
+            "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+            "week_blocks": 0
+          }
+        },
+        "recommendation": "KEEP_ACTIVE",
+        "scores": {
+          "active": null,
+          "candidate": null
+        }
+      },
+      "settlements": {},
+      "status": "SHADOW"
+    }
+  },
+  "schema": "kb3-operational-v1"
+}

@@ -1,0 +1,118 @@
+name: KB3 operational offline candidates and owner report
+on:
+  schedule:
+    - cron: '15 5 * * 2'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Offline operation
+        type: choice
+        options: [refresh, train]
+        default: refresh
+  workflow_run:
+    workflows: ['KB3 Step16 parallel fitted M0 720-TRAIN eight league forward research']
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/kb3-operational-offline.yml']
+
+permissions: {}
+concurrency:
+  group: kb3-operational-offline-state
+  cancel-in-progress: false
+
+jobs:
+  cycle:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'cryptography>=42,<47'
+      - name: Load dedicated candidate state
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout --detach origin/main
+          state="$RUNNER_TEMP/kb3-state"
+          branch=kb3-operational-state
+          if git ls-remote --exit-code origin "refs/heads/$branch" > /dev/null; then
+            git fetch origin "refs/heads/$branch"
+            git worktree add --detach "$state" FETCH_HEAD
+            test -f "$state/ledger/registry.json"
+          else
+            code=$?
+            test "$code" = 2
+            git worktree add --detach "$state" HEAD
+            git -C "$state" switch --orphan "$branch"
+            mkdir "$state/ledger"
+            cp models/research/operational_seed/*.json "$state/ledger/"
+          fi
+      - name: Refresh report and shadow independently of weekly fitting
+        env:
+          REQUEST: ${{ inputs.action || 'refresh' }}
+        run: |
+          set -euo pipefail
+          args=(--registry "$RUNNER_TEMP/kb3-state/ledger" --output "$RUNNER_TEMP/owner")
+          python -m scripts.kb3_operational_cycle refresh "${args[@]}"
+          if [[ "$GITHUB_EVENT_NAME" == schedule || "$REQUEST" == train ]]; then
+            if ! python -m scripts.kb3_operational_cycle train "${args[@]}"; then
+              echo "FIT_FAILED=true" >> "$GITHUB_ENV"
+              python -m scripts.kb3_operational_cycle refresh "${args[@]}"
+            fi
+          fi
+          if [[ "$(cat "$RUNNER_TEMP/owner/commitments.json")" != "[]" ]]; then
+            echo "HAS_COMMITMENTS=true" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_COMMITMENTS == 'true'
+        id: host
+        with:
+          name: KB3_OPERATIONAL_SHADOW_COMMITMENTS
+          path: ${{ runner.temp }}/owner/commitments.json
+          if-no-files-found: error
+      - name: Verify the original commitment bytes and GitHub server clock
+        if: steps.host.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.host.outputs.artifact-id }}
+        run: |
+          python -m scripts.kb3_operational_cycle attest --registry "$RUNNER_TEMP/kb3-state/ledger" \
+            --output "$RUNNER_TEMP/owner" --artifact-id "$ARTIFACT_ID"
+      - name: Persist versioned manifests and pointer on dedicated branch
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/kb3-state"
+          git config user.name kb3-operational
+          git config user.email kb3-operational@users.noreply.github.com
+          git add -- ledger/*.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record KB3 offline research cohort and shadow evidence'
+            git push origin HEAD:refs/heads/kb3-operational-state
+          fi
+      - name: Publish aggregate receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: KB3_OPERATIONAL_RECEIPT
+          path: ${{ runner.temp }}/owner/receipt.json
+          if-no-files-found: error
+      - name: Deliver recipient-encrypted owner report in a private repository only
+        if: github.event.repository.private == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: KB3_OWNER_FORECAST_REPORT
+          path: ${{ runner.temp }}/owner/owner-report.jwe
+          if-no-files-found: error
+      - name: Surface a training failure after persisting current forecasts
+        if: env.FIT_FAILED == 'true'
+        run: exit 1
