@@ -1,5 +1,6 @@
 """Run from the repository root with python -m scripts.kb3_operational_cycle --help."""
 import argparse
+import sqlite3
 from datetime import datetime, timezone, timedelta
 import io
 import json
@@ -9,7 +10,8 @@ import subprocess
 import zipfile
 
 from scripts.kb3_operational_inputs import snapshot
-from scripts.kb3_operational_publication import report, seal, unseal, xg_evidence
+from scripts.kb3_operational_publication import add_markets, apply_reviewed_quotes, report, seal, unseal, xg_evidence
+from scripts.kb3_operational_markets import packet, run as run_markets
 from scripts.kb3_p2_source_audit import audit as p2_audit
 from scripts.kb3_settle_snapshot import canonical, need, utc
 from src.kb3_operational_registry import DEFAULT_POLICY, atomic_json, attach, evaluate, freeze, settle, switch, train, transaction
@@ -42,11 +44,11 @@ def attest_batch(state, forecasts, batch, artifact, token):
 def evidence(at):
     try:
         targets, xg = xg_evidence(ROOT, utc(at))
-    except (OSError, KeyError, TypeError, ValueError) as exc:
+    except (OSError, sqlite3.Error, KeyError, TypeError, ValueError) as exc:
         targets, xg = {}, {"reason": "XG_ARCHIVE_UNAVAILABLE", "error_type": type(exc).__name__}
     try:
         p2 = p2_audit(ROOT)
-    except (OSError, KeyError, TypeError, ValueError) as exc:
+    except (OSError, sqlite3.Error, KeyError, TypeError, ValueError) as exc:
         p2 = {"targets": {t: {"reason": "P2_ARCHIVE_UNAVAILABLE"} for t in TARGETS}, "error_type": type(exc).__name__}
     return targets, xg, p2
 
@@ -62,6 +64,8 @@ def main():
     parser.add_argument("--min-coverage", type=float, default=DEFAULT_POLICY["min_coverage"])
     parser.add_argument("--loss-margin", type=float, default=DEFAULT_POLICY["loss_margin"])
     parser.add_argument("--artifact-id", type=int)
+    parser.add_argument("--market-inbox", type=Path)
+    parser.add_argument("--market-state", type=Path)
     parser.add_argument("--private-key", type=Path)
     parser.add_argument("--encrypted", type=Path)
     parser.add_argument("--target")
@@ -92,6 +96,12 @@ def main():
     if args.action == "attest":
         with transaction(args.registry) as state:
             attest_batch(state, forecasts, json.loads(batch_path.read_bytes()), args.artifact_id, os.getenv("GH_TOKEN"))
+            receipt_path = args.output / "receipt.json"
+            receipt = json.loads(receipt_path.read_text())
+            for version, model in state["models"].items():
+                receipt["versions"][version]["verified"] = sum(bool(i["proof"]) for i in model["freezes"].values())
+            receipt["host_artifact_id"] = args.artifact_id
+            atomic_json(receipt_path, receipt)
         return
     targets, xg, p2 = evidence(at)
     with transaction(args.registry) as state:
@@ -109,6 +119,16 @@ def main():
         settle(args.registry, state, forecasts, observed, at)
         evaluate(args.registry, state, forecasts, observed)
         publication = report(args.registry, state, forecasts, observed, proofs, provenance, at, targets, xg, p2)
+        approvals = json.loads((ROOT / "config/kb3_operational_market_pins.json").read_text())
+        results = run_markets(approvals["entries"], args.market_inbox, args.market_state, targets, xg,
+                              code=revision("HEAD"), token=os.getenv("GH_TOKEN"))
+        add_markets(publication, results)
+        if approvals.get("owner_quote_packet_pin"):
+            try:
+                quotes = packet(args.market_inbox, approvals["owner_quote_packet_pin"])
+                apply_reviewed_quotes(publication, quotes)
+            except (OSError, KeyError, TypeError, ValueError):
+                publication["price_reason"] = "PRIVATE_QUOTE_PACKET_QUARANTINED"
         reports = {v: {"state": m["status"], "frozen": len(m["freezes"]),
                        "verified": sum(x["proof"] is not None for x in m["freezes"].values()),
                        "settled": len(m["settlements"]), "review": m["review"]} for v, m in state["models"].items()}

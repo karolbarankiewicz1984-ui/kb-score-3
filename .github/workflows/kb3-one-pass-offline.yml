@@ -5,6 +5,12 @@ on:
     paths: &offline_paths
       - .github/workflows/kb3-one-pass-offline.yml
       - .github/workflows/kb3-holdout50-weekly-research.yml
+      - .github/workflows/kb3-operational-offline.yml
+      - config/kb3_operational_market_pins.json
+      - 'models/research/operational_seed/**'
+      - 'scripts/kb3_operational_*.py'
+      - src/kb3_operational_registry.py
+      - tests/test_kb3_operational.py
       - config/step16_ci_requirements.txt
       - scripts/kb3_review_postfit_readonly.py
       - scripts/kb3_review_shifted_kickoff_source.py
@@ -49,6 +55,7 @@ jobs:
           git log -1 --format='Tested SHA %H'
           python -m unittest discover -s tests -p 'test_step1[67]*.py' -v
           for suite in \
+            test_kb3_operational.py \
             test_m0720_operations.py \
             test_kb3_v3r_forward_readiness.py \
             test_kb3_v3r_forward_shadow.py \

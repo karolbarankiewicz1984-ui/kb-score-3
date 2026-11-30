@@ -1,7 +1,8 @@
 """Owner-only JSON publication and its compact JWE (RFC 7516) transport."""
 from base64 import urlsafe_b64encode, urlsafe_b64decode
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
+from decimal import Decimal
 import hashlib
 import json
 import math
@@ -14,6 +15,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from scripts.kb3_settle_snapshot import MODEL, canonical, need, utc
 from src.kb3_p2_count_research import TARGETS
+from src.kb3_step19_odds_research import validate as validate_quote
 from src.kb3_step14_m1_math_calibration import CLASSES, order_probability
 from src.kb3_operational_registry import MARKET, manifest, prediction
 
@@ -126,3 +128,80 @@ def report(directory, state, forecasts, observed, proofs, provenance, at, xg, xg
             "xg": xg_receipt, "ensemble": {"value": None, "reason": "APPROVED_TRAIN_WEIGHTS_AND_ATTESTED_BASES_REQUIRED"},
             "count_markets": {k: {"value": None, "reason": p2["targets"][k]["reason"],
                                  "operator_definition": "REQUIRED"} for k in TARGETS}}
+
+
+def add_markets(publication, results):
+    now = datetime.fromisoformat(publication["updated"])
+    publication["additional_market_audits"] = []
+    for result in results:
+        engine, frozen = result["engine"], result["value"]
+        publication["additional_market_audits"].append({k: result[k] for k in ("engine", "job_pin", "reason", "audit") if k in result})
+        if frozen is None:
+            continue
+        fixture = frozen["fixture"]
+        kickoff = utc(fixture["kickoff_utc"])
+        count = engine in TARGETS
+        if count:
+            publication["count_markets"][engine] = {"reason": None, "status": "ATTESTED_MARKET_ROWS"}
+        elif engine == "ENSEMBLE":
+            publication["ensemble"] = {"reason": None, "status": "ATTESTED"}
+        if kickoff <= now:
+            continue
+        common = {"fixture": fixture["match_id"], "home": fixture["home_id" if count else "home_team_id"],
+                  "away": fixture["away_id" if count else "away_team_id"], "league": fixture["scope" if count else "league"],
+                  "model": frozen["model_version"], "kickoff": kickoff.astimezone(now.tzinfo).isoformat(),
+                  "generated_at": frozen["captured_at_utc" if count else "generated_at_utc"],
+                  "evidence": "HOST_VERIFIED", "freshness": "FUTURE_AT_REPORT_TIME",
+                  "odds": None, "odds_reason": "NO_VERIFIED_PRICE", "roi": None}
+        if count:
+            market = frozen["market"]
+            for method, p in frozen["probabilities"].items():
+                publication["rows"].append({**common, **market, "market": engine, "method": method,
+                                            "probability": p["p_win"], "p_push": p["p_push"]})
+        else:
+            p = frozen["p_1x2"]
+            pick = max(CLASSES, key=p.get)
+            publication["rows"].append({**common, "market": MARKET, "engine": engine, "line": None,
+                                        "selection": pick, "probability": p[pick]})
+    publication["row_count"] = len(publication["rows"])
+    publication["future_fixtures"] = len({(r["league"], r["fixture"]) for r in publication["rows"]})
+    if publication["rows"]:
+        publication["empty_reason"] = None
+
+
+def apply_reviewed_quotes(publication, quotes):
+    """The pinned private packet certifies the period, host evidence and redistribution scope."""
+    updated = datetime.fromisoformat(publication["updated"])
+    names = {"1X2": MARKET, "BTTS": "BTTS_90MIN", "TOTAL": "TOTAL_GOALS_90MIN"}
+    prices = {}
+    for item in quotes:
+        raw = item["quote"]
+        if utc(raw["kickoff_utc"]) <= updated:
+            continue
+        row = validate_quote(raw, observed_cutoff=updated.isoformat())
+        host = utc(item["host_created_utc"])
+        need(row["fixture_provider"] == "PitchAPI" and item["period"] == "REGULATION_90"
+             and item["host_payload_sha256"] == hashlib.sha256(canonical(raw)).hexdigest()
+             and utc(raw["captured_at_utc"]) <= host <= updated
+             and host < utc(raw["kickoff_utc"]) - timedelta(minutes=90), "QUOTE_EVIDENCE_DRIFT")
+        key = (row["country"], row["native_match_id"], utc(raw["kickoff_utc"]), names[row["market"]],
+               row["selection"], None if row["line_key"] == "NO_LINE" else row["line_key"])
+        # One reviewed source per selection. Multiple books are never silently blended.
+        need(key not in prices, "AMBIGUOUS_VERIFIED_PRICE")
+        prices[key] = row
+    kept = []
+    for row in publication["rows"]:
+        key = (row["league"], row["fixture"], datetime.fromisoformat(row["kickoff"]), row["market"],
+               row["selection"], row["line"])
+        quote = prices.get(key)
+        if quote:
+            if Decimal(quote["price_decimal"]) < Decimal("1.20"):
+                continue
+            row.update(odds=quote["price_decimal"], odds_reason=None, bookmaker=quote["bookmaker"],
+                       quote_captured_at=quote["captured_utc"])
+        kept.append(row)
+    publication["rows"] = kept
+    publication["row_count"] = len(kept)
+    publication["future_fixtures"] = len({(r["league"], r["fixture"]) for r in kept})
+    if not kept and prices:
+        publication["empty_reason"] = "NO_REMAINING_QUALIFIED_SELECTIONS"
