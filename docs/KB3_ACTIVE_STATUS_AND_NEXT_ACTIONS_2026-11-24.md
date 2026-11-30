@@ -1,5 +1,23 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## Kolejka po jednorazowym odbiorze P0–P4 · 30.11.2026
+
+Obowiązująca kolejka wynika z [raportu odbioru](KB3_ONE_PASS_ACCEPTANCE_REPORT_2026-11-30.md) i ostatniego rzeczywistego settle ośmiu lig. Poniżej pozostaje historia wcześniejszych checkpointów. [ZMIANY.md](ZMIANY.md)
+
+| Obszar | Stan po odbiorze | Następny wymagany dowód |
+| --- | --- | --- |
+| P0 HOLDOUT50 | Naprawa spójnego odczytu z rewizji settle. Odtworzono oba błędy wejściowe i przeprowadzono audyt read-only. | Pierwszy kolejny naturalny cykl istniejącego harmonogramu `NIEPOTWIERDZONY` do chwili pojawienia się jego logów. |
+| P1 M0 / GATE16 | 285 rozliczonych i 346 poświadczeń. FIT 100, HOLDOUT 50, post-fit 138, strict post-review 20. `GATE16=PENDING`. | Większa niezależna kohorta zamrożona po 23.11 02:47:33 UTC, z dowodem przed cutoff i rozliczeniem po maturity. |
+| P1 GATE17 | 167 identycznych meczów, 3/8 tygodni. `CI95=null`, `GATE17=PENDING`. | Pięć kolejnych niezależnych tygodni i rzeczywisty bootstrap tygodniowy na dokładnie wspólnych meczach. |
+| P2 #190 | Kod Poisson/ujemny dwumianowy i append-only ledger w `main` przez #194. Osiem `UNKNOWN`. | Zatwierdzona semantyka 90 min oraz definicja operatora per rynek i rewizja, potem oryginalny dowód zamrożenia i wyniku. |
+| P3 xG / ensemble | Prototyp badawczy. Ostatni pomiar źródeł 0/17 pełnych par last5, V3-R 0 nowych prognoz. | Uprawnione źródła as-of z obiema piątkami, przypięty TRAIN oraz poświadczone oryginalne zamrożenia bazowe i wcześniejsze wagi ensemble. |
+| Trzy shifted / GATE14 strict / prywatny magazyn | Tożsamości natywne zachowane w kwarantannie. Brak dowodu pierwszej publikacji. Dostęp do magazynu `NIEPOTWIERDZONY`. | Lokalna weryfikacja obu stron i oficjalnego wyniku 90 min. Osobno potwierdzenie praw dostawcy i konfiguracji magazynu. |
+| P4 automatyzacja | Podsumowanie jednorazowego odbioru. Harmonogramy natywne bez zmian, godzinowa automatyzacja ChatGPT pozostaje wyłączona. | Stan kolejnego audytu ustala rzeczywisty receipt i log istniejącego cyklu. |
+
+Formalnie 15/29 według dotychczasowego rejestru. W najnowszym forecast jest 356 zamrożeń. Liczba dowodów hosta z ostatniego settle wynosi 346. Ledger legacy ma osobną populację. [Receipt settle](../data/pit_sidecar/m0_720_eight/2026-11-30/settle-032905190112/RECEIPT.json) · [Receipt forecast](../data/pit_sidecar/m0_720_eight/2026-11-30/forecast-034245232104/RECEIPT.json)
+
+---
+
 ## Aktualizacja obowiązującej kolejki — 30.11.2026
 
 Poniższa aktualizacja zastępuje nieaktualne statusy i liczniki historycznej migawki 24.11, która pozostaje niżej jako dokument dowodowy. Zawsze sprawdzać późniejsze wpisy [ZMIANY.md](ZMIANY.md) i rzeczywiste receipts. Nie ponawiać zadań zakończonych.
