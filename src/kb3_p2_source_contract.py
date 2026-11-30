@@ -91,6 +91,10 @@ class Count:
     reason: str
 
 
+def nonblank_text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
 def blocked(reason, status="UNKNOWN"):
     return Count(status, None, reason)
 
@@ -171,11 +175,11 @@ def host_check(source, target_kickoff_utc):
     proof = source.host
     if proof is None:
         return blocked("INDEPENDENT_HOST_PROOF_MISSING")
-    if not proof.reference or proof.payload_sha256 != source.payload_sha256:
+    if not nonblank_text(proof.reference) or proof.payload_sha256 != source.payload_sha256:
         return blocked("HOST_PROOF_NOT_BOUND_TO_PAYLOAD", "QUARANTINE")
     try:
         created = as_utc(proof.created_at_utc)
-    except ValueError:
+    except (ValueError, OverflowError):
         return blocked("INVALID_HOST_CLOCK", "QUARANTINE")
     if created < as_utc(source.observed_at_utc):
         return blocked("HOST_PROOF_PREDATES_OBSERVATION", "QUARANTINE")
@@ -237,9 +241,9 @@ def side_count(items, side):
 def validate_stat(target, periods, rule, source, target_kickoff_utc):
     if rule is not None and rule.target != target:
         return unavailable(blocked("STAT_RULE_TARGET_MISMATCH", "QUARANTINE"))
-    if (rule is None or not rule.definition_ref or not source.revision
-            or source.revision != rule.revision or not rule.native_period
-            or not rule.native_field or not isinstance(rule.format_type, str)):
+    if (rule is None or not all(nonblank_text(value) for value in (
+            rule.definition_ref, source.revision, rule.revision, rule.native_period,
+            rule.native_field, rule.format_type)) or source.revision != rule.revision):
         return unavailable(blocked("NATIVE_STAT_SEMANTICS_UNVERIFIED"))
     period, error = select_period(periods, rule.native_period)
     if error:
@@ -331,8 +335,9 @@ def card_counts(events, fixture, rule):
 def validate_cards(source, fixture, rule, target_kickoff_utc):
     data, error = source_check(source, fixture, target_kickoff_utc)
     if not error:
-        if (rule is None or not rule.definition_ref or not source.revision
-                or source.revision != rule.revision):
+        if (rule is None or not all(nonblank_text(value) for value in (
+                rule.definition_ref, source.revision, rule.revision))
+                or source.revision != rule.revision or type(rule.include_half_time) is not bool):
             error = blocked("NATIVE_CARD_EVENT_SEMANTICS_UNVERIFIED")
         elif data.get("period") != PERIOD:
             error = blocked("REGULATION_CARD_PERIOD_UNPROVEN")
