@@ -9,6 +9,7 @@ on:
       - config/kb3_operational_market_pins.json
       - 'models/research/operational_seed/**'
       - 'scripts/kb3_operational_*.py'
+      - scripts/kb3_owner_report.py
       - src/kb3_operational_registry.py
       - tests/test_kb3_operational.py
       - config/step16_ci_requirements.txt

@@ -1,5 +1,11 @@
 # KB Score 3.0 — ZMIANY I DECYZJE
 
+## KB3-OPERATIONAL-SELF-LEARNING · 30.11.2026, 20:02 UTC
+
+Codex wykonał offline fit odrębnego kalibratora na 47 parach TRAIN z ośmioligowego M0, z wykluczeniem FIT100, HOLDOUT50 oraz ENG TEST. 359 źródłowych zamrożeń, 346 dowodów hosta i 285 rozliczeń. T=0,7, powtórzenie NO_NEW_DATA. Kandydat 5679952d ma 13 własnych oryginalnych zamrożeń oczekujących na dowód serwera i późniejsze wyniki. M0 pozostaje aktywny. W lokalnym E2E przetestowano ręczne zatwierdzenie i rollback. P2 ma pięć brakujących definicji w zakresie publikacji, xG 137 obserwacji i 0/7 kompletnych celów. Pierwszy prywatny raport zawierał 330 wyborów na 66 meczów. O 20:02 UTC filtr czasu zwrócił 325 wyborów na 65 meczów. Przebiegi wykorzystały zapisane dane i wykonały zero zapytań do dostawców.
+
+Weryfikacja historycznego push CI #200 zakończona PASS dla runów 46497635878 i 46497636075. Nowszy naturalny HOLDOUT po wdrożeniu w preflight jeszcze nie wystąpił. Status dalszej integracji i identyfikatory nowych runów należy odczytać z PR oraz rejestru wdrożenia. [Raport odbioru i użycie](KB3_OPERATIONAL_ACCEPTANCE_2026-11-30.md) · [PR #201](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/201)
+
 **Typ dokumentu:** append-only dziennik zmian, decyzji, ryzyk i bramek odbioru. Nie usuwać zapisów historycznych ani wpisów FAIL; ewentualną korektę opisać nowym wpisem. **Źródło prawdy dla statusów:** [Google Docs — Plan główny](https://docs.google.com/document/d/10wjHL3r3OAuxtezwcIeWztxS8lwjhYon5GM3BLhI0xE/edit). **Kopia 29 etapów:** [PLAN.md](PLAN.md). Dokumenty techniczne: [DANE.md](DANE.md), [MODEL.md](MODEL.md).
 
 ## Reguły wpisów

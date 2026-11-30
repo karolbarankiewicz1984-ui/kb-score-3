@@ -41,13 +41,13 @@ def attest_batch(state, forecasts, batch, artifact, token):
     attach(state, forecasts, batch, evidence)
 
 
-def evidence(at):
+def evidence(at, root=ROOT):
     try:
-        targets, xg = xg_evidence(ROOT, utc(at))
+        targets, xg = xg_evidence(root, utc(at))
     except (OSError, sqlite3.Error, KeyError, TypeError, ValueError) as exc:
         targets, xg = {}, {"reason": "XG_ARCHIVE_UNAVAILABLE", "error_type": type(exc).__name__}
     try:
-        p2 = p2_audit(ROOT)
+        p2 = p2_audit(root)
     except (OSError, sqlite3.Error, KeyError, TypeError, ValueError) as exc:
         p2 = {"targets": {t: {"reason": "P2_ARCHIVE_UNAVAILABLE"} for t in TARGETS}, "error_type": type(exc).__name__}
     return targets, xg, p2
@@ -84,6 +84,10 @@ def main():
     if args.action in ("approve", "rollback"):
         need(all((args.target, args.expected_active, args.actor, args.reason)), "CONTROL_ARGUMENTS_REQUIRED")
         with transaction(args.registry) as state:
+            if args.action == "approve":
+                forecasts, observed, _, _, _ = snapshot(ROOT, revision("origin/main"))
+                settle(args.registry, state, forecasts, observed, at)
+                evaluate(args.registry, state, forecasts, observed)
             switch(args.registry, state, args.target, args.expected_active, actor=args.actor,
                    reason=args.reason, rollback=args.action == "rollback", at=at)
         return

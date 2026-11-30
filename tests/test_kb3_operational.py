@@ -166,4 +166,3 @@ class Lifecycle(unittest.TestCase):
         result = markets(entries, self.directory, self.directory, {}, {}, code="a"*40)
         self.assertEqual([r["engine"] for r in result], list(TARGETS))
         self.assertTrue(all(r["value"] is None for r in result))
-

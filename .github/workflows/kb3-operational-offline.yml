@@ -66,7 +66,10 @@ jobs:
           args=(--registry "$RUNNER_TEMP/kb3-state/ledger" --output "$RUNNER_TEMP/owner")
           python -m scripts.kb3_operational_cycle refresh "${args[@]}"
           if [[ "$GITHUB_EVENT_NAME" == schedule || "$REQUEST" == train ]]; then
-            python -m scripts.kb3_operational_cycle train "${args[@]}"
+            if ! python -m scripts.kb3_operational_cycle train "${args[@]}"; then
+              echo "FIT_FAILED=true" >> "$GITHUB_ENV"
+              python -m scripts.kb3_operational_cycle refresh "${args[@]}"
+            fi
           fi
           if [[ "$(cat "$RUNNER_TEMP/owner/commitments.json")" != "[]" ]]; then
             echo "HAS_COMMITMENTS=true" >> "$GITHUB_ENV"
@@ -110,3 +113,6 @@ jobs:
           name: KB3_OWNER_FORECAST_REPORT
           path: ${{ runner.temp }}/owner/owner-report.jwe
           if-no-files-found: error
+      - name: Surface a training failure after persisting current forecasts
+        if: env.FIT_FAILED == 'true'
+        run: exit 1

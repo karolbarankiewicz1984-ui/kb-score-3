@@ -6,6 +6,8 @@ Private state and prepared archive members stay outside the code/registry branch
 from contextlib import closing
 from datetime import datetime, timezone
 import json
+import os
+import tempfile
 from pathlib import Path
 import re
 import sqlite3
@@ -34,11 +36,14 @@ def member(directory, identity, value):
     path = directory / identity / "forecast.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     raw = canonical(value)
-    try:
-        with path.open("xb") as out:
-            out.write(raw)
-    except FileExistsError:
-        need(path.read_bytes() == raw, "PRIVATE_FORECAST_BYTES_DRIFT")
+    with tempfile.NamedTemporaryFile(dir=path.parent) as tmp:
+        tmp.write(raw)
+        tmp.flush()
+        os.fsync(tmp.fileno())
+        try:
+            os.link(tmp.name, path)
+        except FileExistsError:
+            need(path.read_bytes() == raw, "PRIVATE_FORECAST_BYTES_DRIFT")
     return path
 
 
@@ -120,7 +125,7 @@ def run(approvals, inbox, directory, targets, receipt, *, code, token=None):
     results = []
     engines = (*TARGETS, "XG5_POISSON", "ENSEMBLE")
     for engine in engines:
-        for entry in (r for r in approvals if r["engine"] == engine):
+        for entry in (r for r in approvals if isinstance(r, dict) and r.get("engine") == engine):
             try:
                 need(inbox and directory, "AUTHORIZED_PRIVATE_MARKET_INBOX_REQUIRED")
                 directory.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -132,5 +137,5 @@ def run(approvals, inbox, directory, targets, receipt, *, code, token=None):
                     result = xg_job(inbox, directory, entry, job, targets, receipt, token)
             except (OSError, sqlite3.Error, ValueError, KeyError, TypeError) as exc:
                 result = {"value": None, "reason": "MARKET_PACKET_QUARANTINED", "detail": str(exc)[:160]}
-            results.append({"engine": engine, "job_pin": entry["job_pin"], **result})
+            results.append({"engine": engine, "job_pin": entry.get("job_pin"), **result})
     return results

@@ -1,5 +1,16 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## Bieżąca kolejka operacyjna · 30.11.2026 20:02 UTC
+
+| Obszar | Ostatni pomiar | Następny dowód |
+| --- | --- | --- |
+| M0 + badawczy kalibrator | 359 M0 / 346 host proofs / 285 settle. Rzeczywisty fit osobnej wersji na 47 parach, 13 zamrożeń shadow. | Osobny host proof i naturalne wyniki dla tej wersji, parowane metryki i przedziały. Wskaźnik raportu pozostaje na M0. |
+| P2 / P3 | Pięć niezależnych rynków ma nieodebrane reguły. xG 137 zweryfikowanych obserwacji, ostatnio +5, 0/7 pełnych par last5. | Przyjęte definicje operatora i dostawcy, źródłowe pakiety, dojrzałe wyniki P2. Dla P3 komplet konkretnych last5, piny TRAIN i niezależne publikacje. |
+| Publikacja | Weryfikacja na realnej migawce, pierwszy prywatny raport 66 spotkań / 330 wierszy. | Prywatny czytnik odświeża dostępne przyszłe spotkania na podstawie bieżącego main i gałęzi stanu. |
+| GATE14/16/17 i HOLDOUT | Formalne bramki otwarte, GATE17 opisowo 167/3. | Odnotować kolejny rzeczywisty naturalny run po #200. |
+
+[Odbiór i polecenia](KB3_OPERATIONAL_ACCEPTANCE_2026-11-30.md) · [Rejestr zmian](ZMIANY.md)
+
 ## Decyzja właściciela — GATE17 warunkowy odbiór, 30.11.2026
 
 Ta decyzja ma pierwszeństwo przed wcześniejszym wymogiem oczekiwania na 5 dalszych tygodni jako warunkiem kontynuacji projektu. **Odbiór opisowy warunkowy:** minimum 150 identycznych, rozliczonych i poświadczonych forward meczów trzech silników z minimum 3 ISO-tygodni. Ostatni niezależny audyt [P0–P4](KB3_ONE_PASS_ACCEPTANCE_REPORT_2026-11-30.md) potwierdził 167/3; kryterium opisowe spełnione. Nie wybierać Championa: CatBoost ma najwyższą trafność (58,68%), Elo-only najniższe Brier i log loss (0,56458/0,95249). Osiem tygodni pozostaje wyłącznie warunkiem wiarygodniejszej inferencji tygodniowej, a nie blokadą eksploatacji istniejących prognoz. CI95 do tego czasu pozostaje null; formalny GATE17 nadal PENDING, bez fałszywego PASS. Nie zmieniać historii ani 15/29.
