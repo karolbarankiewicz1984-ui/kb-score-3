@@ -92,7 +92,9 @@ class ChallengerProvenanceTests(unittest.TestCase):
                      "INSUFFICIENT_INDEPENDENT_WEEKS")
     self.assertFalse(after["enough_for_formal_step17"])
     with sqlite3.connect(self.db.as_uri()+"?mode=ro",uri=True) as c:
-        from_readonly = paired_settled_report_from_connection(c)
+        from_readonly = paired_settled_report_from_connection(c, as_of=NOW+timedelta(days=5))
+        with self.assertRaisesRegex(ValueError,"STEP17_PAIR_PROOF_OR_RESULT_AFTER_SNAPSHOT"):
+            paired_settled_report_from_connection(c, as_of=NOW+timedelta(days=4))
     self.assertEqual(from_readonly,after)
     trio=from_readonly["exact_three_engine_comparison"]
     self.assertEqual([w["common_n"] for w in trio["per_iso_week"].values()],[1])
@@ -105,6 +107,12 @@ class ChallengerProvenanceTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             c.execute("DELETE FROM step17_challenger_host_proofs")
         c.execute("DROP TRIGGER step17_proofs_no_update")
+        c.execute("UPDATE step17_challenger_host_proofs SET audited_at_utc=?",
+                  (stamp(self.server+timedelta(minutes=4)),))
+    with sqlite3.connect(self.db.as_uri()+"?mode=ro",uri=True) as c:
+        with self.assertRaisesRegex(ValueError,"STEP17_PAIR_CHILD_PROOF_HASH_OR_SOURCE_CHANGED"):
+            paired_settled_report_from_connection(c, as_of=NOW+timedelta(days=5))
+    with sqlite3.connect(self.db) as c:
         c.execute("UPDATE step17_challenger_host_proofs SET github_artifact_id='wrong-artifact'")
     with sqlite3.connect(self.db.as_uri()+"?mode=ro",uri=True) as c:
         with self.assertRaisesRegex(ValueError,"STEP17_PAIR_HOST_PROOF_CHANGED"):

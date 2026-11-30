@@ -167,14 +167,15 @@ def paired_settled_report(db_path):
         return paired_settled_report_from_connection(db)
 
 
-def paired_settled_report_from_connection(db):
+def paired_settled_report_from_connection(db, *, as_of=None):
     """Recompute the paired report from an existing ledger without writing to it."""
     rows=db.execute("""SELECT f.id,f.league,f.native_match_id,f.kickoff_utc,f.captured_at_utc,
                   f.payload_json,s.outcome,s.observed_utc,
                   c.challenger_sha256,c.model_version,c.engine,c.payload_json,
                   p.original_forecast_sha256,p.github_server_event_utc,p.github_event_id,
                   pr.source_m0_forecast_sha256,pr.github_server_artifact_created_utc,
-                  pr.github_artifact_id,pr.model_version
+                  pr.github_artifact_id,pr.model_version,pr.proof_sha256,
+                  pr.attestation_source,pr.audited_at_utc
             FROM forecasts f
             JOIN settlements s ON s.forecast_id=f.id
             JOIN m0720_github_push_proofs p ON p.forecast_id=f.id
@@ -186,7 +187,7 @@ def paired_settled_report_from_connection(db):
     games={}
     for (fid,league,mid,kick,captured,fjson,y,obs,child_id,version,engine,cjson,
             parent_proof_id,parent_host,parent_event,child_proof_parent,child_host,
-            child_artifact,child_proof_version) in rows:
+            child_artifact,child_proof_version,child_proof_sha,child_source,child_audit) in rows:
         f=json.loads(fjson);c=json.loads(cjson)
         require(hashobj({k:v for k,v in f.items() if k!="forecast_sha256"})==fid
                 and hashobj({k:v for k,v in c.items() if k!="challenger_sha256"})==child_id
@@ -208,6 +209,17 @@ def paired_settled_report_from_connection(db):
                 and parent_event=="actions-artifact:"+child_artifact
                 and as_utc(captured)<=as_utc(parent_host)==as_utc(child_host)<=as_utc(kick)-LEAD,
                 "STEP17_PAIR_HOST_PROOF_CHANGED")
+        if as_of is not None:
+            child_proof = {"challenger_sha256": child_id, "source_m0_forecast_sha256": fid,
+                           "github_artifact_id": child_artifact,
+                           "github_server_artifact_created_utc": child_host,
+                           "model_version": version, "attestation_source": child_source,
+                           "audited_at_utc": child_audit}
+            require(child_source == "GITHUB_HOST_ARTIFACT_ARCHIVED_EXACT_ORIGINAL_CHALLENGER_SQLITE"
+                    and hashobj(child_proof) == child_proof_sha,
+                    "STEP17_PAIR_CHILD_PROOF_HASH_OR_SOURCE_CHANGED")
+            require(as_utc(child_host) <= as_utc(child_audit) <= as_of and as_utc(obs) <= as_of,
+                    "STEP17_PAIR_PROOF_OR_RESULT_AFTER_SNAPSHOT")
         key=(league,mid)
         if key not in games:
             games[key]={"fixture_id":mid,"league":league,
