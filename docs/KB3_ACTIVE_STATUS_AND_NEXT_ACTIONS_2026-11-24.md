@@ -1,5 +1,11 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## Decyzja właściciela — GATE17 warunkowy odbiór, 30.11.2026
+
+Ta decyzja ma pierwszeństwo przed wcześniejszym wymogiem oczekiwania na 5 dalszych tygodni jako warunkiem kontynuacji projektu. **Odbiór opisowy warunkowy:** minimum 150 identycznych, rozliczonych i poświadczonych forward meczów trzech silników z minimum 3 ISO-tygodni. Ostatni niezależny audyt [P0–P4](KB3_ONE_PASS_ACCEPTANCE_REPORT_2026-11-30.md) potwierdził 167/3; kryterium opisowe spełnione. Nie wybierać Championa: CatBoost ma najwyższą trafność (58,68%), Elo-only najniższe Brier i log loss (0,56458/0,95249). Osiem tygodni pozostaje wyłącznie warunkiem wiarygodniejszej inferencji tygodniowej, a nie blokadą eksploatacji istniejących prognoz. CI95 do tego czasu pozostaje null; formalny GATE17 nadal PENDING, bez fałszywego PASS. Nie zmieniać historii ani 15/29.
+
+Istniejące harmonogramy GitHub Actions zbierają dane, zamrażają prognozy, rozliczają i oceniają jakość w tle. Dopuszczone są wersjonowane eksperymenty i trening kandydatów na kwalifikujących się danych TRAIN, z niezależnym późniejszym audytem. Nie refitować na FIT/HOLDOUT jako niezależnym teście ani nie zmieniać automatycznie aktywnego modelu; brakujące dane P2/xG pozostają blokadą ich aktywacji, a nie działania M0. Nie uruchamiać dodatkowych płatnych zapytań i nie przywracać automatyzacji godzinowej ChatGPT. Zmiana raportowania statusu opisowego nie jest implementacją automatycznego retreningu.
+
 ## Kolejka po jednorazowym odbiorze P0–P4 · 30.11.2026
 
 Obowiązująca kolejka wynika z [raportu odbioru](KB3_ONE_PASS_ACCEPTANCE_REPORT_2026-11-30.md) i ostatniego rzeczywistego settle ośmiu lig. Poniżej pozostaje historia wcześniejszych checkpointów. [ZMIANY.md](ZMIANY.md)
