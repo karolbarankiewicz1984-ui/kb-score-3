@@ -127,7 +127,7 @@ def inspect_native_events(receipt, fixture, metrics):
             metrics["event_literal_presence"][kind] += 1
 
 
-def audit_archives(root, owner_key):
+def audit_archives(root, owner_key, *, stat_observer=None):
     archives = {}
     inventory = sha256()
     known_fixtures = {}
@@ -178,6 +178,8 @@ def audit_archives(root, owner_key):
                         metrics["excluded_or_unmatched_receipts"]["TEAM_STATS"] += 1
                     else:
                         inspect_native_stat(receipt, fixture, metrics)
+                        if stat_observer is not None:
+                            stat_observer(receipt, fixture)
                 elif resource.startswith("pitchapi:recheck:events:"):
                     fixture = known_fixtures.get(resource.rsplit(":", 1)[1])
                     if fixture is None:
