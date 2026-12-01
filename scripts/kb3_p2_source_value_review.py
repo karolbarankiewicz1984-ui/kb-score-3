@@ -56,17 +56,6 @@ class Review:
         if as_utc(source.observed_at_utc) < as_utc(fixture.kickoff_utc) + timedelta(hours=3):
             self.reasons["NOT_MATURE_3H"] += 1
             return
-        periods, error = native_periods(data)
-        if error:
-            self.reasons[error.reason] += 1
-            return
-        for period in periods:
-            label = period["period"]
-            self.periods[label if label in KNOWN else "OTHER"] += 1
-        all_period, error = select_period(periods, "All")
-        if error:
-            self.reasons[error.reason] += 1
-            return
         key = (fixture.scope, fixture.match_id)
         identity = (fixture.home_id, fixture.away_id, fixture.kickoff_utc)
         # Match IDs must not refer to different identities or scopes.
@@ -74,6 +63,18 @@ class Review:
         if old != (key, identity):
             self.conflicts.update((key, old[0]))
             self.reasons["IDENTITY_CONFLICT"] += 1
+            return
+        periods, error = native_periods(data)
+        if not error:
+            for period in periods:
+                label = period["period"]
+                self.periods[label if label in KNOWN else "OTHER"] += 1
+            all_period, error = select_period(periods, "All")
+        if error:
+            self.reasons[error.reason] += 1
+            for field in FIELDS:
+                self.fields[field][error.reason] += 1
+                self.matches[key].setdefault(field, {})[("INVALID", error.reason)] = None
             return
         half_candidates = [(a, b) for a, b in HALVES if
                            sum(p["period"] == a for p in periods) == 1 and
