@@ -101,7 +101,7 @@ class Review:
             bucket[relation] += 1
             if any(p["period"] not in {"All", *(half_pair or ())} for p in periods):
                 bucket["OTHER_PERIOD_PRESENT"] += 1
-            signature = (count, formats)
+            signature = (count, formats, relation, tuple(sorted(p["period"] for p in periods)))
             record = {"scope": fixture.scope, "match_id": fixture.match_id,
                       "home_id": fixture.home_id, "away_id": fixture.away_id,
                       "kickoff_utc": fixture.kickoff_utc, "field": field,
