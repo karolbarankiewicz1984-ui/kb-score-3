@@ -74,3 +74,15 @@ class ValueReviewTests(unittest.TestCase):
         result, index = review.result()
         self.assertEqual(result["observations"]["DUPLICATE_REGULATION_PERIOD"], 1)
         self.assertEqual(index, [])
+
+    def test_bad_period_repeat_cannot_disappear_behind_valid_observation(self):
+        for bad_first in (True, False):
+            review = Review()
+            p = payload()
+            bad = copy.deepcopy(p)
+            bad["data"]["periods"].append(copy.deepcopy(bad["data"]["periods"][0]))
+            for value in (bad, p) if bad_first else (p, bad):
+                observe(review, value)
+            result, index = review.result()
+            self.assertEqual(result["unique_by_field"]["corners"]["CONFLICTING_OR_INVALID_REPEAT"], 1)
+            self.assertEqual(index, [])
