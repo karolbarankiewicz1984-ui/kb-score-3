@@ -5,6 +5,9 @@ on:
       - src/kb3_p2_source_contract.py
       - src/kb3_p2_count_*.py
       - scripts/kb3_p2_source_audit.py
+      - scripts/kb3_p2_source_value_review.py
+      - scripts/kb3_p2_period_evidence.py
+      - scripts/kb3_p2_host_cohort.py
       - tests/test_kb3_p2_source_*.py
       - tests/test_kb3_p2_count_*.py
       - data/audits/KB3_P2_02_SOURCE_CONTRACT_AUDIT_2026-11-27.json
@@ -15,6 +18,9 @@ on:
       - src/kb3_p2_source_contract.py
       - src/kb3_p2_count_*.py
       - scripts/kb3_p2_source_audit.py
+      - scripts/kb3_p2_source_value_review.py
+      - scripts/kb3_p2_period_evidence.py
+      - scripts/kb3_p2_host_cohort.py
       - tests/test_kb3_p2_source_*.py
       - tests/test_kb3_p2_count_*.py
       - data/audits/KB3_P2_02_SOURCE_CONTRACT_AUDIT_2026-11-27.json
