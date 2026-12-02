@@ -1,13 +1,15 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
-## Bieżące zadania właściciela — 01.12.2026 (A–D)
+## Bieżące zadania właściciela — aktualizacja 02.12.2026 (A–D)
+
+**Decyzja właściciela 02.12:** wyłącznie Superbet jako operator w A6–A9 i D; STS pominięty, nie blokuje odbioru. PitchAPI pozostaje źródłem statystyk. Wcześniejsze wzmianki o STS są historyczne.
 
 | Zadanie | Stan / następny krok |
 | --- | --- |
-| A — źródła pozabramkowe (#190) | OWNER_RESTORE_PASS; A5 VALUE_CHECK_DONE; A6 PERIOD_LABELS_AND_ADDITIVITY_VERIFIED. [Raport właściciela 02.12](ZMIANY.md#2026-12-02--kb3-p2-a6-owner-period-real-result): 29340/29340 kontroli; 7329/7335 zgodnych All=FirstHalf+SecondHalf dla czterech statystyk; 6 wyjątków do wykluczenia (4 dodatkowe okresy, 2 niepełne). Nie powtarzać A5 ani kontroli etykiet. Pozostałe A6: definicje dostawcy/operatora, powiązany niezależny host proof, selekcja prywatnego pakietu. A7–A9 nieuruchomione; 0 pinów i 0/5 aktywnych, M0 bez blokady. |
+| A — źródła pozabramkowe (#190) | OWNER_RESTORE_PASS; A5 VALUE_CHECK_DONE; A6 PERIOD_LABELS_AND_ADDITIVITY_VERIFIED. [Raport właściciela 02.12](ZMIANY.md#2026-12-02--kb3-p2-a6-owner-period-real-result): 29340/29340 kontroli; 7329/7335 zgodnych All=FirstHalf+SecondHalf dla czterech statystyk; 6 wyjątków do wykluczenia (4 dodatkowe okresy, 2 niepełne). Nie powtarzać A5 ani kontroli etykiet. Pozostałe A6: definicje PitchAPI/Superbet (bez STS), powiązany niezależny host proof, selekcja prywatnego pakietu. A7–A9 nieuruchomione; 0 pinów i 0/5 aktywnych, M0 bez blokady. |
 | B — interfejs użytkownika | DO ZROBIENIA. Wykorzystać istniejący prywatny JSON z #201; dostęp wygodny z telefonu i komputera, prognozy i filtry, aktualność i wersja. Nie tworzyć ponownie generatora; nie publikować danych bez potwierdzonych praw i prywatnego kanału. |
 | C — graficzny audyt i kalibracja | DO ZROBIENIA. Wykorzystać istniejące audyty i registry: trafność/Brier/log loss/ECE, per liga, rynek, wersja, próbka i tydzień, krzywe reliability, przebieg treningu/rozliczeń i porównania na identycznych meczach. Nie powtarzać silnika audytu. |
-| D — rzeczywiste kursy | DO ZROBIENIA. Podłączyć zatwierdzone pakiety STS/Superbet przez istniejący adapter #201, dokładna tożsamość rynku/okresu/strony/linii i dowód czasu. Minimum 1.20 włącznie wyłącznie dla rzeczywistych cen, brak ceny i ROI = null; bez dodatkowych płatnych zapytań lub zakupów. |
+| D — rzeczywiste kursy | DO ZROBIENIA. Podłączyć zatwierdzone pakiety wyłącznie Superbet przez istniejący adapter #201, dokładna tożsamość rynku/okresu/strony/linii i dowód czasu. Minimum 1.20 włącznie wyłącznie dla rzeczywistych cen, brak ceny i ROI = null; bez dodatkowych płatnych zapytań lub zakupów. |
 
 B–D zapisane jako kolejka, nie wykonane. Oddzielna weryfikacja naturalnych cykli samouczenia i HOLDOUT pozostaje zadaniem odbiorczym; nie tworzyć ponownie treningu. Formalny GATE17 pozostaje niezależny od warunkowego odbioru 167/3. Nie zmieniano harmonogramów, modeli, chronionego TEST ani zatwierdzeń.
 
