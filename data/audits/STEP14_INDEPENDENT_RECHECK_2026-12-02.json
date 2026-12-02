@@ -1,0 +1,70 @@
+{
+  "schema": "kb3-step14-independent-recheck-v1",
+  "checked_at_utc": "2026-12-02",
+  "mode": "EVIDENCE_ONLY_NO_ORIGINAL_M1_NO_TEST",
+  "contract": {
+    "features": 121,
+    "flags": 38,
+    "train": 760,
+    "validation": 380
+  },
+  "prior_native_fixture_identity_verified": 1140,
+  "original_historical_pit_train_certified": 0,
+  "original_historical_pit_validation_certified": 0,
+  "original_pitchapi_team_xg_first_publication_proven": false,
+  "independent_159_field_no_leakage_pass": false,
+  "reviewed": [
+    "docs/STEP14_COMPREHENSIVE_HISTORIC_PREMATCH_RECONSTRUCTION_2026-10-28.md",
+    "data/audits/STEP14_INDEPENDENT_RECHECK_2026-11-22.json",
+    "data/audits/STEP14_GATE_B_INDEPENDENT_FINAL_ACCEPTANCE_2026-10-29.json",
+    "data/audits/STEP14_PITCHAPI_ORIGINAL_XG_FIRST_PUBLICATION_AND_SEMANTICS_STATUS_2026-10-28.json",
+    "data/pit_sidecar/historical_multistat/2026-11-25/run-45616577224-1-summary/ACCELERATED_CAPTURE_REPORT.json"
+  ],
+  "observed_historical_backfill": {
+    "run_id": 45616577224,
+    "conclusion": "success",
+    "cumulative_match_stats": 7616,
+    "new_match_stats": 24,
+    "effective_xg_verified": 6774,
+    "new_verified_xg": 21,
+    "xg_disagreements_persist": 3,
+    "yellow_cards_event_confirmed": 6,
+    "provider_original_pit_certified": false,
+    "research_only": true
+  },
+  "observed_actions": [
+    {
+      "id": 46776857139,
+      "conclusion": "success",
+      "artifact": 15555272403,
+      "scope": "public schedule sidecar"
+    },
+    {
+      "id": 46767231698,
+      "conclusion": "success",
+      "artifact": 15551020167,
+      "scope": "encrypted observed-at archive"
+    },
+    {
+      "id": 46918833671,
+      "conclusion": "success",
+      "artifact": 15627460207,
+      "scope": "research ablation"
+    },
+    {
+      "id": 46772207827,
+      "conclusion": "success",
+      "artifacts": [
+        15552352967,
+        15552213969
+      ],
+      "scope": "87-vector research"
+    }
+  ],
+  "limitations": "Verified run metadata and repository reports, not encrypted payload contents. Retrospective observations and forward captures do not establish original provider publication clocks. No new original PIT rows certified; prior identity count is carried forward, not independently recomputed in this run.",
+  "gate14": "PENDING",
+  "original_m1_fit_allowed": false,
+  "original_m1_fit_performed": false,
+  "test_accessed_by_this_audit": false,
+  "full_independent_audit_pass": false
+}
