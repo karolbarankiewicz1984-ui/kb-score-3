@@ -191,12 +191,19 @@ def fitted(research, market, definition, observations, league, as_of):
                          "host": asdict(observation.source.host)})
     if len(rows) < 2:
         return unavailable("INSUFFICIENT_APPROVED_TRAINING_FIXTURES", training_unique_matches=len(rows))
-    values = [row["count"] for row in rows]
+    return {"value": fit_count_values([row["count"] for row in rows]),
+            "reason": None, "training_unique_matches": len(rows), "training_input_sha256": digest(rows)}
+
+
+def fit_count_values(values):
+    """Shared moments estimator; callers enforce their own evidence boundary."""
+    values = tuple(values)
+    require(len(values) >= 2 and all(type(v) is int and 0 <= v <= 999_999_999 for v in values),
+            "INVALID_COUNT_TRAINING_VALUES")
     mean, spread = fmean(values), variance(values)
     shape = mean**2 / (spread - mean) if spread > mean and mean > 0 else None
-    return {"value": {"mean": mean, "negative_binomial_shape": shape,
-                      "negative_binomial_poisson_limit": shape is None},
-            "reason": None, "training_unique_matches": len(rows), "training_input_sha256": digest(rows)}
+    return {"mean": mean, "negative_binomial_shape": shape,
+            "negative_binomial_poisson_limit": shape is None}
 
 
 def probabilities(market, params, model):
