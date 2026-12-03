@@ -79,7 +79,7 @@ def collect(index):
     return grouped, len(seen)
 
 
-def review(root, owner_key, index, *, progress=lambda a,b: None):
+def review(root, owner_key, index, *, progress=lambda a,b: None, row_observer=None):
     grouped, expected = collect(index)
     labels, configurations = Counter(), Counter()
     fields = {field: Counter() for field in FIELDS}
@@ -126,6 +126,8 @@ def review(root, owner_key, index, *, progress=lambda a,b: None):
                         or row["observed_at_utc"] != source.observed_at_utc):
                     raise ValueError("A5_INDEX_SOURCE_BINDING_MISMATCH")
                 status, other_pair = period_review(periods, row)
+                if row_observer is not None:
+                    row_observer(row, status, other_pair)
                 fields[row["field"]][status] += 1
                 per_scope[fixture.scope][row["field"]][status] += 1
                 if other_pair:
