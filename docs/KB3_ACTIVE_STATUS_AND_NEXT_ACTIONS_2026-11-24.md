@@ -1,12 +1,12 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
-## Bieżące zadania właściciela — aktualizacja 02.12.2026 (A–D)
+## Bieżące zadania właściciela — aktualizacja 03.12.2026 (A–D)
 
 **Decyzja właściciela 02.12:** wyłącznie Superbet jako operator w A6–A9 i D; STS pominięty, nie blokuje odbioru. PitchAPI pozostaje źródłem statystyk. Wcześniejsze wzmianki o STS są historyczne.
 
 | Zadanie | Stan / następny krok |
 | --- | --- |
-| A — źródła pozabramkowe (#190) | A5 VALUE_CHECK_DONE; A6 PERIOD_LABELS_AND_ADDITIVITY_VERIFIED 7329/7335; ARCHIVE_HOST_BYTES_VERIFIED_ALL_210. [PR #204](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/204) head bee1da8c, CI niewidoczne po poprawce filtrów, merge niepotwierdzony. [Nowy dowód Opta i rzeczywisty staging](ZMIANY.md#2026-12-02--kb3-p2-a6-pr204-ci-staging-opta): 7335 prywatnych rekordów, podział 5136/1098/1101 RETRO, bez autoryzacji treningu. Finalne 7329 wymagają lokalnego powiązania 6 wyjątków w #204. Superbet wskazuje Opta dla fauli/SOT; pozostała weryfikacja historycznych definicji PitchAPI, rynku strzałów ogółem i odbiór #204. Nie powtarzać restore, audytów, ZIP ani staging. A7–A9 nieuruchomione; 0 pinów, 0/5 aktywnych; M0 bez blokady. |
+| A — źródła pozabramkowe (#190) | A5 VALUE_CHECK_DONE; A6 PERIOD_LABELS_AND_ADDITIVITY_VERIFIED 7329/7335; ARCHIVE_HOST_BYTES_VERIFIED_ALL_210. [PR #204](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/204) MERGED_AND_VERIFIED: 56/56 PR i main push PASS. Staging 7335 istnieje, finalne 7329 wymagają jednego lokalnego eksportu kohorty z A5 index/PEM. [Kontakt bezpośredni PitchAPI](ZMIANY.md#2026-12-03--kb3-p2-a6-pr204-merged-pitchapi-direct-request): oficjalne Issues, próba publikacji HTTP403; wymagane ręczne zgłoszenie właściciela, odpowiedź dostawcy nieuzyskana. Superbet/Opta nadal PENDING_PROVIDER_CONFIRMATION, 0 pinów i 0/5 aktywnych; A7–A9 nieuruchomione. Nie powtarzać audytów, ZIP, staging, CI #204 ani ogólnej dokumentacji. M0 bez blokady. |
 | B — interfejs użytkownika | DO ZROBIENIA. Wykorzystać istniejący prywatny JSON z #201; dostęp wygodny z telefonu i komputera, prognozy i filtry, aktualność i wersja. Nie tworzyć ponownie generatora; nie publikować danych bez potwierdzonych praw i prywatnego kanału. |
 | C — graficzny audyt i kalibracja | DO ZROBIENIA. Wykorzystać istniejące audyty i registry: trafność/Brier/log loss/ECE, per liga, rynek, wersja, próbka i tydzień, krzywe reliability, przebieg treningu/rozliczeń i porównania na identycznych meczach. Nie powtarzać silnika audytu. |
 | D — rzeczywiste kursy | DO ZROBIENIA. Podłączyć zatwierdzone pakiety wyłącznie Superbet przez istniejący adapter #201, dokładna tożsamość rynku/okresu/strony/linii i dowód czasu. Minimum 1.20 włącznie wyłącznie dla rzeczywistych cen, brak ceny i ROI = null; bez dodatkowych płatnych zapytań lub zakupów. |
