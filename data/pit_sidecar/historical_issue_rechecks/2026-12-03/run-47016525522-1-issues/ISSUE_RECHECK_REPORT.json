@@ -1,0 +1,34 @@
+{
+  "card_issues_selected": 6,
+  "cards_reviewed": 6,
+  "cards_selected_by_scope": {
+    "BEL": 1,
+    "FRA": 3,
+    "GER": 2
+  },
+  "cumulative_issue_rows": 2283,
+  "error_types": {},
+  "observed_at_utc": "2026-12-03T02:05:20.384642Z",
+  "official_training_allowed": false,
+  "original_historical_pit_certified": false,
+  "original_rows_modified": false,
+  "production_approved": false,
+  "provider_requests": 8,
+  "schema": "kb3-historical-issue-recheck-v1-20261103",
+  "selection": "CORE5_AND_XG5_RESEARCH_TARGET_IMPACT_RANKED",
+  "source_chain_sha256": "5b5ff8030983600cf523c6e469bc8721fbccebe42c68fcce86b58b6c34a04e75",
+  "source_cipher_sha256": "f5eec14ea4c782bb92b27c0a8094c9c4b1ef66b5dff03776e3ada8ec5dc9a769",
+  "source_receipts": 8,
+  "status": "OBSERVED_RECHECK",
+  "status_counts": {
+    "XG:XG_DISAGREEMENT_PERSISTS": 1,
+    "YELLOW_CARDS:EVENT_YELLOW_CONFIRMED": 6
+  },
+  "xg_issues_selected": 1,
+  "xg_reverified": 0,
+  "xg_reviewed": 1,
+  "xg_selected_by_scope": {
+    "FRA": 1
+  },
+  "yellow_from_events": 6
+}
