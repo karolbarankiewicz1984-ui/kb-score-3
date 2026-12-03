@@ -2,14 +2,16 @@
 
 ## Bieżące zadania właściciela — aktualizacja 03.12.2026 (A–D)
 
+**Decyzja właściciela 03.12:** trening i ocena na statystykach PitchAPI mogą być prowadzone bez odpowiedzi dostawcy i bez kursów. Nie oznacza to potwierdzenia zgodności z Superbet. Zakup API z kursami Superbet pozostaje do późniejszej decyzji właściciela; bez dodatkowych zakupów i zapytań. Ta decyzja zastępuje wcześniejszy wymóg odpowiedzi PitchAPI jako warunku rozpoczęcia A7.
+
 **Decyzja właściciela 02.12:** wyłącznie Superbet jako operator w A6–A9 i D; STS pominięty, nie blokuje odbioru. PitchAPI pozostaje źródłem statystyk. Wcześniejsze wzmianki o STS są historyczne.
 
 | Zadanie | Stan / następny krok |
 | --- | --- |
-| A — źródła pozabramkowe (#190) | A5 VALUE_CHECK_DONE; A6 PERIOD_LABELS_AND_ADDITIVITY_VERIFIED 7329/7335; ARCHIVE_HOST_BYTES_VERIFIED_ALL_210. [PR #204](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/204) MERGED_AND_VERIFIED: 56/56 PR i main push PASS. Staging 7335 istnieje, finalne 7329 wymagają jednego lokalnego eksportu kohorty z A5 index/PEM. [Kontakt bezpośredni PitchAPI](ZMIANY.md#2026-12-03--kb3-p2-a6-pr204-merged-pitchapi-direct-request): oficjalne Issues, próba publikacji HTTP403; wymagane ręczne zgłoszenie właściciela, odpowiedź dostawcy nieuzyskana. Superbet/Opta nadal PENDING_PROVIDER_CONFIRMATION, 0 pinów i 0/5 aktywnych; A7–A9 nieuruchomione. Nie powtarzać audytów, ZIP, staging, CI #204 ani ogólnej dokumentacji. M0 bez blokady. |
+| A — źródła pozabramkowe (#190) | A5 VALUE_CHECK_DONE; A6 PERIOD_LABELS_AND_ADDITIVITY_VERIFIED 7329/7335; ARCHIVE_HOST_BYTES_VERIFIED_ALL_210; PR #204 MERGED_AND_VERIFIED. Decyzja 03.12: rezygnacja z obowiązkowego potwierdzenia definicji przez PitchAPI przed A7. Zezwolenie na lokalny trening badawczy własnych wartości PitchAPI po eksporcie #204, osobne metryki RETRO (bez historycznego PIT). Superbet: zgodność wyników i reguł pozostaje niepotwierdzona; kontrola empiryczna równolegle, bez automatycznego zatwierdzania i bez pinów operacyjnych. A7: uruchomić istniejący Poisson/NB na kwalifikowanych danych; A8/A9 badawcze niezależne od Superbet, nie zmieniać M0 ani TEST. Nie ponawiać kontaktu z PitchAPI, audytów, ZIP, staging, CI #204. |
 | B — interfejs użytkownika | DO ZROBIENIA. Wykorzystać istniejący prywatny JSON z #201; dostęp wygodny z telefonu i komputera, prognozy i filtry, aktualność i wersja. Nie tworzyć ponownie generatora; nie publikować danych bez potwierdzonych praw i prywatnego kanału. |
 | C — graficzny audyt i kalibracja | DO ZROBIENIA. Wykorzystać istniejące audyty i registry: trafność/Brier/log loss/ECE, per liga, rynek, wersja, próbka i tydzień, krzywe reliability, przebieg treningu/rozliczeń i porównania na identycznych meczach. Nie powtarzać silnika audytu. |
-| D — rzeczywiste kursy | DO ZROBIENIA. Podłączyć zatwierdzone pakiety wyłącznie Superbet przez istniejący adapter #201, dokładna tożsamość rynku/okresu/strony/linii i dowód czasu. Minimum 1.20 włącznie wyłącznie dla rzeczywistych cen, brak ceny i ROI = null; bez dodatkowych płatnych zapytań lub zakupów. |
+| D — rzeczywiste kursy | ODŁOŻONE — decyzja o API z kursami należy do właściciela. Po odrębnej zgodzie podłączyć zatwierdzone pakiety wyłącznie Superbet przez istniejący adapter #201, dokładna tożsamość rynku/okresu/strony/linii i dowód czasu. Minimum 1.20 włącznie wyłącznie dla rzeczywistych cen, brak ceny i ROI = null; bez dodatkowych płatnych zapytań lub zakupów. |
 
 B–D zapisane jako kolejka, nie wykonane. Oddzielna weryfikacja naturalnych cykli samouczenia i HOLDOUT pozostaje zadaniem odbiorczym; nie tworzyć ponownie treningu. Formalny GATE17 pozostaje niezależny od warunkowego odbioru 167/3. Nie zmieniano harmonogramów, modeli, chronionego TEST ani zatwierdzeń.
 
