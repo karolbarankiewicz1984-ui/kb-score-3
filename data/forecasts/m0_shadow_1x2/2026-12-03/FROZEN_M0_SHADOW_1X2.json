@@ -1,0 +1,346 @@
+{
+  "actual_derived_forecasts": 10,
+  "actual_generated_utc": "2026-12-03T07:17:37.182271Z",
+  "calibration_status": "NOT_STARTED",
+  "eligible_for_betting_claims": false,
+  "historic_provider_original_PIT_verified": false,
+  "individual_forecasts": [
+    {
+      "away": "Torino",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1458.36512,
+        "home": 1471.1947
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 1.137162426487024,
+        "home": 1.4663692372876935
+      },
+      "feature_cutoff_utc": "2026-12-03T07:17:34.372640Z",
+      "feature_sha256": "d5233d6cb7c48e6b862f1abb6dd7d8900ada993f1797da82d182bdd969f061f9",
+      "feature_snapshot_id": "30237962154af4fcf198b5b1aea5591a75b273a3ac0e552be3c43f99fb3d3300",
+      "forecast_sha256": "4518559df2ae18f679b4a061ca15e6d4b2402626421a63e4c12628b563c00fa9",
+      "generated_at_utc": "2026-12-03T07:17:37.182271Z",
+      "home": "Genoa",
+      "kickoff_utc": "2026-12-06T11:30:00Z",
+      "league": "ITA",
+      "match_id": "m_1KsliJ",
+      "p_1x2": {
+        "1": 0.44699268792452773,
+        "2": 0.29353744031972073,
+        "X": 0.25946987175575154
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    },
+    {
+      "away": "Elche",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1446.73543,
+        "home": 1449.56955
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 1.147151699895306,
+        "home": 1.4536002519563744
+      },
+      "feature_cutoff_utc": "2026-12-03T07:17:34.372640Z",
+      "feature_sha256": "faf8b66c8721cda1d8604a294d87de5fca5001df22a7642a68e82364a007e28d",
+      "feature_snapshot_id": "eefc4cfc027d179e14c7a739e627241f7ab34fae6c9111d337b21ed725b86575",
+      "forecast_sha256": "3fc10adb51812a35fcdf5119bdd156dd57f4f32e3b6ac3e901ca10a141433156",
+      "generated_at_utc": "2026-12-03T07:17:37.182271Z",
+      "home": "Osasuna",
+      "kickoff_utc": "2026-12-06T13:00:00Z",
+      "league": "ESP",
+      "match_id": "m_4Vrs6K",
+      "p_1x2": {
+        "1": 0.441404417623014,
+        "2": 0.298403455759892,
+        "X": 0.2601921266170939
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    },
+    {
+      "away": "Atalanta",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1524.32643,
+        "home": 1603.53183
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 1.0729986627494723,
+        "home": 1.5540559908314946
+      },
+      "feature_cutoff_utc": "2026-12-03T07:17:34.372640Z",
+      "feature_sha256": "2bd6b3f4031a33327ad9a0a6902786941712a482ad79ebe1ad52c2deb39bbc8c",
+      "feature_snapshot_id": "83fb1b212814b1f7125194b66ae98e8caa31c19db85fab2ea2e3bc6af6f72b7e",
+      "forecast_sha256": "d8b5fd6678a22aec49ba42ffb800eb37a6758dd6d52f03819d6e9865bbd45f05",
+      "generated_at_utc": "2026-12-03T07:17:37.182271Z",
+      "home": "Lazio",
+      "kickoff_utc": "2026-12-06T14:00:00Z",
+      "league": "ITA",
+      "match_id": "m_4akXHp",
+      "p_1x2": {
+        "1": 0.48438437817091196,
+        "2": 0.26217803043542814,
+        "X": 0.2534375913936599
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    },
+    {
+      "away": "Borussia Dortmund",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1619.25418,
+        "home": 1460.53555
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 1.3213325614443545,
+        "home": 1.261983582828874
+      },
+      "feature_cutoff_utc": "2026-12-03T07:17:34.372640Z",
+      "feature_sha256": "3b4840e4f46d3a7becc83b765553b5853cf288fd8445045582bfbc8d731266ee",
+      "feature_snapshot_id": "eb73401fee87799354cb5bd10543a7112a26518ea75399c68394cfbc520019a6",
+      "forecast_sha256": "4607a761e244ad32c67628f4c9b4d6b99f436a02585031698dd01181776fcc53",
+      "generated_at_utc": "2026-12-03T07:17:37.182271Z",
+      "home": "Schalke 04",
+      "kickoff_utc": "2026-12-06T14:30:00Z",
+      "league": "GER",
+      "match_id": "m_4eAZc9",
+      "p_1x2": {
+        "1": 0.35367422446625857,
+        "2": 0.38155720803088033,
+        "X": 0.26476856750286115
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    },
+    {
+      "away": "Real Madrid",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1649.74258,
+        "home": 1477.66511
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 1.3368682190805523,
+        "home": 1.247318154624727
+      },
+      "feature_cutoff_utc": "2026-12-03T07:17:34.372640Z",
+      "feature_sha256": "157b619faeb99ba481127b9078c898a2fe40e1b277bcdddde6efa18b33972532",
+      "feature_snapshot_id": "da8adbb4256ab16c83af1bb32393688be5f04a08981936b5934b2a25172c2ca7",
+      "forecast_sha256": "9fc04848d07ecdd72e8afd9d0ed954963b665f195aee8e4f68a57f72896133c6",
+      "generated_at_utc": "2026-12-03T07:17:37.182271Z",
+      "home": "Athletic Club",
+      "kickoff_utc": "2026-12-06T15:15:00Z",
+      "league": "ESP",
+      "match_id": "m_01uOvF",
+      "p_1x2": {
+        "1": 0.34670206172338447,
+        "2": 0.3887596799484523,
+        "X": 0.26453825832816324
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    },
+    {
+      "away": "VfB Stuttgart",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1540.21419,
+        "home": 1486.30572
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 1.2055451287203984,
+        "home": 1.3831916867101726
+      },
+      "feature_cutoff_utc": "2026-12-03T07:17:34.372640Z",
+      "feature_sha256": "ce133262e8e9af56718b55defa48114384c50a0bd29020833ab3dcac0e67e872",
+      "feature_snapshot_id": "674f86f53579f511fa36c4b9b1e8245a84390606dec81fe030b0501a03fa05ed",
+      "forecast_sha256": "fe4ab437789280d7493e90d61978918a9fd5023b2c90c7046f8d95da9c3bff4f",
+      "generated_at_utc": "2026-12-03T07:17:37.182271Z",
+      "home": "Elversberg",
+      "kickoff_utc": "2026-12-06T16:30:00Z",
+      "league": "GER",
+      "match_id": "m_2R6XdR",
+      "p_1x2": {
+        "1": 0.40997382798370674,
+        "2": 0.32668894493301937,
+        "X": 0.2633372270832739
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    },
+    {
+      "away": "Udinese",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1445.55035,
+        "home": 1562.08337
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 1.0385188858561862,
+        "home": 1.605652071146749
+      },
+      "feature_cutoff_utc": "2026-12-03T07:17:34.372640Z",
+      "feature_sha256": "5378cca21f31edd5c6d47932553182ff8f844e5b2d5cc313b07e9e356c200de5",
+      "feature_snapshot_id": "23362f7fb19dc58a4a6655f25e0a4994d4a31fa1ad74059b0c207bb0b6e313f3",
+      "forecast_sha256": "b4c8d593a221231962ee4cefefc66ffc3cb29801e5a366b50bb3c65e2c8e510a",
+      "generated_at_utc": "2026-12-03T07:17:37.182271Z",
+      "home": "Juventus",
+      "kickoff_utc": "2026-12-06T17:00:00Z",
+      "league": "ITA",
+      "match_id": "m_3h0vxe",
+      "p_1x2": {
+        "1": 0.5055535908718446,
+        "2": 0.24530981882347846,
+        "X": 0.24913659030467694
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    },
+    {
+      "away": "Valencia",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1474.74325,
+        "home": 1465.88162
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 1.1589516756535498,
+        "home": 1.4388002839373542
+      },
+      "feature_cutoff_utc": "2026-12-03T07:17:34.372640Z",
+      "feature_sha256": "27f2f6c5427dce2a7fcd897f046369929bd5f9b40baa1980c8633c2dad84c2e0",
+      "feature_snapshot_id": "f9da47bbc62743cc6139bfc8d8a5eb22bc6bfc8fcb8dc337133d7449dcaa8617",
+      "forecast_sha256": "f82283245fd12c81a79db54ef12406fa11c98ea8a51e4b9b58525396278f7f32",
+      "generated_at_utc": "2026-12-03T07:17:37.182271Z",
+      "home": "Getafe",
+      "kickoff_utc": "2026-12-06T17:30:00Z",
+      "league": "ESP",
+      "match_id": "m_0qKSVy",
+      "p_1x2": {
+        "1": 0.43488335507649784,
+        "2": 0.3041427719099889,
+        "X": 0.2609738730135132
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    },
+    {
+      "away": "Parma",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1436.49741,
+        "home": 1605.38389
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 0.9920182966885756,
+        "home": 1.6809165774121588
+      },
+      "feature_cutoff_utc": "2026-12-03T07:17:34.372640Z",
+      "feature_sha256": "9ee45378ad63a23da80997c636a5e465c77521019c367970a91e18fdb65df6ca",
+      "feature_snapshot_id": "932ce3716fc364bec08fae47879de16be58868e7f3c0d47c63b281b2a96137f8",
+      "forecast_sha256": "3ff870fb28ef4a42dc5080e698f8192e712fe4759d13846d9edb83c869abbeb8",
+      "generated_at_utc": "2026-12-03T07:17:37.182271Z",
+      "home": "Milan",
+      "kickoff_utc": "2026-12-06T19:45:00Z",
+      "league": "ITA",
+      "match_id": "m_10ii0c",
+      "p_1x2": {
+        "1": 0.5352893094937556,
+        "2": 0.22263816234367173,
+        "X": 0.24207252816257263
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    },
+    {
+      "away": "Real Betis",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1567.17801,
+        "home": 1603.82389
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 1.1137100143889178,
+        "home": 1.4972479177310276
+      },
+      "feature_cutoff_utc": "2026-12-03T07:17:34.372640Z",
+      "feature_sha256": "3bc1fe1abafd41e66c7e2f4f5e800466728e64697acf778f5538a1363c5f469d",
+      "feature_snapshot_id": "552aa2ed0aa897063e810d8f10a20eeed8debc5215bf3371885a8fd1666fd10f",
+      "forecast_sha256": "27141237a3b15ec1f2930ae485491b1e93a8c55b37cde25834534a05327de0e3",
+      "generated_at_utc": "2026-12-03T07:17:37.182271Z",
+      "home": "Atlético Madrid",
+      "kickoff_utc": "2026-12-06T20:00:00Z",
+      "league": "ESP",
+      "match_id": "m_2Q1o5z",
+      "p_1x2": {
+        "1": 0.4603584603891601,
+        "2": 0.2820914236167056,
+        "X": 0.25755011599413424
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    }
+  ],
+  "mode": "M0_SHADOW_PROVISIONAL_UNFITTED",
+  "original_2026_27_Premier_League_TEST_touched": false,
+  "original_M1_training_or_calibration": false,
+  "report_sha256": "54f6b22dc39add82b36f38198502330b581d4aef1d0935e25688283dc7749236",
+  "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+  "source": "REAL_PITCHAPI_OBSERVED_BEFORE_TARGET_FROM_SQLITE",
+  "total_immutable_forecasts": 136
+}
