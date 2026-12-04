@@ -1,5 +1,6 @@
 """Synthetic tests only. No provider, real fixtures or protected TEST rows."""
 from dataclasses import asdict, replace
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -124,3 +125,46 @@ class NativeForwardTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"NATIVE_A7_REPORT_REQUIRED"):
             NativeResearch({**self.report,"settlement_eligible":True},report_reference="fit",
                            resolve_proof=self.proofs.get)
+
+    def test_returned_candidate_cannot_mutate_report(self):
+        f=self.freeze()
+        f["parameters"]["mean"]=100.0
+        self.assertEqual(self.freeze()["parameters"]["mean"],10.0)
+        self.r.report["fits"][0]["parameters"]["mean"]=99.0
+        with self.assertRaisesRegex(ValueError,"NATIVE_A7_REPORT_CHANGED"):
+            self.freeze()
+
+    def test_full_calibration_sample_synthetic(self):
+        start=datetime(2026,12,10,18,tzinfo=timezone.utc)
+        stamp=lambda d:d.isoformat().replace("+00:00","Z")
+        for i in range(150):
+            kickoff=start+timedelta(days=i)
+            f=Fixture("POL",f"m_{i:06d}","t_123456","t_123457",stamp(kickoff),"scheduled")
+            schedule_ref=f"schedule-{i}"
+            self.prove(schedule_ref,asdict(f),stamp(kickoff-timedelta(hours=6)))
+            snapshot=self.r.freeze(f,"corners","9.5",captured_at_utc=stamp(kickoff-timedelta(hours=5)),
+                                   code_sha="a"*40,schedule_reference=schedule_ref)["value"]
+            ref=f"freeze-{i}"
+            self.prove(ref,snapshot,stamp(kickoff-timedelta(hours=4)))
+            fid=self.ledger.append_freeze(snapshot,host_reference=ref)
+            n=3 if i%3==0 else 2
+            def period(label,scale):
+                return {"period":label,"groups":[{"items":[
+                    {"key":field,"home":n*scale,"away":n*scale,"format_type":"integer"}
+                    for field in FIELDS]}]}
+            data={"match_id":f.match_id,"home_team":{"id":f.home_id},
+                  "away_team":{"id":f.away_id},"periods":[period("All",2),
+                  period("FirstHalf",1),period("SecondHalf",1)]}
+            host=self.prove(f"result-{i}",data,stamp(kickoff+timedelta(hours=4)))
+            result=Observation(replace(f,status="finished"),
+                               Source(data,stamp(kickoff+timedelta(hours=3)),digest(data),host=host))
+            self.assertIsNotNone(self.ledger.append_settlement(fid,result=result,
+                evaluated_at_utc=stamp(kickoff+timedelta(hours=5)))["value"])
+        cut=start+timedelta(days=100,hours=-7)
+        c=self.ledger.calibration(scope="POL",field="corners",line="9.5",model="poisson",
+                cutoff_utc=stamp(cut),review_utc=stamp(start+timedelta(days=151)))
+        self.assertEqual(c["train_unique_matches"],100)
+        self.assertEqual(c["evaluation_unique_matches"],50)
+        self.assertIsNotNone(c["value"])
+        self.assertFalse(c["auto_activation"])
+        self.assertEqual(c["value"]["later_review"]["raw"]["n"],50)
