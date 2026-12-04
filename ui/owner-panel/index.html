@@ -4,11 +4,13 @@
 :root{color-scheme:light;--bg:#f4f7f6;--surface:#fff;--ink:#20343b;--muted:#526970;--line:#dce7e5;--accent:#116b63;--soft:#e1f1ec;--shadow:0 6px 24px #20343b09;font-family:"Segoe UI",Roboto,system-ui,sans-serif;font-size:16px}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#142027;--surface:#1d2c34;--ink:#e7f2ef;--muted:#abc0c5;--line:#354b52;--accent:#8adbc9;--soft:#24463f;--shadow:none}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5}main{max-width:1120px;margin:auto;padding:28px 20px 60px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}.brand{display:flex;align-items:center;gap:14px}.logo{background:var(--accent);color:var(--bg);border-radius:16px;display:grid;place-items:center;width:50px;height:50px;font-weight:800;letter-spacing:-.08em}h1{font-size:clamp(23px,4vw,32px);letter-spacing:-.045em;line-height:1.15;margin:0}h2{font-size:19px;letter-spacing:-.025em;margin:0 0 7px}p{margin:6px 0}.muted,small{color:var(--muted);font-size:.86rem}small{display:block;overflow-wrap:anywhere}.eyebrow{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}.import{display:inline-flex;align-items:center;min-height:44px;background:var(--accent);color:var(--bg);padding:11px 18px;border-radius:12px;font-weight:650;cursor:pointer}.import input{position:absolute;width:1px;height:1px;opacity:0}.import:focus-within,:focus-visible{outline:3px solid #d5a755;outline-offset:3px}.status{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:13px 16px;margin-bottom:20px;overflow-wrap:anywhere}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}.stat,.match{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);overflow-wrap:anywhere}.stat strong{font-size:clamp(23px,4vw,33px);font-variant-numeric:tabular-nums;display:block;letter-spacing:-.04em}.tabs{display:flex;gap:6px;padding:5px;border:1px solid var(--line);background:var(--surface);border-radius:14px;margin:20px 0}.tabs button{flex:1;background:transparent;color:var(--muted);border:0;border-radius:10px;font:inherit;font-weight:600;min-height:44px;cursor:pointer}.tabs button[aria-selected=true]{background:var(--soft);color:var(--accent)}.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;background:var(--surface);padding:18px;border:1px solid var(--line);border-radius:16px;margin:14px 0}.filters[hidden]{display:none}label{font-size:.84rem;color:var(--muted);font-weight:600}select,input[type=search]{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;min-height:44px}input[type=range],input[type=checkbox]{accent-color:var(--accent)}input[type=range]{display:block;width:100%;min-height:28px}.check{display:flex;align-items:center;gap:9px;min-height:44px}.match{margin:12px 0}.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(84px,auto);gap:14px;border-top:1px solid var(--line);padding:13px 0}.pick:last-child{padding-bottom:0}.right{text-align:right}.prob{color:var(--accent);font-size:1.25rem;font-variant-numeric:tabular-nums}.empty{padding:24px;background:var(--surface);border:1px dashed var(--line);border-radius:14px;color:var(--muted)}.track{height:10px;background:var(--soft);border-radius:10px;overflow:hidden}.fill{height:100%;background:var(--accent)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem}footer{margin-top:26px;color:var(--muted);font-size:.8rem}@media(max-width:640px){main{padding:16px 13px 35px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat,.match{padding:14px}.filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:10px}.tabs button{font-size:.85rem}.brand{gap:10px}.logo{width:44px;height:44px}.import{width:100%;justify-content:center}.pick{gap:8px}.right{max-width:115px}}
-</style></head>
-<body><main><header><div class="brand"><div class="logo" aria-hidden="true">KB</div><div><h1>KB Score 3.0</h1><p class="muted">Panel właściciela · wersja 0.1</p></div></div><label class="import">Wczytaj / aktualizuj JSON<input id="import" type="file" accept=".json,application/json"></label></header>
+.imports{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.secondary{background:var(--surface);color:var(--accent);border:1px solid var(--line);font-size:.87rem}.tabs{flex-wrap:wrap}.tabs button{min-width:100px}.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.metric-grid>div{background:var(--bg);border-radius:10px;padding:12px}.metric-grid strong{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}.chart{width:100%;max-width:480px;display:block;margin:10px auto}.chart text{fill:var(--muted);font:10px system-ui}.chart .gridline{stroke:var(--line);stroke-width:1}.chart .diagonal{stroke:var(--muted);stroke-dasharray:4 4}.chart .point{fill:var(--accent);stroke:var(--surface);stroke-width:1.5}.cohort{border-left:3px solid var(--accent)}@media(max-width:640px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.imports .import{flex:1;min-width:140px;width:auto}.tabs button{min-width:44%}}</style></head>
+<body><main><header><div class="brand"><div class="logo" aria-hidden="true">KB</div><div><h1>KB Score 3.0</h1><p class="muted">Panel właściciela · wersja 0.2</p></div></div><label class="import">Wczytaj / aktualizuj raport<input id="import" type="file" accept=".json,application/json"></label></header>
+<div class="imports"><label class="import secondary">Wczytaj audyt KB3<input id="audit-import" type="file" accept=".json,application/json"></label><label class="import secondary">Wczytaj nazwy drużyn<input id="teams-import" type="file" accept=".json,application/json"></label></div>
+<p id="aux-notice" class="muted" role="status">Audyt i słownik drużyn: nie wczytano</p>
 <section class="status" aria-live="polite"><strong id="fresh">Brak wczytanych danych</strong><p id="date" class="muted">Raport: —</p><p id="notice">Tryb lokalny · bez wysyłania danych</p></section>
 <section class="stats" aria-label="Stan raportu"><div class="stat"><span class="muted">Przyszłe mecze</span><strong id="future">—</strong></div><div class="stat"><span class="muted">Zamrożone</span><strong id="frozen">—</strong></div><div class="stat"><span class="muted">Poświadczone</span><strong id="proof">—</strong></div><div class="stat"><span class="muted">Rozliczone</span><strong id="settled">—</strong></div></section>
-<nav class="tabs" aria-label="Widoki"><button data-tab="forecast" aria-selected="true">Prognozy</button><button data-tab="audit" aria-selected="false">Audyt</button><button data-tab="system" aria-selected="false">System</button></nav>
+<nav class="tabs" aria-label="Widoki"><button data-tab="forecast" aria-selected="true">Prognozy</button><button data-tab="audit" aria-selected="false">Audyt</button><button data-tab="calibration" aria-selected="false">Kalibracja</button><button data-tab="system" aria-selected="false">System</button></nav>
 <section id="filters" class="filters" aria-label="Filtry"><label>Data<select id="day"><option value="">Wszystkie</option></select></label><label>Liga<select id="league"><option value="">Wszystkie</option></select></label><label>Rynek<select id="market"><option value="">Wszystkie</option></select></label><label>Identyfikator / liga<input type="search" id="search" placeholder="Szukaj"></label><label>Minimum P(model): <span id="minval">0%</span><input id="minimum" type="range" min="0" max="100" value="0"></label><label class="check"><input id="verified" type="checkbox" checked> Tylko poświadczone</label></section>
 <section id="content" aria-label="Dane raportu"></section><footer>Europe/Warsaw · Prawdopodobieństwa pochodzą z raportu, nie z przeliczeń panelu. Brak kursu nie oznacza ceny zero. Dane nie są przechowywane po zamknięciu karty.</footer></main>
 <script>function validateReport(d){
@@ -31,7 +33,37 @@
 function filterRows(rows,opts,now){
   const day=x=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(x));
   const term=opts.search.trim().toLocaleLowerCase("pl");
-  return rows.filter(r=>Date.parse(r.kickoff)>now&&(!opts.day||day(r.kickoff)===opts.day)&&(!opts.league||r.league===opts.league)&&(!opts.market||r.market===opts.market)&&(!opts.verified||r.evidence==="HOST_VERIFIED")&&r.probability>=opts.min/100&&(!term||[r.home,r.away,r.fixture,r.league].some(v=>String(v).toLocaleLowerCase("pl").includes(term)))).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff)||b.probability-a.probability);
+  return rows.filter(r=>Date.parse(r.kickoff)>now&&(!opts.day||day(r.kickoff)===opts.day)&&(!opts.league||r.league===opts.league)&&(!opts.market||r.market===opts.market)&&(!opts.verified||r.evidence==="HOST_VERIFIED")&&r.probability>=opts.min/100&&(!term||[r.home,r.away,r.fixture,r.league,teamName(opts.teams||new Map(),r.league,r.home),teamName(opts.teams||new Map(),r.league,r.away)].some(v=>String(v).toLocaleLowerCase("pl").includes(term)))).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff)||b.probability-a.probability);
+}
+function readTeamMap(d){
+ const obj=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+ if(!obj(d)||d.schema!=="kb3-owner-team-map-v1"||!Array.isArray(d.teams)||typeof d.source!=="string"||!d.source.trim())throw Error("Nieprawidłowy słownik drużyn.");
+ const map=new Map();
+ for(const t of d.teams){if(!obj(t)||typeof t.league!=="string"||!t.league.trim()||!(typeof t.id==="string"&&t.id.trim()||Number.isSafeInteger(t.id))||typeof t.name!=="string"||!t.name.trim()||t.name.length>150)throw Error("Błędny wpis drużyny.");
+ const key=JSON.stringify([t.league,String(t.id)]);if(map.has(key))throw Error("Powtórzony identyfikator drużyny.");map.set(key,t.name.trim())}
+ return map;
+}
+function teamName(map,league,id){return map.get(JSON.stringify([league,String(id)]))||String(id)}
+function readAudit(d){
+ const obj=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+ const n=x=>Number.isSafeInteger(x)&&x>=0;
+ const num=x=>typeof x==="number"&&Number.isFinite(x);
+ const p=x=>num(x)&&x>=0&&x<=1;
+ const check=(v,msg)=>{if(!v)throw Error(msg)};
+ function metric(m,expected,binsRequired=false){
+  if(expected===0){check(m===null,"Metryki bez próby powinny być puste.");return}
+  check(obj(m)&&n(m.n)&&m.n>0&&(expected===undefined||m.n===expected)&&p(m.top1_accuracy)&&num(m.brier_sum3)&&m.brier_sum3>=0&&m.brier_sum3<=2&&num(m.log_loss)&&m.log_loss>=0,"Błędna metryka audytu.");
+  const ece=binsRequired?m.top1_ece_10bins:m.top1_ece_5_bins;check(p(ece),"Nieprawidłowy ECE.");
+  if(binsRequired){check(Array.isArray(m.top1_reliability_bins)&&m.top1_reliability_bins.length===10,"Brak dziesięciu przedziałów kalibracji.");let sum=0;
+   m.top1_reliability_bins.forEach((b,i)=>{check(obj(b)&&b.bin===i&&n(b.count)&&Math.abs(b.lower-i/10)<1e-8&&Math.abs(b.upper-(i+1)/10)<1e-8&&(b.count===0?b.mean_confidence===null&&b.observed_top1_accuracy===null:p(b.mean_confidence)&&p(b.observed_top1_accuracy)),"Błędny przedział kalibracji.");sum+=b.count});check(sum===m.n,"Niezgodna liczba obserwacji w kalibracji.")}
+ }
+ check(obj(d)&&d.schema==="kb3-readonly-holdout-weekly-research-v1"&&d.research_only===true&&d.production_approved===false&&d.protected_eng_test_read===false&&typeof d.source_receipt==="string"&&obj(d.source_snapshot)&&obj(d.formal_gates),"Nieprawidłowy format lub status audytu KB3.");
+ const h=d.holdout,f=d.fit,after=d.post_holdout_forward_followup,b=d.step17_exact_three_engine_paired;
+ check(obj(h)&&h.fit_n===100&&h.holdout_n===50&&h.unique_matches===50&&h.leakage_checks==="PASS"&&num(h.fit_temperature)&&h.fit_temperature>0&&obj(f)&&f.unique_matches===100&&obj(after)&&n(after.strictly_new_after_review_n)&&after.unique_matches===after.strictly_new_after_review_n&&after.new_calibrator_trained===false&&after.holdout50_reused_as_training===false&&obj(b)&&n(b.common_n)&&n(b.independent_week_blocks)&&b.winner_selected===false&&obj(b.scores)&&Object.keys(b.scores).length===3,"Niezgodne kohorty audytu.");
+ metric(f.raw,100,true);metric(f.fixed_T_calibrated,100,true);metric(h.raw,50,true);metric(h.calibrated,50,true);metric(after.raw,after.unique_matches,true);metric(after.fixed_T_calibrated,after.unique_matches,true);metric(d.m0_overall,undefined,true);
+ for(const m of Object.values(b.scores))metric(m,b.common_n);
+ for(const k of ["m0_per_league","m0_per_iso_week"]){check(obj(d[k]),"Brak podziału audytu.");for(const m of Object.values(d[k])){if(m!==null)metric(m,undefined,true)}}
+ return d;
 }
 function boot(){
  const $=id=>document.getElementById(id);
@@ -41,11 +73,13 @@ function boot(){
  const labels={"1X2":"1X2","1X2_90MIN":"1X2","BTTS_90MIN":"Obie drużyny strzelą","TOTAL_GOALS_90MIN":"Gole łącznie","CORNERS":"Rożne","FOULS":"Faule","SHOTS":"Strzały","SOT":"Strzały celne","YELLOW_CARDS":"Żółte kartki"};
  const market=x=>labels[x]||x;
  const selection=x=>({OVER:"Powyżej",UNDER:"Poniżej",YES:"Tak",NO:"Nie",HOME:"1",DRAW:"X",AWAY:"2"}[x]||x);
- let report=null,tab="forecast";
+ let report=null,audit=null,teams=new Map(),tab="forecast";
  function resetList(id,items,formatter){const e=$(id);e.replaceChildren(new Option("Wszystkie",""));for(const i of items)e.add(new Option(formatter(i),i))}
  function empty(target,msg){target.replaceChildren(node("p",msg,"empty"))}
  function render(){
   const target=$("content");target.replaceChildren();
+  if(tab==="calibration"){renderCalibration(target);return}
+  if(tab==="audit"&&audit){renderAudit(target);return}
   if(!report){empty(target,"Wczytaj prywatny plik owner-report.json, aby zobaczyć rzeczywiste dane KB3. Nie wyświetlamy przykładowych prognoz.");return}
   const age=Date.now()-Date.parse(report.updated);
   $("fresh").textContent=age<0?"Sprawdź zegar — raport ma datę z przyszłości":age>86400000?"Migawka starsza niż 24 godziny":"Datowana migawka • nie oferta na żywo";
@@ -56,15 +90,15 @@ function boot(){
   const future=report.rows.filter(r=>Date.parse(r.kickoff)>Date.now());
   $("future").textContent=new Set(future.map(r=>JSON.stringify([r.league,r.fixture]))).size;
   if(tab==="forecast"){
-   const rows=filterRows(report.rows,{day:$("day").value,league:$("league").value,market:$("market").value,verified:$("verified").checked,min:Number($("minimum").value),search:$("search").value},Date.now());
+   const rows=filterRows(report.rows,{day:$("day").value,league:$("league").value,market:$("market").value,verified:$("verified").checked,min:Number($("minimum").value),search:$("search").value,teams},Date.now());
    $("minval").textContent=$("minimum").value+"%";
-   target.append(node("p",rows.length+" prognoz po filtrach • identyfikatory źródłowe drużyn","muted"));
+   target.append(node("p",rows.length+" prognoz po filtrach • nazwy z lokalnego słownika: "+teams.size+" wpisów","muted"));
    if(!rows.length){target.append(node("p","Brak przyszłych prognoz zgodnych z filtrami. Wczytaj nowszą migawkę lub zmień filtry.","empty"));return}
    const groups=new Map();
    for(const r of rows){const key=JSON.stringify([r.league,r.fixture,r.kickoff,r.home,r.away]);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)}
    for(const g of groups.values()){
     const r=g[0],card=node("article",undefined,"match");
-    card.append(node("p",r.league+" · "+when(r.kickoff),"eyebrow"),node("h2",String(r.home)+" – "+String(r.away)),node("p","ID meczu: "+r.fixture,"muted"));
+    card.append(node("p",r.league+" · "+when(r.kickoff),"eyebrow"),node("h2",teamName(teams,r.league,r.home)+" – "+teamName(teams,r.league,r.away)),node("p","ID meczu: "+r.fixture+" · ID drużyn: "+r.home+" / "+r.away,"muted"));
     for(const s of g){const item=node("div",undefined,"pick"),details=node("div"),value=node("div",undefined,"right");
      details.append(node("strong",market(s.market)+(s.line==null?"":" "+s.line)+" · "+selection(s.selection)),node("small","Model: "+s.model+" · "+(s.evidence==="HOST_VERIFIED"?"Poświadczenie hosta":"Oczekuje na poświadczenie")),node("small","Zamrożono: "+when(s.generated_at)));
      if(s.freshness)details.append(node("small",s.freshness==="OVER_24H_SINCE_BASE_FREEZE"?"Prognoza bazowa starsza niż 24 h":s.freshness==="WITHIN_24H"?"Prognoza bazowa do 24 h":s.freshness));
@@ -82,6 +116,36 @@ function boot(){
    for(const [name,data] of groups){const c=node("article",undefined,"match");c.append(node("h2",name));if(!data||typeof data!=="object")c.append(node("p","Brak danych","muted"));else{const pre=node("pre",JSON.stringify(data,null,2));c.append(pre)}target.append(c)}
   }
  }
+
+ const fmt=x=>typeof x==="number"?new Intl.NumberFormat("pl-PL",{maximumFractionDigits:4}).format(x):"—";
+ function card(target,title,description){const c=node("article",undefined,"match cohort");c.append(node("h2",title));if(description)c.append(node("p",description,"muted"));target.append(c);return c}
+ function metrics(c,m){if(!m){c.append(node("p","Brak rozliczonych spotkań w tej kohorcie.","muted"));return}
+ const g=node("div",undefined,"metric-grid");
+ for(const [name,value] of [["Trafność",pct(m.top1_accuracy)],["Brier (sum3)",fmt(m.brier_sum3)],["Log loss",fmt(m.log_loss)],[m.top1_ece_10bins!==undefined?"ECE (10 przedziałów)":"ECE (5 przedziałów)",pct(m.top1_ece_10bins??m.top1_ece_5_bins)]]){const e=node("div");e.append(node("small",name),node("strong",value));g.append(e)}c.append(node("p","Liczba meczów: "+m.n,"muted"),g)}
+ function reliability(c,m){if(!m)return;const ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg");s.setAttribute("viewBox","0 0 320 258");s.setAttribute("class","chart");s.setAttribute("role","img");s.setAttribute("aria-label","Kalibracja: średnie prawdopodobieństwo i zaobserwowana trafność");
+ const elem=(tag,attrs,t)=>{const a=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))a.setAttribute(k,String(v));if(t!==undefined)a.textContent=t;return a};
+ const x=v=>42+250*v,y=v=>218-190*v;
+ for(const v of [0,.25,.5,.75,1]){s.append(elem("line",{x1:x(0),x2:x(1),y1:y(v),y2:y(v),class:"gridline"}),elem("text",{x:35,y:y(v)+3,"text-anchor":"end"},Math.round(v*100)+"%"),elem("text",{x:x(v),y:232,"text-anchor":"middle"},Math.round(v*100)+"%"))}
+ s.append(elem("line",{x1:x(0),x2:x(1),y1:y(0),y2:y(1),class:"diagonal"}),elem("text",{x:167,y:250,"text-anchor":"middle"},"P(model)"),elem("text",{x:42,y:13},"Trafność"));
+ for(const b of m.top1_reliability_bins){if(!b.count)continue;const dot=elem("circle",{cx:x(b.mean_confidence),cy:y(b.observed_top1_accuracy),r:Math.min(8,3+Math.sqrt(b.count)/2),class:"point"});dot.append(elem("title",{},pct(b.mean_confidence)+" → "+pct(b.observed_top1_accuracy)+" · n="+b.count));s.append(dot)}
+ c.append(s,node("p","Linia przerywana: idealna kalibracja. Punkty: rzeczywiste niepuste przedziały; wielkość zależy od n.","muted"));
+ const details=node("details");details.append(node("summary","Liczebności przedziałów"));for(const b of m.top1_reliability_bins)if(b.count)details.append(node("p",pct(b.mean_confidence)+" → "+pct(b.observed_top1_accuracy)+" · n="+b.count,"muted"));c.append(details)}
+ function auditHeading(target){target.append(node("p","Odrębny audyt badawczy 1X2 · źródło: "+audit.source_receipt,"muted"),node("p","Raport lokalny, niepotwierdzony przez panel jako aktualny stan GitHub. Nie łączymy prób prognoz i audytu.","muted"))}
+ function renderAudit(target){auditHeading(target);const a=audit,b=a.step17_exact_three_engine_paired;metrics(card(target,"M0 · osiem lig","Wszystkie kwalifikujące się rozliczenia w audycie"),a.m0_overall);
+ for(const [title,group] of [["Według ligi",a.m0_per_league],["Według tygodnia ISO",a.m0_per_iso_week]]){const c=card(target,title);const det=node("details");det.append(node("summary","Rozwiń "+Object.keys(group).length+" grup"));for(const [k,m] of Object.entries(group)){det.append(node("h3",k));metrics(det,m)}c.append(det)}
+ const c=card(target,"Porównanie trzech silników","Identyczne mecze: "+b.common_n+" · niezależne tygodnie: "+b.independent_week_blocks+" · CI95: "+(b.confidence_intervals_ready?"dostępne w źródle":"brak potwierdzonego przedziału")+" · brak automatycznego zwycięzcy");
+ for(const [name,m] of Object.entries(b.scores)){c.append(node("h3",name));metrics(c,m)}
+ if(report){const extra=card(target,"Pozostałe rynki","Osobna migawka prognoz: "+when(report.updated));for(const a of report.accuracy)extra.append(node("p",market(a.market)+(a.line==null?"":" "+a.line)+" · "+pct(a.top1)+" · n="+a.n+" · "+a.model))}
+ }
+ function renderCalibration(target){if(!audit){empty(target,"Wczytaj istniejący raport audytu HOLDOUT, aby zobaczyć przebieg kalibracji. Nie wyświetlamy przykładowych metryk.");return}
+ auditHeading(target);const a=audit,h=a.holdout,f=a.post_holdout_forward_followup;
+ const status=card(target,"FIT / HOLDOUT","FIT: "+h.fit_n+"/100 · HOLDOUT: "+h.holdout_n+"/50 · temperatura: "+fmt(h.fit_temperature)+" · GATE16: "+String(a.formal_gates.gate16??"brak danych"));
+ status.append(node("p","Liczebności nie oznaczają formalnego PASS. Nowe niezależne mecze po przeglądzie: "+f.strictly_new_after_review_n,"muted"));
+ for(const [title,desc,m] of [["FIT – przed","Diagnostyka próby treningowej, nie test niezależny",a.fit.raw],["FIT – po","Diagnostyka próby treningowej",a.fit.fixed_T_calibrated],["HOLDOUT – przed","Zamrożona niezależna kohorta",h.raw],["HOLDOUT – po","Ta sama kohorta, bez ponownego fitu",h.calibrated],["Nowe mecze – przed","Wyłącznie po pierwszym przeglądzie HOLDOUT",f.raw],["Nowe mecze – po","Ta sama nowa kohorta, stała temperatura",f.fixed_T_calibrated]]){const c=card(target,title,desc);metrics(c,m);reliability(c,m)}
+ }
+ async function loadAux(e,kind){const file=e.target.files[0];if(!file)return;try{if(file.size>20*1024*1024)throw Error("Plik przekracza 20 MB.");const d=JSON.parse(await file.text());if(kind==="audit"){audit=readAudit(d)}else{teams=readTeamMap(d)}$("aux-notice").textContent="Audyt: "+(audit?"wczytano":"brak")+" · słownik: "+teams.size+" wpisów. Dane pozostają lokalne.";render()}catch(err){$("aux-notice").textContent="Odrzucono plik: "+err.message+" Poprzednie dane zachowano."}finally{e.target.value=""}}
+ $("audit-import").addEventListener("change",e=>loadAux(e,"audit"));
+ $("teams-import").addEventListener("change",e=>loadAux(e,"teams"));
  for(const b of document.querySelectorAll("[data-tab]"))b.addEventListener("click",()=>{tab=b.dataset.tab;for(const x of document.querySelectorAll("[data-tab]"))x.setAttribute("aria-selected",String(x===b));$("filters").hidden=tab!=="forecast";render()});
  for(const id of ["day","league","market","verified","minimum","search"])$(id).addEventListener("input",render);
  $("import").addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>20*1024*1024)throw Error("Plik przekracza 20 MB.");const next=validateReport(JSON.parse(await file.text()));if(report&&Date.parse(next.updated)<Date.parse(report.updated))throw Error("Odrzucono starszą migawkę; zachowano nowsze dane.");report=next;const days=report.rows.map(r=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(r.kickoff)));resetList("day",[...new Set(days)].sort(),s=>s);resetList("league",[...new Set(report.rows.map(r=>r.league))].sort(),s=>s);resetList("market",[...new Set(report.rows.map(r=>r.market))].sort(),market);$("notice").textContent="Wczytano raport. Dane pozostają w pamięci tej karty.";render()}catch(err){$("notice").textContent="Nie wczytano pliku: "+err.message+" Poprzedni raport pozostaje bez zmian."}finally{e.target.value=""}});
