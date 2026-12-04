@@ -2051,3 +2051,8 @@ Rozbudowano draft PR #208: lokalny raport #201 zawiera historię zweryfikowanych
 ## KB3-B5-OWNER-UI-0.4 · 04.12.2026 Europe/Warsaw
 
 PR #208: lokalny serwer read-only 127.0.0.1, jeden przycisk aktualizacji, opcjonalny lokalny --follow #201 co 30 min, prywatne odpowiedzi no-store. CI v0.3 oba SUCCESS (47314000063, 47313999991); v0.4 HTTP offline SUCCESS 47315417442. Prawdziwy odczyt 293 zweryfikowanych rozliczeń M0 na main 1e23c43b, job 144980864324 PASS. Browser run 47315355287 FAIL przed testem — Ubuntu 26.04 nieobsługiwane przez Playwright; poprawka acb93f51 na Ubuntu 24.04, run 47315545866 wymaga ponownego odczytu. Nie publikowano prywatnych danych, brak wdrożenia Android/hostingu i automatycznej synchronizacji; brak odbioru na urządzeniach i słownika drużyn. A7 WAITING_FOR_OWNER_KEY, A8/A9 nieaktywne. Bez zmian modeli, TEST i istniejących harmonogramów. [Rejestr](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/db2f36064cd651c6bd6c744961d24d76caf095f6).
+
+
+## KB3-B5-OWNER-UI-CHROMIUM-ACCEPTANCE · 04.12.2026 Europe/Warsaw
+
+Po poprawce Ubuntu 24.04 run 47315545866 SUCCESS: rzeczywisty Chromium desktop/mobile viewport, syntetyczny raport, lokalne odświeżanie i zachowanie danych po błędzie, statyczny cache offline; rzeczywisty ledger ponownie 293 rozliczenia PASS. UI offline run 47315545828 SUCCESS. Nie oznacza instalacji na urządzeniach właściciela, importu jego prywatnego raportu ani synchronizacji Android. Nie powtarzać zaliczonego testu bez zmiany kodu. [Rejestr](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/2128bc31b0d551d60c29b188a8f4d4628f234d7f).
