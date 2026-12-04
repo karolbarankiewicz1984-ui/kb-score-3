@@ -148,3 +148,30 @@ class OwnerCycleTests(unittest.TestCase):
             self.assertEqual(third["provider_api_calls"],0)
             self.assertFalse(third["auto_activation"])
             self.assertEqual(len(third["reviews"]),4)
+
+    def test_refit_candidate_uses_first_thirty_and_later_captured_review_only(self):
+        from types import SimpleNamespace
+        from src.kb3_p2_native_forward import NativeResearch
+        r=NativeResearch(FIT,report_reference="unused",resolve_proof=lambda _:None)
+        ledger=SimpleNamespace(research=r)
+        pairs=[]
+        for i in range(80):
+            at=T+timedelta(days=i)
+            f={"freeze_sha256":f"{i:064x}","fixture":{"match_id":f"m_{i:06d}"},
+               "captured_at_utc":stamp(at)}
+            s={"settled_at_utc":stamp(at+timedelta(hours=10)),
+               "count":12 if i<30 else 20,"outcome":"WIN"}
+            pairs.append((f,s))
+        split={"RETRO_TRAIN":[{"scope":"POL","values":{k:{"home":5,"away":5} for k in FIELDS}} for _ in range(100)]}
+        with patch("scripts.kb3_p2_native_owner_cycle.validated_pairs",return_value={("POL","corners","9.5"):pairs}):
+            a=reviews(ledger,split,T+timedelta(days=81))[0]["refit"]
+        self.assertEqual(a["state"],"CANDIDATE_REVIEW_READY")
+        self.assertEqual(a["new_fit_matches"],30)
+        self.assertEqual(a["later_review_matches"],50)
+        self.assertFalse(a["auto_activation"])
+        for _,s in pairs[30:]:
+            s["count"]=50
+        with patch("scripts.kb3_p2_native_owner_cycle.validated_pairs",return_value={("POL","corners","9.5"):pairs}):
+            b=reviews(ledger,split,T+timedelta(days=81))[0]["refit"]
+        self.assertEqual(a["parameters"],b["parameters"])
+        self.assertNotEqual(a["paired_metrics"],b["paired_metrics"])
