@@ -11,6 +11,7 @@ import time
 
 from scripts.kb3_operational_cycle import ROOT, evidence, stamp
 from scripts.kb3_operational_inputs import snapshot
+from scripts.kb3_owner_history import history
 from scripts.kb3_operational_markets import packet, run as run_markets
 from scripts.kb3_operational_publication import add_markets, apply_reviewed_quotes, report
 from scripts.kb3_settle_snapshot import need
@@ -54,6 +55,7 @@ def publish(destination, market_inbox=None, market_state=None):
         with transaction(directory) as state:
             value = report(directory, state, forecasts, observed, proofs, provenance, at, targets, xg, p2)
             value["registry_revision"] = registry
+            value["history"] = history(forecasts, observed, proofs, provenance, at)
             approvals = json.loads(git("show", main + ":config/kb3_operational_market_pins.json"))
             add_markets(value, run_markets(approvals["entries"], market_inbox, market_state, targets, xg,
                                            code=git("rev-parse", "HEAD").decode().strip(), token=os.getenv("GH_TOKEN")))
