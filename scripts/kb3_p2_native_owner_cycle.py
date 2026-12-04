@@ -13,7 +13,7 @@ from scripts.kb3_p2_native_retro_train import checked_cohort, evaluate, count_nl
 from scripts.kb3_p2_source_audit import ROOT
 from src.kb3_p2_native_forward import NativeResearch, NativeLedger, FIELDS
 from src.kb3_p2_count_research import (
-    MIN_LEAD, MODELS, Market, digest, fit_count_values, probabilities, outcome, scores, require,
+    MIN_LEAD, MODELS, digest, fit_count_values, probabilities, outcome, scores, require, fixture_identity,
 )
 from src.kb3_pit_ledger import as_utc, canonical
 from statistics import fmean
@@ -163,7 +163,7 @@ def cycle(directory,report,split,key,code,token,*,source_loader=latest_source,
             continue
         key0=(f["fixture"]["scope"],f["fixture"]["match_id"])
         for obs in sorted(bymatch.get(key0,[]),key=lambda x:as_utc(x.source.observed_at_utc)):
-            if asdict_safe(obs.fixture)|{"status":"scheduled"} != f["fixture"]|{"status":"scheduled"}:
+            if fixture_identity(obs.fixture) != f["fixture"]:
                 counters["RESULT_IDENTITY_CHANGED"]+=1
                 continue
             settled=ledger.append_settlement(f["freeze_sha256"],result=obs,evaluated_at_utc=stamp(clock()))
@@ -187,12 +187,9 @@ def cycle(directory,report,split,key,code,token,*,source_loader=latest_source,
                 path=work/"candidates"/(digest([*ident,field,line])+ ".json")
                 if path.exists():
                     f=read(path)
-                    if f["fixture"]!=asdict_safe(fixture)|{}:
-                        # Stored fixture identity omits status.
-                        expected={k:v for k,v in asdict_safe(fixture).items() if k!="status"}
-                        if f["fixture"]!=expected:
-                            counters["SCHEDULE_CHANGED_PENDING"]+=1
-                            continue
+                    if f["fixture"]!=fixture_identity(fixture):
+                        counters["SCHEDULE_CHANGED_PENDING"]+=1
+                        continue
                 else:
                     value=research.freeze(fixture,field,line,captured_at_utc=stamp(at),
                                           code_sha=code,schedule_reference=proof.reference)
