@@ -6,6 +6,8 @@ on:
       - 'scripts/kb3_owner_history.py'
       - 'scripts/kb3_owner_report.py'
       - 'tests/test_kb3_owner_history.py'
+      - 'scripts/kb3_owner_ui_bundle.py'
+      - 'tests/test_kb3_owner_ui_bundle.py'
       - '.github/workflows/kb3-owner-ui-offline.yml'
 permissions:
   contents: read
@@ -18,7 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m unittest discover -s tests -p test_kb3_owner_history.py -v
+      - run: python -m unittest discover -s tests -p 'test_kb3_owner_*.py' -v
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
