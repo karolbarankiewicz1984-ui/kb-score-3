@@ -94,7 +94,7 @@ def artifact_id(token,run,name):
 
 
 def latest_source(token,cache):
-    for run in runs(token,SOURCE_WORKFLOW):
+    for run in sorted(runs(token,SOURCE_WORKFLOW),key=lambda r:as_utc(r["created_at"]),reverse=True):
         if run.get("conclusion")!="success":
             continue
         aid=artifact_id(token,run,SOURCE_ARTIFACT)
@@ -210,7 +210,8 @@ def source_records(raw,meta,key,store,*,from_day):
                     checked_fixture(f)
                     require(f.match_id not in fixtures,"SOURCE_FIXTURE_ID_COLLISION")
                     fixtures[f.match_id]=f
-                    if latest and season=="2026/2027" and f.status=="scheduled":
+                    if (latest and season=="2026/2027" and f.status=="scheduled"
+                            and host < as_utc(f.kickoff_utc)<=host+timedelta(days=4)):
                         require(m.get("score_home") is None and m.get("score_away") is None,
                                 "SOURCE_FUTURE_CONTAINS_RESULT")
                         pin=digest(asdict(f))
