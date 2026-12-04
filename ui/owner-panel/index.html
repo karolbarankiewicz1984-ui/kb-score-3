@@ -78,9 +78,7 @@ function boot(){
  function empty(target,msg){target.replaceChildren(node("p",msg,"empty"))}
  function render(){
   const target=$("content");target.replaceChildren();
-  if(tab==="calibration"){renderCalibration(target);return}
-  if(tab==="audit"&&audit){renderAudit(target);return}
-  if(!report){empty(target,"Wczytaj prywatny plik owner-report.json, aby zobaczyć rzeczywiste dane KB3. Nie wyświetlamy przykładowych prognoz.");return}
+  if(report){
   const age=Date.now()-Date.parse(report.updated);
   $("fresh").textContent=age<0?"Sprawdź zegar — raport ma datę z przyszłości":age>86400000?"Migawka starsza niż 24 godziny":"Datowana migawka • nie oferta na żywo";
   $("date").textContent="Raport: "+when(report.updated);
@@ -89,6 +87,10 @@ function boot(){
   $("proof").textContent=report.source_counts.host_verified;
   const future=report.rows.filter(r=>Date.parse(r.kickoff)>Date.now());
   $("future").textContent=new Set(future.map(r=>JSON.stringify([r.league,r.fixture]))).size;
+  }
+  if(tab==="calibration"){renderCalibration(target);return}
+  if(tab==="audit"&&audit){renderAudit(target);return}
+  if(!report){empty(target,"Wczytaj prywatny plik owner-report.json, aby zobaczyć rzeczywiste dane KB3. Nie wyświetlamy przykładowych prognoz.");return}
   if(tab==="forecast"){
    const rows=filterRows(report.rows,{day:$("day").value,league:$("league").value,market:$("market").value,verified:$("verified").checked,min:Number($("minimum").value),search:$("search").value,teams},Date.now());
    $("minval").textContent=$("minimum").value+"%";
