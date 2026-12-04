@@ -82,7 +82,7 @@ def gh_token():
 def runs(token,workflow):
     obj=_gh_json(API+"/actions/workflows/"+workflow+"/runs?branch=main&per_page=30",token)
     return [r for r in obj["workflow_runs"] if r.get("head_branch")=="main"
-            and r.get("head_repository",{}).get("full_name")==REPO
+            and (r.get("head_repository") or {}).get("full_name")==REPO
             and r.get("event")!="pull_request"]
 
 
@@ -211,6 +211,7 @@ def source_records(raw,meta,key,store,*,from_day):
                     require(f.match_id not in fixtures,"SOURCE_FIXTURE_ID_COLLISION")
                     fixtures[f.match_id]=f
                     if (latest and season=="2026/2027" and f.status=="scheduled"
+                            and host-observed<=timedelta(days=2)
                             and host < as_utc(f.kickoff_utc)<=host+timedelta(days=4)):
                         require(m.get("score_home") is None and m.get("score_away") is None,
                                 "SOURCE_FUTURE_CONTAINS_RESULT")
