@@ -8,6 +8,8 @@ on:
       - 'tests/test_kb3_owner_history.py'
       - 'scripts/kb3_owner_ui_bundle.py'
       - 'tests/test_kb3_owner_ui_bundle.py'
+      - 'scripts/kb3_owner_ui_server.py'
+      - 'tests/test_kb3_owner_ui_server.py'
       - '.github/workflows/kb3-owner-ui-offline.yml'
 permissions:
   contents: read
