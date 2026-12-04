@@ -1,0 +1,44 @@
+name: KB3 owner UI acceptance
+on:
+  pull_request:
+    paths:
+      - 'ui/owner-panel/**'
+      - 'scripts/kb3_owner_*.py'
+      - 'tests/kb3_owner_browser_smoke.py'
+      - '.github/workflows/kb3-owner-ui-acceptance.yml'
+permissions:
+  contents: read
+jobs:
+  existing-ledger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --disable-pip-version-check -r config/step16_ci_requirements.txt
+      - name: Verify pinned existing ledger without exporting private rows
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch origin main:refs/remotes/origin/main
+          python -m scripts.kb3_owner_ui_verify_snapshot --main-revision "$BASE_SHA"
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --disable-pip-version-check playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: PYTHONPATH=. python tests/kb3_owner_browser_smoke.py
