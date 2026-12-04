@@ -19,7 +19,7 @@ from src.kb3_p2_source_contract import (
 )
 from src.kb3_p2_count_research import (
     Research, Market, Observation, MIN_LEAD, MATURITY, MODELS, MODEL_VERSION,
-    checked_fixture, digest, fixture_identity, probabilities, require, line_number,
+    checked_fixture, digest, fixture_identity, probabilities, require, line_number, outcome,
     unavailable,
 )
 from src.kb3_p2_count_ledger import CountLedger
@@ -95,6 +95,8 @@ class NativeResearch(Research):
         return Market(ORIGIN,self.model_pin,field,field,"total",line,"OVER",PERIOD)
 
     def model_at(self, at):
+        require(digest(self.report)==self.model_pin and self.fits==checked_report(self.report),
+                "NATIVE_A7_REPORT_CHANGED")
         proof=self.host(self.report_reference,self.model_pin,
                         earliest=as_utc(HOST["created_at_utc"]),latest=at)
         require(proof is not None, "NATIVE_A7_HOST_PROOF_REQUIRED")
@@ -156,7 +158,7 @@ class NativeResearch(Research):
         fit=self.fits.get((fixture.scope,field))
         if fit is None:
             return unavailable("NATIVE_A7_FIT_UNAVAILABLE")
-        params=fit["parameters"]
+        params=json.loads(json.dumps(fit["parameters"],allow_nan=False))
         candidate={"schema":"kb3-p2-count-freeze-v1","research_only":True,"origin":ORIGIN,
                    "fixture":fixture_identity(fixture),"market":asdict(market),"model_version":MODEL_VERSION,
                    "captured_at_utc":captured_at_utc,"code_sha":code_sha,
@@ -219,7 +221,10 @@ class NativeLedger(CountLedger):
                 observed=as_utc(s["result_observed_at_utc"])
                 verified=self.research.host(s["result_host"]["reference"],s["source_sha256"],
                                             earliest=observed,latest=settled)
-                require(verified is not None and asdict(verified)==s["result_host"],
+                require(verified is not None and asdict(verified)==s["result_host"]
+                        and observed>=as_utc(fixture.kickoff_utc)+MATURITY
+                        and type(s["count"]) is int and s["count"]>=0
+                        and outcome(market,s["count"])==s["outcome"],
                         "NATIVE_CALIBRATION_RESULT_HOST_DRIFT")
                 require(fixture.match_id not in seen,"NATIVE_CALIBRATION_DUPLICATE_MATCH")
                 seen.add(fixture.match_id)
@@ -229,7 +234,7 @@ class NativeLedger(CountLedger):
                 kickoff=as_utc(fixture.kickoff_utc)
                 if kickoff<cutoff and settled<cutoff:
                     train.append(item)
-                elif kickoff>=cutoff and settled<review:
+                elif kickoff>=cutoff and as_utc(f["captured_at_utc"])>=cutoff and settled<review:
                     evaluation.append(item)
         base={"research_only":True,"auto_activation":False,"bookmaker_compatibility_proven":False,
               "roi":None,"model_pin":self.research.model_pin,"scope":scope,"field":field,
