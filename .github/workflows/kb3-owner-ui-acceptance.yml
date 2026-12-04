@@ -29,7 +29,7 @@ jobs:
           git fetch origin main:refs/remotes/origin/main
           python -m scripts.kb3_owner_ui_verify_snapshot --main-revision "$BASE_SHA"
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
