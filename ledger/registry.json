@@ -40,6 +40,15 @@
             "host_created_at_utc": "2026-11-30T20:05:42.000000Z"
           }
         },
+        "4afa4f1e2dc9cd35276649caee58a54fd7f9c69bad3b1f12690ef4adf5f42b18": {
+          "at": "2026-12-04T18:10:03.652104Z",
+          "pin": "571ef893ebed47c67f7a4131c3fc5b37c595de0ea37b9cd9c09e35f9c54bd462",
+          "proof": {
+            "artifact_id": 15872736420,
+            "artifact_sha256": "7058c0608e266a5c52f00eed6ceb6d41450947b323fe82bfc770abcc8d03119a",
+            "host_created_at_utc": "2026-12-04T18:10:04.000000Z"
+          }
+        },
         "50f0fde03a0a901225e4d62e848d681efd6437bb9447d20364594a1e497e65c3": {
           "at": "2026-11-30T19:54:52.851674Z",
           "pin": "16d605d3f917d0f92a4629bd2e6d9aaaf0ea26aeefdc9205d279febacfb2b9ab",
@@ -110,6 +119,15 @@
             "artifact_id": 15418047648,
             "artifact_sha256": "80a6ae24a1de484d7572f7c5c7bd1c6890c50db8d73c747dd585b2b900d2f768",
             "host_created_at_utc": "2026-11-30T20:05:42.000000Z"
+          }
+        },
+        "a34922b0b7d12d93c6430d643292a9ffed7cba05d6f88520282b221bd1355ac2": {
+          "at": "2026-12-04T18:10:03.652104Z",
+          "pin": "10e25a786d024c60ed2286d0f1f9004f48ec487fe57f6651b00603134a251198",
+          "proof": {
+            "artifact_id": 15872736420,
+            "artifact_sha256": "7058c0608e266a5c52f00eed6ceb6d41450947b323fe82bfc770abcc8d03119a",
+            "host_created_at_utc": "2026-12-04T18:10:04.000000Z"
           }
         },
         "bbf5728c77d0564625c48085cb547d03d4a623a67808bd24e42f331412b712d6": {
