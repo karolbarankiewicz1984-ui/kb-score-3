@@ -1,5 +1,5 @@
 /* Static application shell only. Never cache or intercept private reports. */
-const CACHE = "kb3-owner-panel-shell-v03";
+const CACHE = "kb3-owner-panel-shell-v04";
 const ROOT = new URL("./", self.location.href);
 const FILES = ["index.html","manifest.webmanifest","icon.svg"];
 const urls = FILES.map(name => new URL(name,ROOT).href);
