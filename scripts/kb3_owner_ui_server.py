@@ -1,0 +1,87 @@
+"""Loopback-only KB3 panel. Reads private files; never writes or contacts providers."""
+import argparse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+from scripts.kb3_owner_ui_bundle import read, private_path, MAX
+
+ROOT = Path(__file__).resolve().parents[1]
+SHELL = ROOT / "ui" / "owner-panel"
+STATIC = {"/":"index.html", "/index.html":"index.html", "/sw.js":"sw.js",
+          "/manifest.webmanifest":"manifest.webmanifest", "/icon.svg":"icon.svg"}
+TYPES = {".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8",
+         ".webmanifest":"application/manifest+json", ".svg":"image/svg+xml"}
+
+def load_bundle(report, audit=None, teams=None):
+    value = {"schema":"kb3-owner-bundle-v1",
+             "report":read(report,"kb3-owner-forecast-report-v1"),
+             "audit":read(audit,"kb3-readonly-holdout-weekly-research-v1") if audit else None,
+             "team_map":read(teams,"kb3-owner-team-map-v1") if teams else None}
+    raw = json.dumps(value,ensure_ascii=False,allow_nan=False,separators=(",",":")).encode()
+    if len(raw)>MAX:
+        raise ValueError("BUNDLE_TOO_LARGE")
+    return raw
+
+def make_handler(report, audit=None, teams=None):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+        def reply(self, status, data, kind="text/plain; charset=utf-8"):
+            self.send_response(status)
+            self.send_header("Content-Type",kind)
+            self.send_header("Content-Length",str(len(data)))
+            self.send_header("Cache-Control","no-store")
+            self.send_header("X-Content-Type-Options","nosniff")
+            self.send_header("X-Frame-Options","DENY")
+            self.send_header("Referrer-Policy","no-referrer")
+            self.send_header("Cross-Origin-Resource-Policy","same-origin")
+            self.send_header("Content-Security-Policy","frame-ancestors 'none'")
+            self.end_headers()
+            self.wfile.write(data)
+        def do_GET(self):
+            port=self.server.server_port
+            host=self.headers.get("Host","")
+            allowed={f"127.0.0.1:{port}",f"localhost:{port}"}
+            origin=self.headers.get("Origin")
+            if host not in allowed or (origin is not None and origin!=f"http://{host}"):
+                self.reply(403,b"Forbidden")
+                return
+            if self.path=="/owner-bundle.json":
+                if self.headers.get("X-KB3-Local")!="1" or self.headers.get("Sec-Fetch-Site","") not in ("","same-origin"):
+                    self.reply(403,b"Forbidden")
+                    return
+                try:
+                    body=load_bundle(report,audit,teams)
+                except (OSError,ValueError,TypeError):
+                    self.reply(503,b"Private snapshot unavailable")
+                    return
+                self.reply(200,body,"application/json; charset=utf-8")
+                return
+            if self.path not in STATIC:
+                self.reply(404,b"Not found")
+                return
+            path=SHELL/STATIC[self.path]
+            try:
+                raw=path.read_bytes()
+            except OSError:
+                self.reply(404,b"Not found")
+                return
+            self.reply(200,raw,TYPES[path.suffix])
+    return Handler
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report",required=True,type=Path)
+    parser.add_argument("--audit",type=Path)
+    parser.add_argument("--teams",type=Path)
+    parser.add_argument("--port",type=int,default=8765)
+    args=parser.parse_args()
+    report=private_path(args.report)
+    audit=private_path(args.audit) if args.audit else None
+    teams=private_path(args.teams) if args.teams else None
+    with ThreadingHTTPServer(("127.0.0.1",args.port),make_handler(report,audit,teams)) as server:
+        print(f"KB3 local: http://127.0.0.1:{server.server_port}/index.html",flush=True)
+        server.serve_forever()
+
+if __name__=="__main__":
+    main()
