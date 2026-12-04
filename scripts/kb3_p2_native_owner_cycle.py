@@ -223,6 +223,13 @@ def cycle(directory,report,split,key,code,token,*,source_loader=latest_source,
             "bookmaker_compatibility_proven":False}
 
 
+def safe_error(exc):
+    code=str(exc)
+    if isinstance(exc,ValueError) and re.fullmatch(r"[A-Z0-9_]{1,100}",code):
+        return code
+    return "NATIVE_OWNER_CYCLE_"+type(exc).__name__.upper()
+
+
 def run(config):
     state=Path(config["state"]).resolve()
     require(not state.is_relative_to(ROOT.resolve()),"NATIVE_STATE_OUTSIDE_REPO_REQUIRED")
@@ -233,20 +240,29 @@ def run(config):
         if missing:
             status={"schema":"kb3-native-owner-cycle-v1","status":"WAITING_FOR_A7_OR_KEY",
                     "missing":missing,"as_of":stamp(),"provider_api_calls":0,"research_only":True}
-            atomic(state/"latest-report.json",status)
+            if not (state/"latest-report.json").exists():
+                atomic(state/"latest-report.json",status)
+            atomic(state/"last-attempt.json",status)
             return status
-        code=config["code_sha"]
-        require(isinstance(code,str) and re.fullmatch(r"[a-f0-9]{40}",code),"PINNED_CODE_SHA_REQUIRED")
-        report=read(paths["a7_report"])
-        cohort=read(paths["private_cohort"])
-        receipt=read(paths["cohort_report"])
-        split=checked_cohort(cohort,receipt)
-        require(report["cohort_sha256"]==digest(cohort)
-                and report["split_counts"]=={k:len(v) for k,v in split.items()}
-                and report["fits"]==evaluate(split),"A7_REPORT_RECOMPUTE_DRIFT")
-        status=cycle(state,report,split,paths["owner_key"],code,gh_token())
-        atomic(state/"latest-report.json",status)
-        return status
+        try:
+            code=config["code_sha"]
+            require(isinstance(code,str) and re.fullmatch(r"[a-f0-9]{40}",code),"PINNED_CODE_SHA_REQUIRED")
+            report=read(paths["a7_report"])
+            cohort=read(paths["private_cohort"])
+            receipt=read(paths["cohort_report"])
+            split=checked_cohort(cohort,receipt)
+            require(report["cohort_sha256"]==digest(cohort)
+                    and report["split_counts"]=={k:len(v) for k,v in split.items()}
+                    and report["fits"]==evaluate(split),"A7_REPORT_RECOMPUTE_DRIFT")
+            status=cycle(state,report,split,paths["owner_key"],code,gh_token())
+            atomic(state/"latest-report.json",status)
+            atomic(state/"last-attempt.json",{"status":"COMPLETE","as_of":status["as_of"],"provider_api_calls":0})
+            return status
+        except Exception as exc:
+            atomic(state/"last-attempt.json",{"status":"FAILED","reason":safe_error(exc),
+                   "as_of":stamp(),"provider_api_calls":0})
+            raise
+
 
 
 def main():
@@ -258,10 +274,7 @@ def main():
         print(json.dumps({k:report[k] for k in ("status","as_of","provider_api_calls")}),flush=True)
     except Exception as exc:
         # Never print decrypted data, tokens, subprocess command output or paths.
-        code=str(exc)
-        if not (isinstance(exc,ValueError) and re.fullmatch(r"[A-Z0-9_]{1,100}",code)):
-            code="NATIVE_OWNER_CYCLE_"+type(exc).__name__.upper()
-        raise SystemExit(code) from None
+        raise SystemExit(safe_error(exc)) from None
 
 
 if __name__=="__main__":
