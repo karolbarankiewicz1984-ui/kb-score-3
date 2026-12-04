@@ -2031,3 +2031,8 @@ W tym samym wdrożeniu [Actions #41346411117](https://github.com/karolbarankiewi
 ## KB3-A7-OWNER-KEY-BLOCKER · 04.12.2026, 10:21 Europe/Warsaw
 
 Informacja właściciela: nadal brakuje prywatnego klucza PEM wymaganego do lokalnego A7. Stan przed: OWNER_RUN_REQUIRED; stan po: WAITING_FOR_OWNER_KEY. Nie wykonano rzeczywistego A7 fit; A8/A9 pozostają OWNER_ACTIVATION_REQUIRED. Po odzyskaniu klucza sprawdzić istniejący indeks A5, wykonać lokalny A7 i dopiero potem aktywować A8/A9. Prace B/C nad interfejsem i prezentacją istniejących danych mogą trwać równolegle. Nie przesyłać sekretu do repozytorium lub czatu. Zmiana wyłącznie dokumentacyjna, bez testów, wywołań API, zmian modeli lub harmonogramów. Dowód wpisu w aktywnym rejestrze: [commit 42b6eebf](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/42b6eebf5142bf5dcdccfa032db6642acf89b709).
+
+
+## KB3-B1-OWNER-UI-0.1 · 04.12.2026 Europe/Warsaw
+
+Rozpoczęto B, częściowo B2/B3/C1: [draft PR #208](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/208), kod HTML/CSS/JS na odrębnej gałęzi, prywatny import istniejącego JSON #201, filtry, grupowanie meczów, aktualność, modele, słupki top1 z n. Kolory morska zieleń/grafit, font Segoe UI/Roboto/system, tryb jasny i ciemny. 9/9 izolowanych kontroli logiki; rzeczywisty JSON, test przeglądarkowy, synchronizacja, PWA, historia i pełna kalibracja nieodebrane. Nie zmieniano silnika, harmonogramów, TEST ani kluczy; A7 WAITING_FOR_OWNER_KEY. Następny krok: rzeczywisty raport i test UI, potem mapowanie nazw oraz istniejące dane audytowe. [Aktualizacja rejestru](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/c8b1007a691b6fd3ccdde044322316de04a699f3).
