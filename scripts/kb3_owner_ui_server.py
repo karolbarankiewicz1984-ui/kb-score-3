@@ -2,6 +2,9 @@
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import subprocess
+import sys
+import webbrowser
 from pathlib import Path
 from scripts.kb3_owner_ui_bundle import read, private_path, MAX
 
@@ -75,13 +78,32 @@ def main():
     parser.add_argument("--audit",type=Path)
     parser.add_argument("--teams",type=Path)
     parser.add_argument("--port",type=int,default=8765)
+    parser.add_argument("--follow-report",action="store_true",help="start the existing private report reader every 30 minutes")
+    parser.add_argument("--open",action="store_true",help="open the panel in the default browser")
     args=parser.parse_args()
     report=private_path(args.report)
     audit=private_path(args.audit) if args.audit else None
     teams=private_path(args.teams) if args.teams else None
     with ThreadingHTTPServer(("127.0.0.1",args.port),make_handler(report,audit,teams)) as server:
-        print(f"KB3 local: http://127.0.0.1:{server.server_port}/index.html",flush=True)
-        server.serve_forever()
+        child=None
+        try:
+            if args.follow_report:
+                child=subprocess.Popen([sys.executable,"-m","scripts.kb3_owner_report","--out",str(report),"--follow"],cwd=ROOT)
+            url=f"http://127.0.0.1:{server.server_port}/index.html"
+            print("KB3 local:",url,flush=True)
+            if args.open:
+                webbrowser.open(url)
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            if child is not None and child.poll() is None:
+                child.terminate()
+                try:
+                    child.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait()
 
 if __name__=="__main__":
     main()
