@@ -1,0 +1,177 @@
+"""Synthetic owner cycle tests. No real API, private key or GitHub writes."""
+from dataclasses import asdict,replace
+from datetime import datetime,timezone,timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+import io,json,unittest,zipfile
+
+from scripts.kb3_p2_native_host_bridge import ProofStore,source_records,stamp,publish
+from scripts.kb3_p2_native_owner_cycle import cycle,run,reviews
+from src.kb3_p2_count_research import Observation,digest
+from src.kb3_p2_source_contract import Fixture,HostProof,Source
+from src.kb3_p2_native_forward import FIELDS
+from src.kb3_pit_ledger import canonical
+
+T=datetime(2026,12,10,13,tzinfo=timezone.utc)
+FIT={"schema":"kb3-p2-native-retro-fit-v1","owner_policy":"2026-12-03",
+     "source":"PITCHAPI_NATIVE_COUNTS","research_only":True,"retrospective_only":True,
+     "bookmaker_compatibility_proven":False,"historical_pit_proven":False,
+     "settlement_eligible":False,"odds":None,"roi":None,"cohort_sha256":"a"*64,
+     "split_counts":{"RETRO_TRAIN":5130,"RETRO_VALIDATION":1099,"RETRO_EVALUATION":1100},
+     "fits":[{"scope":"POL","native_field":f,"side":"total","train_n":100,
+              "parameters":{"mean":10.0,"negative_binomial_shape":5.0,
+                            "negative_binomial_poisson_limit":False}} for f in FIELDS]}
+FIX=Fixture("POL","m_123456","t_123456","t_123457","2026-12-10T18:00:00Z","scheduled")
+
+
+def stats(f):
+    def period(label,scale):
+        return {"period":label,"groups":[{"items":[
+            {"key":k,"home":3*scale,"away":3*scale,"format_type":"integer"} for k in FIELDS]}]}
+    return {"match_id":f.match_id,"home_team":{"id":f.home_id},
+            "away_team":{"id":f.away_id},"periods":[period("All",2),
+                    period("FirstHalf",1),period("SecondHalf",1)]}
+
+
+def native(f):
+    return {"id":f.match_id,"home_team":{"id":f.home_id},"away_team":{"id":f.away_id},
+            "time_utc":f.kickoff_utc,"status":f.status,
+            "score_home":None if f.status=="scheduled" else 1,
+            "score_away":None if f.status=="scheduled" else 0}
+
+
+def zip_bytes(name,body):
+    out=io.BytesIO()
+    with zipfile.ZipFile(out,"w") as z:
+        z.writestr(name,body)
+    return out.getvalue()
+
+
+class OwnerCycleTests(unittest.TestCase):
+    def test_waiting_missing_key_no_github(self):
+        with TemporaryDirectory() as td,patch("scripts.kb3_p2_native_owner_cycle.gh_token") as token:
+            root=Path(td)
+            config={"state":str(root/"state"),"owner_key":str(root/"missing.pem"),
+                    "private_cohort":str(root/"cohort.json"),"cohort_report":str(root/"receipt.json"),
+                    "a7_report":str(root/"fit.json"),"code_sha":"a"*40}
+            status=run(config)
+            self.assertEqual(status["status"],"WAITING_FOR_A7_OR_KEY")
+            token.assert_not_called()
+            self.assertEqual(status["provider_api_calls"],0)
+
+    def test_source_bridge_scope_identity_and_actual_host_clock(self):
+        with TemporaryDirectory() as td:
+            store=ProofStore(Path(td)/"proofs")
+            old=replace(FIX,match_id="m_123458",status="finished",kickoff_utc="2026-12-09T18:00:00Z")
+            observed="2026-12-10T11:00:00Z"
+            def receipt(resource,body):
+                return {"resource":resource,"payload":body,"payload_sha256":digest(body),"completed_at_utc":observed}
+            receipts=[receipt("pitchapi:step17xg:fixtures:POL:2026/2027",{"matches":[native(old),native(FIX)]}),
+                      receipt("pitchapi:step17xg:stats:"+old.match_id,stats(old))]
+            out=io.BytesIO()
+            prefix="pit_sidecar/step17_native_xg_eight/2026-12-10/XG_SOURCE"
+            with zipfile.ZipFile(out,"w") as z:
+                z.writestr(prefix+".enc",b"synthetic ciphertext")
+                z.writestr(prefix+".manifest.json",b"{}")
+            meta={"artifact_id":9,"host_created_at_utc":"2026-12-10T12:00:00Z"}
+            with patch("scripts.kb3_p2_native_host_bridge.restore",return_value={"receipts":receipts}):
+                schedules,results=source_records(out.getvalue(),meta,Path(td)/"key",store,from_day="2026-12-10")
+                self.assertEqual(schedules[("POL",FIX.match_id)][0],FIX)
+                self.assertEqual(results[0].fixture,old)
+                self.assertEqual(results[0].source.host.created_at_utc,meta["host_created_at_utc"])
+                self.assertEqual(results[0].source.host.payload_sha256,digest(stats(old)))
+                receipts[0]["resource"]="pitchapi:step17xg:fixtures:ENG:2026/2027"
+                with self.assertRaisesRegex(ValueError,"SOURCE_SCOPE_EXCLUDED"):
+                    source_records(out.getvalue(),meta,Path(td)/"key",store,from_day="2026-12-10")
+
+    def test_hash_only_publication_checks_exact_bytes(self):
+        with TemporaryDirectory() as td:
+            store=ProofStore(Path(td))
+            pins=["a"*64,"b"*64]
+            title="KB3 native commitments "+digest(pins)
+            r={"display_title":title,"event":"workflow_dispatch","status":"completed",
+               "conclusion":"success","created_at":stamp(T)}
+            with patch("scripts.kb3_p2_native_host_bridge.now",return_value=T), \
+                 patch("scripts.kb3_p2_native_host_bridge.runs",return_value=[r]), \
+                 patch("scripts.kb3_p2_native_host_bridge.artifact_id",return_value=9), \
+                 patch("scripts.kb3_p2_native_host_bridge.subprocess.run") as dispatch, \
+                 patch("scripts.kb3_p2_native_host_bridge._read_host_archive",
+                       return_value=(zip_bytes("commitments.json",canonical(pins)),
+                                     {"host_created_at_utc":stamp(T)})):
+                proofs=publish("synthetic-token",pins,store)
+                self.assertEqual(set(proofs),set(pins))
+                args=json.loads(dispatch.call_args.kwargs["input"])
+                self.assertEqual(args,{"pins":",".join(pins),"nonce":digest(pins)})
+                self.assertEqual(publish("synthetic-token",pins,store),proofs)
+                self.assertEqual(dispatch.call_count,1)
+
+    def test_full_cycle_retry_and_result(self):
+        with TemporaryDirectory() as td:
+            root=Path(td)
+            t=[T]
+            def clock():
+                t[0]+=timedelta(seconds=1)
+                return t[0]
+            def loader(token,cache):
+                return b"",{"artifact_id":99,"host_created_at_utc":stamp(t[0]-timedelta(hours=1))}
+            def publisher(token,pins,store):
+                return {p:store.for_pin(p,"github-native-commitment:") or store.add(
+                    HostProof("github-native-commitment:1:"+p,stamp(t[0]-timedelta(seconds=1)),p)) for p in pins}
+            def reader(raw,meta,key,store,*,from_day):
+                pin=digest(asdict(FIX))
+                proof=store.add(HostProof("schedule:"+pin,"2026-12-10T12:00:00Z",pin))
+                results=[]
+                if t[0].hour>=22:
+                    f=replace(FIX,status="finished")
+                    p=digest(stats(f))
+                    host=store.add(HostProof("result:"+p,"2026-12-10T22:00:00Z",p))
+                    results=[Observation(f,Source(stats(f),"2026-12-10T21:30:00Z",p,host=host))]
+                return {("POL",FIX.match_id):(FIX,proof)},results
+            # Host commitment must not predate capture: advance clock for publishing.
+            def publish_later(token,pins,store):
+                t[0]+=timedelta(seconds=5)
+                return publisher(token,pins,store)
+            kwargs={"source_loader":loader,"source_reader":reader,"publisher":publish_later,"clock":clock}
+            split={"RETRO_TRAIN":[]}
+            args=(root,FIT,split,root/"key","a"*40,"synthetic-token")
+            first=cycle(*args,**kwargs)
+            self.assertEqual(first["frozen"],4)
+            self.assertEqual(first["pending"],4)
+            second=cycle(*args,**kwargs)
+            self.assertEqual(second["frozen"],4)
+            self.assertEqual(second["counters"].get("frozen_new",0),0)
+            t[0]=datetime(2026,12,10,23,tzinfo=timezone.utc)
+            third=cycle(*args,**kwargs)
+            self.assertEqual(third["settled"],4)
+            self.assertEqual(third["pending"],0)
+            self.assertEqual(third["provider_api_calls"],0)
+            self.assertFalse(third["auto_activation"])
+            self.assertEqual(len(third["reviews"]),4)
+
+    def test_refit_candidate_uses_first_thirty_and_later_captured_review_only(self):
+        from types import SimpleNamespace
+        from src.kb3_p2_native_forward import NativeResearch
+        r=NativeResearch(FIT,report_reference="unused",resolve_proof=lambda _:None)
+        ledger=SimpleNamespace(research=r)
+        pairs=[]
+        for i in range(80):
+            at=T+timedelta(days=i)
+            f={"freeze_sha256":f"{i:064x}","fixture":{"match_id":f"m_{i:06d}"},
+               "captured_at_utc":stamp(at)}
+            s={"settled_at_utc":stamp(at+timedelta(hours=10)),
+               "count":12 if i<30 else 20,"outcome":"WIN"}
+            pairs.append((f,s))
+        split={"RETRO_TRAIN":[{"scope":"POL","values":{k:{"home":5,"away":5} for k in FIELDS}} for _ in range(100)]}
+        with patch("scripts.kb3_p2_native_owner_cycle.validated_pairs",return_value={("POL","corners","9.5"):pairs}):
+            a=reviews(ledger,split,T+timedelta(days=81))[0]["refit"]
+        self.assertEqual(a["state"],"CANDIDATE_REVIEW_READY")
+        self.assertEqual(a["new_fit_matches"],30)
+        self.assertEqual(a["later_review_matches"],50)
+        self.assertFalse(a["auto_activation"])
+        for _,s in pairs[30:]:
+            s["count"]=50
+        with patch("scripts.kb3_p2_native_owner_cycle.validated_pairs",return_value={("POL","corners","9.5"):pairs}):
+            b=reviews(ledger,split,T+timedelta(days=81))[0]["refit"]
+        self.assertEqual(a["parameters"],b["parameters"])
+        self.assertNotEqual(a["paired_metrics"],b["paired_metrics"])

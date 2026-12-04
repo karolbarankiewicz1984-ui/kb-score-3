@@ -1,0 +1,41 @@
+name: KB3 native P2 hash-only host commitments
+run-name: KB3 native commitments ${{ inputs.nonce }}
+on:
+  workflow_dispatch:
+    inputs:
+      pins:
+        description: Comma separated SHA-256 commitments only
+        required: true
+        type: string
+      nonce:
+        description: Canonical SHA-256 of sorted unique list
+        required: true
+        type: string
+permissions: {}
+jobs:
+  attest:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validate only hash commitments (no private payload)
+        env:
+          PINS: ${{ inputs.pins }}
+          NONCE: ${{ inputs.nonce }}
+        run: |
+          python - <<'PY'
+          import hashlib,json,os,re
+          from pathlib import Path
+          pins=os.environ["PINS"].split(",")
+          assert 0<len(pins)<=400 and pins==sorted(set(pins))
+          assert all(re.fullmatch(r"[a-f0-9]{64}",p) for p in pins)
+          raw=json.dumps(pins,separators=(",",":")).encode()
+          assert hashlib.sha256(raw).hexdigest()==os.environ["NONCE"]
+          Path("commitments.json").write_bytes(raw)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KB3_P2_NATIVE_HASH_COMMITMENTS
+          path: commitments.json
+          if-no-files-found: error
+          retention-days: 30

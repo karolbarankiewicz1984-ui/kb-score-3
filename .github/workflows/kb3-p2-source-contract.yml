@@ -8,6 +8,12 @@ on:
       - scripts/kb3_p2_source_value_review.py
       - scripts/kb3_p2_period_evidence.py
       - scripts/kb3_p2_host_cohort.py
+      - src/kb3_p2_native_forward.py
+      - scripts/kb3_p2_native_retro_train.py
+      - scripts/kb3_p2_native_host_bridge.py
+      - scripts/kb3_p2_native_owner_cycle.py
+      - scripts/install_kb3_native_cycle.ps1
+      - .github/workflows/kb3-p2-native-commitments.yml
       - tests/test_kb3_p2_source_*.py
       - tests/test_kb3_p2_count_*.py
       - data/audits/KB3_P2_02_SOURCE_CONTRACT_AUDIT_2026-11-27.json
@@ -21,6 +27,12 @@ on:
       - scripts/kb3_p2_source_value_review.py
       - scripts/kb3_p2_period_evidence.py
       - scripts/kb3_p2_host_cohort.py
+      - src/kb3_p2_native_forward.py
+      - scripts/kb3_p2_native_retro_train.py
+      - scripts/kb3_p2_native_host_bridge.py
+      - scripts/kb3_p2_native_owner_cycle.py
+      - scripts/install_kb3_native_cycle.ps1
+      - .github/workflows/kb3-p2-native-commitments.yml
       - tests/test_kb3_p2_source_*.py
       - tests/test_kb3_p2_count_*.py
       - data/audits/KB3_P2_02_SOURCE_CONTRACT_AUDIT_2026-11-27.json
