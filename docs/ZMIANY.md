@@ -2056,3 +2056,8 @@ PR #208: lokalny serwer read-only 127.0.0.1, jeden przycisk aktualizacji, opcjon
 ## KB3-B5-OWNER-UI-CHROMIUM-ACCEPTANCE · 04.12.2026 Europe/Warsaw
 
 Po poprawce Ubuntu 24.04 run 47315545866 SUCCESS: rzeczywisty Chromium desktop/mobile viewport, syntetyczny raport, lokalne odświeżanie i zachowanie danych po błędzie, statyczny cache offline; rzeczywisty ledger ponownie 293 rozliczenia PASS. UI offline run 47315545828 SUCCESS. Nie oznacza instalacji na urządzeniach właściciela, importu jego prywatnego raportu ani synchronizacji Android. Nie powtarzać zaliczonego testu bez zmiany kodu. [Rejestr](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/2128bc31b0d551d60c29b188a8f4d4628f234d7f).
+
+
+## KB3-A7-OWNER-RETRO-FIT-ACCEPTED · 05.12.2026 Europe/Warsaw
+
+Właściciel odzyskał klucz PEM i indeks A5 oraz dostarczył A7_REPORT.json. Kontrola struktury i spójności raportu PASS: 7329 spotkań (5133 TRAIN / 1096 VALIDATION / 1100 EVALUATION), 32 fity, 8 lig × 4 pola, 0 nowych wywołań provider API. SHA256 pliku b196948ba89841802b017cb1700aadded53c63797144f242e6f9b047b115760a. A7 OWNER_RETRO_FIT_REPORT_ACCEPTED; blokada WAITING_FOR_OWNER_KEY zamknięta. Niezależne przeliczenie z prywatnego cohort/receipt wymaga lokalnego A8/A9. Bez publikacji pliku/źródeł, bez PIT, zgodności Superbet, kursów/ROI, zmian M0, TEST lub promocji. A8/A9 OWNER_ACTIVATION_REQUIRED: kod #207, gh auth, pierwszy realny cykl, dopiero po sukcesie zadanie godzinowe. [Rejestr](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/3ff3be43c29cf6fa35137a8b62213e17f16d6257).
