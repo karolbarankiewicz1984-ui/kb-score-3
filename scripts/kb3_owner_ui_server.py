@@ -62,6 +62,15 @@ def make_handler(report, audit=None, teams=None, native_state=None):
                             self.reply(503,b"Native snapshot unavailable")
                             return
                         body=project(native_state)
+                        if teams is not None:
+                            value=json.loads(body)
+                            try:
+                                value["team_map"]=read(teams,"kb3-owner-team-map-v1")
+                            except (OSError,ValueError,TypeError):
+                                value["team_map"]=None
+                            body=json.dumps(value,ensure_ascii=False,allow_nan=False).encode()
+                            if len(body)>MAX:
+                                raise ValueError("BUNDLE_TOO_LARGE")
                     else:
                         if report is None:
                             self.reply(503,b"M0 snapshot unavailable")
