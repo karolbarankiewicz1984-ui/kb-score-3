@@ -4,7 +4,7 @@ from collections import defaultdict, Counter
 from contextlib import contextmanager, closing
 from datetime import timedelta
 from pathlib import Path
-import argparse, json, os, re
+import argparse, json, math, os, re
 
 from scripts.kb3_p2_native_host_bridge import (
     ProofStore, gh_token, latest_source, publish, source_records, stamp, now, write_once,
@@ -22,6 +22,36 @@ from statistics import fmean
 LINES={"corners":("9.5",),"fouls":("24.5",),"total_shots":("24.5",),"ShotsOnTarget":("8.5",)}
 MIN_REFIT=30
 MIN_REFIT_REVIEW=50
+
+
+def a7_fits_match(original, recomputed):
+    """Preserve exact fit identity/parameters; allow only finite metric roundoff.
+
+    libm log/lgamma may differ across Windows and ARM Linux. Never replace
+    the original report (its digest is the model pin and ledger identity).
+    """
+    def compare(a, b, path=()):
+        if type(a) is not type(b):
+            return False
+        if isinstance(a, dict):
+            return a.keys() == b.keys() and all(
+                compare(a[k], b[k], path + (k,)) for k in a)
+        if isinstance(a, list):
+            return len(a) == len(b) and all(
+                compare(x, y, path + (i,)) for i, (x, y) in enumerate(zip(a, b)))
+        metric = (len(path) in (4, 5) and type(path[0]) is int
+                  and path[1] == "metrics"
+                  and path[2] in ("RETRO_VALIDATION", "RETRO_EVALUATION")
+                  and (path[3:] == ("mae",) or
+                       (len(path) == 5 and path[3] == "mean_count_nll"
+                        and path[4] in MODELS)))
+        if type(a) is float:
+            if not (math.isfinite(a) and math.isfinite(b)):
+                return False
+            if metric:
+                return math.isclose(a, b, rel_tol=1e-12, abs_tol=1e-12)
+        return a == b
+    return type(original) is list and type(recomputed) is list and compare(original, recomputed)
 
 
 def read(path):
@@ -253,7 +283,7 @@ def run(config):
             split=checked_cohort(cohort,receipt)
             require(report["cohort_sha256"]==digest(cohort)
                     and report["split_counts"]=={k:len(v) for k,v in split.items()}
-                    and report["fits"]==evaluate(split),"A7_REPORT_RECOMPUTE_DRIFT")
+                    and a7_fits_match(report["fits"],evaluate(split)),"A7_REPORT_RECOMPUTE_DRIFT")
             status=cycle(state,report,split,paths["owner_key"],code,gh_token())
             atomic(state/"latest-report.json",status)
             atomic(state/"last-attempt.json",{"status":"COMPLETE","as_of":status["as_of"],"provider_api_calls":0})

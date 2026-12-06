@@ -7,7 +7,7 @@ from unittest.mock import patch
 import io,json,unittest,zipfile
 
 from scripts.kb3_p2_native_host_bridge import ProofStore,source_records,stamp,publish
-from scripts.kb3_p2_native_owner_cycle import cycle,run,reviews
+from scripts.kb3_p2_native_owner_cycle import cycle,run,reviews,a7_fits_match
 from src.kb3_p2_count_research import Observation,digest
 from src.kb3_p2_source_contract import Fixture,HostProof,Source
 from src.kb3_p2_native_forward import FIELDS
@@ -49,6 +49,39 @@ def zip_bytes(name,body):
 
 
 class OwnerCycleTests(unittest.TestCase):
+    def test_a7_cross_platform_only_finite_metric_roundoff(self):
+        old = json.loads(json.dumps(FIT["fits"]))
+        for row in old:
+            row["metrics"] = {
+                part: {"n": 20, "mae": 2.5,
+                       "mean_count_nll": {"poisson": 3.0, "negative_binomial": 2.9}}
+                for part in ("RETRO_VALIDATION", "RETRO_EVALUATION")}
+        new = json.loads(json.dumps(old))
+        self.assertTrue(a7_fits_match(old, new))
+        new[0]["metrics"]["RETRO_EVALUATION"]["mean_count_nll"]["poisson"] += 1e-13
+        new[0]["metrics"]["RETRO_VALIDATION"]["mae"] += 1e-13
+        self.assertTrue(a7_fits_match(old, new))
+        self.assertNotEqual(old, new)
+        for key, value in (("mean", 10.0 + 1e-13),
+                           ("negative_binomial_shape", 5.0 + 1e-13)):
+            bad = json.loads(json.dumps(new))
+            bad[0]["parameters"][key] = value
+            self.assertFalse(a7_fits_match(old, bad))
+        for value in (True, 21, 20.0):
+            bad = json.loads(json.dumps(new))
+            bad[0]["metrics"]["RETRO_VALIDATION"]["n"] = value
+            self.assertFalse(a7_fits_match(old, bad))
+        for value in (3.00001, float("nan"), float("inf")):
+            bad = json.loads(json.dumps(new))
+            bad[0]["metrics"]["RETRO_EVALUATION"]["mean_count_nll"]["poisson"] = value
+            self.assertFalse(a7_fits_match(old, bad))
+        bad = json.loads(json.dumps(new))
+        del bad[0]["metrics"]["RETRO_EVALUATION"]["mae"]
+        self.assertFalse(a7_fits_match(old, bad))
+        self.assertFalse(a7_fits_match(old, new[::-1]))
+        self.assertFalse(a7_fits_match(old, new[:-1]))
+        self.assertEqual(old[0]["metrics"]["RETRO_EVALUATION"]["mean_count_nll"]["poisson"], 3.0)
+
     def test_waiting_missing_key_no_github(self):
         with TemporaryDirectory() as td,patch("scripts.kb3_p2_native_owner_cycle.gh_token") as token:
             root=Path(td)

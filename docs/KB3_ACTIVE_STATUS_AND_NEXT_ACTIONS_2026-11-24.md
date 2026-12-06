@@ -1,5 +1,13 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## Migracja A8/A9 na Android / UserLAnd — 06.12.2026 (dowód właściciela)
+
+- Windows: właściciel potwierdził pierwszy cykl COMPLETE i pokazał zadanie KB3-Native-A8-A9 w stanie Ready przed migracją. Nie ma jeszcze niezależnego odbioru liczników live.
+- Debian ARM64: instalacja Python/cryptography/gh, logowanie i import modułu --help PASS; kopia A7 i native-cycle wypakowana, bez publikacji danych. Pierwsza próba FAILED A7_REPORT_RECOMPUTE_DRIFT, provider_api_calls=0.
+- Diagnostyka właściciela: COHORT_HASH_OK=True, SPLIT_OK=True, 32/32 fits, PARAMETERS_EXACT=True, FITS_EXACT=False, FITS_NUMERIC_CLOSE=True (rel/abs 1e-12). Nie nadpisywać A7_REPORT: hash raportu jest pinem istniejącego ledgeru.
+- Poprawka: tolerancja rel/abs 1e-12 wyłącznie dla skończonych float metryk MAE/NLL walidacji/oceny. Parametry, struktura, liczebności, hash danych, dowody hosta i historyczne zamrożenia nadal ścisłe. Testy regresji syntetyczne. Stan: PR/CI do odbioru, bez aktywacji na telefonie. Dalsza kontrola: istniejący ledger może wymagać odrębnej diagnostyki odtwarzania prawdopodobieństw; nie osłabiać bez dowodu.
+- Następne: potwierdzić CI i aktualną rewizję kodu przed ponownym cyklem na telefonie, zachować pierwotny raport i ledger, sprawdzić świeży last-attempt i liczniki. Jeden aktywny writer, Windows wyłączony na czas próby; automatyzacja Android dopiero po COMPLETE i weryfikacji historii. Bez zmian M0, TEST, API i harmonogramów GitHub. Nie wysyłać klucza ani danych prywatnych.
+
 ## Bieżące zadania właściciela — aktualizacja 04.12.2026 (A–D)
 
 **Decyzja właściciela 03.12:** trening i ocena na statystykach PitchAPI mogą być prowadzone bez odpowiedzi dostawcy i bez kursów. Nie oznacza to potwierdzenia zgodności z Superbet. Zakup API z kursami Superbet pozostaje do późniejszej decyzji właściciela; bez dodatkowych zakupów i zapytań. Ta decyzja zastępuje wcześniejszy wymóg odpowiedzi PitchAPI jako warunku rozpoczęcia A7.
