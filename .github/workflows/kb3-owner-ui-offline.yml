@@ -8,6 +8,8 @@ on:
       - 'tests/test_kb3_owner_history.py'
       - 'scripts/kb3_owner_ui_bundle.py'
       - 'tests/test_kb3_owner_ui_bundle.py'
+      - 'scripts/kb3_owner_native_panel.py'
+      - 'tests/test_kb3_owner_native_panel.py'
       - 'scripts/kb3_owner_ui_server.py'
       - 'tests/test_kb3_owner_ui_server.py'
       - '.github/workflows/kb3-owner-ui-offline.yml'
@@ -30,5 +32,7 @@ jobs:
         run: |
           python -c "from pathlib import Path; s=Path('ui/owner-panel/index.html').read_text(encoding='utf-8'); Path('/tmp/kb3-ui.js').write_text(s.split('<script>')[1].split('</script>')[0],encoding='utf-8')"
           node --check /tmp/kb3-ui.js
+          python -c "from pathlib import Path; s=Path('ui/owner-panel/native.html').read_text(encoding='utf-8'); Path('/tmp/kb3-native-ui.js').write_text(s.split('<script>')[1].split('</script>')[0],encoding='utf-8')"
+          node --check /tmp/kb3-native-ui.js
           node --check ui/owner-panel/sw.js
           python -m json.tool ui/owner-panel/manifest.webmanifest >/dev/null
