@@ -82,6 +82,58 @@ class OwnerCycleTests(unittest.TestCase):
         self.assertFalse(a7_fits_match(old, new[:-1]))
         self.assertEqual(old[0]["metrics"]["RETRO_EVALUATION"]["mean_count_nll"]["poisson"], 3.0)
 
+    def test_native_probability_roundoff_keeps_original_hash_and_host(self):
+        from src.kb3_p2_native_forward import NativeResearch, NativeLedger
+        from src.kb3_p2_count_ledger import CountLedger
+        from src.kb3_p2_count_research import probabilities
+        with TemporaryDirectory() as td:
+            store=ProofStore(Path(td)/"proofs")
+            pin=digest(FIT)
+            model=store.add(HostProof("model:"+pin,"2026-12-10T12:00:00Z",pin))
+            schedule_pin=digest(asdict(FIX))
+            schedule=store.add(HostProof("schedule:"+schedule_pin,
+                                         "2026-12-10T12:00:00Z",schedule_pin))
+            research=NativeResearch(FIT,report_reference=model.reference,resolve_proof=store.get)
+            ledger=NativeLedger(Path(td)/"native.sqlite",research)
+            f=research.freeze(FIX,"corners","9.5",captured_at_utc=stamp(T),
+                              code_sha="a"*40,schedule_reference=schedule.reference)["value"]
+            host=store.add(HostProof("freeze:"+digest(f),stamp(T+timedelta(seconds=5)),digest(f)))
+            original=canonical(f)
+            def drift(market,params,model):
+                p=probabilities(market,params,model)
+                p["p_win"]+=1e-13
+                p["p_loss"]-=1e-13
+                return p
+            with patch("src.kb3_p2_count_ledger.probabilities",side_effect=drift):
+                self.assertEqual(ledger.append_freeze(f,host_reference=host.reference),f["freeze_sha256"])
+                self.assertEqual(canonical(f),original)
+                self.assertEqual(ledger.verify_freeze(f,host.reference)[3],host)
+                self.assertFalse(CountLedger.probabilities_match(ledger,f["probabilities"],
+                                 {m:drift(research.market("corners","9.5"),f["parameters"],m)
+                                  for m in f["probabilities"]}))
+                tampered=json.loads(original)
+                tampered["probabilities"]["poisson"]["p_win"]+=1e-13
+                with self.assertRaisesRegex(ValueError,"COUNT_FREEZE_HASH_MISMATCH"):
+                    ledger.verify_freeze(tampered,host.reference)
+                tampered["freeze_sha256"]=digest({k:v for k,v in tampered.items() if k!="freeze_sha256"})
+                with self.assertRaisesRegex(ValueError,"COUNT_FREEZE_HOST_MISSING_OR_OUTSIDE_CUTOFF"):
+                    ledger.verify_freeze(tampered,host.reference)
+            expected=f["probabilities"]
+            for val in (True,float("nan"),float("inf"),-1e-14,1.00000000000001):
+                bad=json.loads(original)["probabilities"]
+                bad["poisson"]["p_win"]=val
+                self.assertFalse(ledger.probabilities_match(bad,expected))
+            bad=json.loads(original)["probabilities"]
+            bad["poisson"]["p_win"]+=1e-5
+            bad["poisson"]["p_loss"]-=1e-5
+            self.assertFalse(ledger.probabilities_match(bad,expected))
+            bad=json.loads(original)["probabilities"]
+            bad["poisson"]["p_push"]=1e-14
+            self.assertFalse(ledger.probabilities_match(bad,expected))
+            bad=json.loads(original)["probabilities"]
+            del bad["poisson"]["p_push"]
+            self.assertFalse(ledger.probabilities_match(bad,expected))
+
     def test_waiting_missing_key_no_github(self):
         with TemporaryDirectory() as td,patch("scripts.kb3_p2_native_owner_cycle.gh_token") as token:
             root=Path(td)
