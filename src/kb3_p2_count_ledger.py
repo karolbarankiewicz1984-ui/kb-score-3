@@ -68,6 +68,9 @@ class CountLedger:
         db.execute("PRAGMA recursive_triggers=ON")
         return db
 
+    def probabilities_match(self, stored, expected):
+        return stored == expected
+
     def verify_freeze(self, snapshot, reference):
         require(snapshot.get("schema") == "kb3-p2-count-freeze-v1" and
                 snapshot.get("model_version") == MODEL_VERSION and snapshot.get("research_only") is True and
@@ -90,7 +93,8 @@ class CountLedger:
         require(type(mean) in (int, float) and 0 <= mean <= 999_999_999
                 and (shape is None or (type(shape) in (int, float) and math.isfinite(shape) and shape > 0 and mean > 0))
                 and params["negative_binomial_poisson_limit"] is (shape is None), "COUNT_FREEZE_PARAMETERS_INVALID")
-        require(snapshot.get("probabilities") == {model: probabilities(market, params, model) for model in MODELS},
+        require(self.probabilities_match(snapshot.get("probabilities"),
+                {model: probabilities(market, params, model) for model in MODELS}),
                 "COUNT_FREEZE_PROBABILITIES_MISMATCH")
         captured = as_utc(snapshot["captured_at_utc"])
         cutoff = as_utc(fixture.kickoff_utc) - MIN_LEAD
