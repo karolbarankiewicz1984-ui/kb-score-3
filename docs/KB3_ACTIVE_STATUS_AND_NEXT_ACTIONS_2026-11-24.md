@@ -2,6 +2,8 @@
 
 ## Migracja A8/A9 na Android / UserLAnd — 06.12.2026 (dowód właściciela)
 
+**Diagnostyka zamrożeń (Android, 06.12):** TOTAL=216, HASH_OK=216, EXACT=153, NUMERIC_CLOSE=216 (rel/abs 1e-12); pozostałe 63 różnią się wyłącznie w granicach tolerancji. Poprawka izolowana do NativeLedger: zgodność numeryczna 1e-12, ścisły schemat i wartości skończone [0,1], suma 1, push=0 dla linii połówkowych. Bazowy CountLedger pozostaje ścisły. Hash zamrożenia, hash hosta, parametry, definicje, czasy i oryginalne prawdopodobieństwa niezmienione. Test syntetyczny odtwarza drift oraz odrzuca modyfikację z przeliczonym hashem bez oryginalnego poświadczenia. Nie zmieniano danych prywatnych. Przed aktywacją: CI i nowa przypięta rewizja, potem rzeczywisty cykl telefonu i porównanie historii. Brak rozliczeń 0/216 w kopii — obserwować dostępność wyników, nie domniemywać skuteczności. Windows pozostaje jedynym awaryjnym wariantem; nie uruchamiać obu writerów jednocześnie.
+
 **Aktualizacja 06.12:** właściciel pokazał SQLite integrity_check=ok, 216 zapisanych zamrożeń, 0 rozliczeń na przeniesionej bazie; to nie 216 odrębnych meczów. PR #209 MERGED `4b1ec506d5ae5bc500b27c24d96783576794042a`; CI PR run 47636448873, job 146040629244, 38+36=74 testy PASS, w tym test tolerancji metryk. Android nadal bez COMPLETE. Następny krok: read-only porównanie prawdopodobieństw 216 zamrożeń i hashy, przed ponownym cyklem. Nie nadpisywać bazy, model pin ani raportu A7. CI main i faktyczne działanie wymagają weryfikacji.
 
 - Windows: właściciel potwierdził pierwszy cykl COMPLETE i pokazał zadanie KB3-Native-A8-A9 w stanie Ready przed migracją. Nie ma jeszcze niezależnego odbioru liczników live.
