@@ -63,5 +63,52 @@ def run():
                 thread.join()
     print("BROWSER_SMOKE_PASS desktop/mobile viewport; synthetic data; static offline cache")
 
+def native_run():
+    from test_kb3_owner_native_panel import NativePanelTest
+    fixture=NativePanelTest("test_read_only_pending_and_distinct_attempt")
+    fixture.setUp()
+    try:
+        with ThreadingHTTPServer(("127.0.0.1",0),make_handler(None,native_state=fixture.root)) as server:
+            thread=threading.Thread(target=server.serve_forever,daemon=True)
+            thread.start()
+            try:
+                url=f"http://127.0.0.1:{server.server_port}/native.html"
+                with sync_playwright() as pw:
+                    browser=pw.chromium.launch()
+                    for width,height in [(1280,800),(390,844)]:
+                        fixture.report["pending"]=1
+                        fixture.save()
+                        context=browser.new_context(viewport={"width":width,"height":height})
+                        page=context.new_page()
+                        errors=[]
+                        page.on("pageerror",lambda e:errors.append(str(e)))
+                        page.goto(url)
+                        page.get_by_text("Odczytano lokalną migawkę.",exact=True).wait_for()
+                        page.get_by_text("Ostatnia próba: FAILED",exact=False).wait_for()
+                        page.get_by_role("button",name="Historia").click()
+                        page.get_by_role("heading",name="t_1 – t_2").wait_for()
+                        page.get_by_text("Nierozliczona",exact=True).wait_for()
+                        page.get_by_role("button",name="Audyt").click()
+                        page.get_by_text("Poisson · trafność wyboru strony: brak danych · n=0",exact=True).wait_for()
+                        page.get_by_role("button",name="Kalibracja").click()
+                        page.get_by_text("Liczba rozliczeń: 0 / 100",exact=False).wait_for()
+                        fixture.report["pending"]=0
+                        fixture.save()
+                        page.get_by_role("button",name="Pobierz aktualne dane").click()
+                        page.get_by_text("Odczyt nieudany:",exact=False).wait_for()
+                        page.get_by_text("Liczba rozliczeń: 0 / 100",exact=False).wait_for()
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                        assert not errors,errors
+                        context.close()
+                    browser.close()
+            finally:
+                server.shutdown()
+                thread.join()
+    finally:
+        fixture.doCleanups()
+    print("NATIVE_BROWSER_SMOKE_PASS desktop/mobile; synthetic; previous snapshot retained")
+
+
 if __name__=="__main__":
     run()
+    native_run()
