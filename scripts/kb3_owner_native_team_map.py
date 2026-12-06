@@ -15,7 +15,6 @@ import zipfile
 
 from scripts.kb3_owner_native_panel import project
 from scripts.kb3_owner_ui_bundle import private_path
-from src.kb3_pitch_uefa_evidence import restore
 from src.kb3_pit_ledger import as_utc
 
 SCOPES={"BEL","ESP","FRA","GER","ITA","NED","POL","TUR"}
@@ -48,6 +47,7 @@ def extract(receipts, host, names, fixtures, stats):
             stats.add(p[3])
 
 def build(state,key,dest):
+    from src.kb3_pitch_uefa_evidence import restore
     state,key,dest=map(private_path,(state,key,dest))
     require(not dest.is_relative_to(state) and dest!=key,
             "TEAM_OUTPUT_MUST_BE_SEPARATE")
