@@ -56,7 +56,7 @@ class NativePanelTest(unittest.TestCase):
     def test_settlement(self):
         s={"freeze_sha256":self.freeze["freeze_sha256"],"fixture":self.fixture,
            "market":self.market,"research_only":True,"origin":ORIGIN,"count":11,
-           "outcome":"WIN","result_observed_at_utc":"2026-12-06T19:00:00Z",
+           "outcome":"WIN","scores":{m:{"brier":.32,"log_loss":.5108256237659907} for m in ("poisson","negative_binomial")},"result_observed_at_utc":"2026-12-06T19:00:00Z",
            "settled_at_utc":"2026-12-06T20:00:00Z"}
         s["settlement_sha256"]=digest(s)
         with sqlite3.connect(self.db) as db:
@@ -67,6 +67,7 @@ class NativePanelTest(unittest.TestCase):
         self.save()
         p=json.loads(project(self.root))
         self.assertEqual(p["rows"][0]["count"],11)
+        self.assertEqual(p["rows"][0]["scores"],s["scores"])
         self.assertEqual(p["groups"][0]["refit"]["min_new"],30)
     def test_mismatch_and_tamper(self):
         self.report["frozen"]=2
