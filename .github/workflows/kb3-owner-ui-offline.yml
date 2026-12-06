@@ -9,6 +9,8 @@ on:
       - 'scripts/kb3_owner_ui_bundle.py'
       - 'tests/test_kb3_owner_ui_bundle.py'
       - 'scripts/kb3_owner_native_panel.py'
+      - 'scripts/kb3_owner_native_team_map.py'
+      - 'tests/test_kb3_owner_native_team_map.py'
       - 'tests/test_kb3_owner_native_panel.py'
       - 'scripts/kb3_owner_ui_server.py'
       - 'tests/test_kb3_owner_ui_server.py'
