@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'"><meta name="color-scheme" content="light dark"><title>KB3 · A8/A9</title>
+<style>
+:root{color-scheme:light dark;font:16px system-ui;--accent:#116b63;--line:#cbd9d5;--bg:#f4f7f6;--surface:#fff;--ink:#20343b}
+@media(prefers-color-scheme:dark){:root{--accent:#8adbc9;--line:#354b52;--bg:#142027;--surface:#1d2c34;--ink:#e7f2ef}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}main{max-width:980px;margin:auto;padding:16px}h1{font-size:26px;margin:6px 0}h2{font-size:19px;margin:6px 0}p{margin:7px 0;overflow-wrap:anywhere}button,select{font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-height:44px}button{cursor:pointer}button.active{background:var(--accent);color:var(--bg)}a{color:var(--accent)}.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.grid strong{display:block;font-size:26px}.muted{font-size:.86rem;opacity:.85}nav{display:flex;gap:6px;flex-wrap:wrap}nav button{flex:1}.filters{display:flex;flex-wrap:wrap;gap:6px}.filters select{flex:1;min-width:120px}.row{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:10px 0}.track{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.fill{height:100%;background:var(--accent)}[hidden]{display:none}
+</style></head><body><main>
+<a href="./index.html">← Panel M0</a><h1>KB Score 3.0 · A8/A9</h1><p class="muted">Statystyki PitchAPI · badania, nie oferta Superbet. Kursy i ROI niedostępne.</p>
+<button id="refresh" class="active">Pobierz aktualne dane</button><p id="status" role="status">Brak odczytu.</p>
+<section class="panel" id="summary" hidden></section>
+<nav><button data-tab="forecast" class="active">Prognozy</button><button data-tab="history">Historia</button><button data-tab="audit">Audyt</button><button data-tab="calibration">Kalibracja</button></nav>
+<section class="panel filters" aria-label="Filtry"><select id="league" aria-label="Liga"><option value="">Wszystkie ligi</option></select><select id="market" aria-label="Rynek"><option value="">Wszystkie rynki</option></select><select id="day" aria-label="Data"><option value="">Wszystkie daty</option></select></section>
+<section id="content"></section>
+<p class="muted">Dane tylko z lokalnej migawki. Panel nie uruchamia silnika, nie wysyła zapytań do PitchAPI i nie modyfikuje bazy. Sumy kontrolne są sprawdzane lokalnie; nie jest to nowy niezależny audyt hosta.</p>
+</main><script>
+"use strict";
+const $=id=>document.getElementById(id);
+const node=(tag,text,cl)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(cl)e.className=cl;return e};
+const names={corners:"Rzuty rożne",fouls:"Faule",total_shots:"Strzały",ShotsOnTarget:"Strzały celne"};
+const models={poisson:"Poisson",negative_binomial:"Ujemny dwumianowy"};
+const pct=p=>new Intl.NumberFormat("pl-PL",{style:"percent",maximumFractionDigits:2}).format(p);
+const when=x=>new Intl.DateTimeFormat("pl-PL",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Warsaw"}).format(new Date(x));
+const day=x=>new Intl.DateTimeFormat("sv-SE",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"Europe/Warsaw"}).format(new Date(x));
+let data=null,tab="forecast";
+function panel(target,title){const c=node("article",undefined,"panel");c.append(node("h2",title));target.append(c);return c}
+function opts(id,values,label,all){const el=$(id),prev=el.value;el.replaceChildren(new Option(all,""));for(const v of [...new Set(values)].sort())el.add(new Option(label(v),v));if([...el.options].some(o=>o.value===prev))el.value=prev}
+function valid(d){if(!d||d.schema!=="kb3-owner-native-panel-v1"||d.research_only!==true||d.bookmaker_compatibility_proven!==false||!Number.isFinite(Date.parse(d.as_of))||!Array.isArray(d.rows)||!Array.isArray(d.groups)||d.rows.length!==d.frozen||d.rows.filter(r=>r.outcome!==null).length!==d.settled||d.frozen-d.settled!==d.pending)throw Error("Niezgodna migawka A8/A9.");return d}
+function groupFilter(g){return (!$("league").value||g.league===$("league").value)&&(!$("market").value||g.market===$("market").value)}
+function render(){const target=$("content");target.replaceChildren();if(!data){target.append(node("p","Brak danych lokalnych.","panel"));return}
+ const s=$("summary");s.hidden=false;s.replaceChildren(node("p","Ostatni udany cykl: "+when(data.as_of)),node("p","Źródło: "+when(data.source_host_utc),"muted"));
+ const a=data.last_attempt;s.append(node("p",a?"Ostatnia próba: "+a.status+" · "+when(a.as_of)+(a.reason?" · "+a.reason:""):"Brak informacji o ostatniej próbie","muted"));
+ if(Date.now()-Date.parse(data.as_of)>7200000)s.append(node("p","Uwaga: ostatni udany cykl starszy niż 2 godziny."));
+ const grid=node("div",undefined,"grid");for(const [k,v] of [["Zamrożone",data.frozen],["Rozliczone",data.settled],["Oczekujące",data.pending],["Wywołania PitchAPI",data.provider_api_calls]]){const c=node("div",undefined,"panel");c.append(node("span",k,"muted"),node("strong",v));grid.append(c)}s.append(grid);
+ $("day").disabled=tab==="audit"||tab==="calibration";
+ if(tab==="forecast"||tab==="history"){
+ const rows=data.rows.filter(r=>groupFilter(r)&&(!$("day").value||day(r.kickoff)===$("day").value)&&(tab==="history"||Date.parse(r.kickoff)>Date.now()&&r.outcome===null)).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
+ target.append(node("p",rows.length+" zapisów rynku · 1 zapis zawiera dwa modele","muted"));
+ if(!rows.length)target.append(node("p","Brak zapisów zgodnych z filtrami.","panel"));
+ for(const r of rows){const c=panel(target,r.home+" – "+r.away);c.append(node("p",r.league+" · "+when(r.kickoff),"muted"),node("p",names[r.market]+" · linia "+r.line),node("p","Zamrożono: "+when(r.generated_at),"muted"));
+ for(const [m,p] of Object.entries(r.probabilities)){const line=node("div",undefined,"row");line.append(node("span",models[m]),node("strong","Powyżej "+pct(p.p_win)+" / poniżej "+pct(p.p_loss)));c.append(line)}
+ c.append(node("p",r.outcome===null?"Nierozliczona":"Wynik: "+r.count+" · "+(r.outcome==="WIN"?"powyżej":"poniżej"),"muted"))}
+ }else for(const g of data.groups.filter(groupFilter)){const c=panel(target,g.league+" · "+names[g.market]+" "+g.line);c.append(node("p","Zamrożone: "+g.frozen+" · rozliczone: "+g.settled));
+ if(tab==="calibration"){const track=node("div",undefined,"track"),fill=node("div",undefined,"fill");fill.style.width=Math.min(100,g.settled)+"%";track.append(fill);c.append(node("p","Liczba rozliczeń: "+g.settled+" / 100 do pierwszej próby kalibracji"),track,node("p","Późniejsza niezależna ocena: wymagane 50. Liczebność nie oznacza zatwierdzenia.","muted"));for(const v of g.calibration||[])c.append(node("p",models[v.model]+" · FIT "+v.train_unique_matches+" / 100 · późniejsze "+v.evaluation_unique_matches+" / 50"));c.append(node("p",g.refit?"Retraining: "+g.refit.state+" · nowe "+(g.refit.new_fit_matches??0)+" / "+(g.refit.min_new??30)+" · późniejsze "+(g.refit.later_review_matches??0)+" / 50":"Retraining: brak rozliczonej próby (próg 30 / 50).","muted"))}
+ else {const rows=data.rows.filter(r=>r.league===g.league&&r.market===g.market&&r.line===g.line&&r.outcome!==null);for(const m of Object.keys(models)){const n=rows.length,h=rows.filter(r=>(r.probabilities[m].p_win>=r.probabilities[m].p_loss?"WIN":"LOSS")===r.outcome).length;c.append(node("p",models[m]+" · trafność wyboru strony: "+(n?pct(h/n):"brak danych")+" · n="+n))}c.append(node("p","Nie łączymy prób różnych lig i rynków.","muted"))}
+ }
+}
+async function refresh(){if($("refresh").disabled)return;$("refresh").disabled=true;try{const r=await fetch("./native-panel.json",{headers:{"X-KB3-Local":"1"},cache:"no-store",credentials:"same-origin",redirect:"error"});if(!r.ok)throw Error("HTTP "+r.status+" · migawka niedostępna");const size=Number(r.headers.get("Content-Length"));if(!Number.isFinite(size)||size<=0||size>20*1024*1024)throw Error("Nieprawidłowy rozmiar.");const bytes=await r.arrayBuffer();if(bytes.byteLength!==size)throw Error("Niepełny odczyt.");const next=valid(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)));if(data&&Date.parse(next.as_of)<Date.parse(data.as_of))throw Error("Starsza migawka.");data=next;opts("league",data.rows.map(x=>x.league),x=>x,"Wszystkie ligi");opts("market",data.rows.map(x=>x.market),x=>names[x],"Wszystkie rynki");opts("day",data.rows.map(x=>day(x.kickoff)),x=>x,"Wszystkie daty");$("status").textContent="Odczytano lokalną migawkę.";render()}catch(e){$("status").textContent="Odczyt nieudany: "+e.message+". Zachowano poprzednią migawkę."}finally{$("refresh").disabled=false}}
+$("refresh").addEventListener("click",refresh);for(const e of document.querySelectorAll("[data-tab]"))e.addEventListener("click",()=>{tab=e.dataset.tab;for(const b of document.querySelectorAll("[data-tab]"))b.classList.toggle("active",b===e);render()});for(const id of ["league","market","day"])$(id).addEventListener("change",render);refresh();setInterval(refresh,60000);
+</script></body></html>
