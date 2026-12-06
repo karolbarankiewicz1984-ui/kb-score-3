@@ -67,6 +67,18 @@ def native_run():
     from test_kb3_owner_native_panel import NativePanelTest
     fixture=NativePanelTest("test_read_only_pending_and_distinct_attempt")
     fixture.setUp()
+    import sqlite3
+    from scripts.kb3_owner_native_panel import digest
+    extra=json.loads(json.dumps(fixture.freeze))
+    extra["market"].update(target="fouls",line="24.5")
+    extra.pop("freeze_sha256")
+    extra["freeze_sha256"]=digest(extra)
+    host={**fixture.host,"payload_sha256":digest(extra)}
+    with sqlite3.connect(fixture.db) as db:
+        db.execute("INSERT INTO freezes VALUES (?,?,?)",(extra["freeze_sha256"],json.dumps(extra),json.dumps(host)))
+    fixture.report["frozen"]=2
+    fixture.report["pending"]=2
+    fixture.save()
     try:
         with ThreadingHTTPServer(("127.0.0.1",0),make_handler(None,native_state=fixture.root)) as server:
             thread=threading.Thread(target=server.serve_forever,daemon=True)
@@ -76,7 +88,7 @@ def native_run():
                 with sync_playwright() as pw:
                     browser=pw.chromium.launch()
                     for width,height in [(1280,800),(390,844)]:
-                        fixture.report["pending"]=1
+                        fixture.report["pending"]=2
                         fixture.save()
                         context=browser.new_context(viewport={"width":width,"height":height})
                         page=context.new_page()
@@ -87,9 +99,11 @@ def native_run():
                         page.get_by_text("Ostatnia próba: FAILED",exact=False).wait_for()
                         page.get_by_role("button",name="Historia").click()
                         page.get_by_role("heading",name="t_1 – t_2").wait_for()
-                        page.get_by_text("Nierozliczona",exact=False).wait_for()
+                        page.get_by_text("Nierozliczona",exact=False).first.wait_for()
+                        assert page.get_by_role("heading",name="t_1 – t_2").count()==1
+                        assert page.locator(".market-row").count()==2
                         page.locator("#model").select_option("poisson")
-                        assert page.locator(".market-row td").count()==3
+                        assert page.locator(".market-row td").count()==6
                         page.locator("#minimum").fill("90")
                         page.get_by_text("Brak zapisów zgodnych z filtrami.",exact=True).wait_for()
                         page.locator("#minimum").fill("0")
@@ -97,9 +111,9 @@ def native_run():
                         page.get_by_role("heading",name="Synthetic Home – t_2").wait_for()
                         page.locator("#model").select_option("")
                         page.get_by_role("button",name="Audyt").click()
-                        page.get_by_text("Poisson · trafność wyboru strony: brak danych · n=0",exact=True).wait_for()
+                        page.get_by_text("Poisson · trafność wyboru strony: brak danych · n=0",exact=True).first.wait_for()
                         page.get_by_role("button",name="Kalibracja").click()
-                        page.get_by_text("Liczba rozliczeń: 0 / 100",exact=False).wait_for()
+                        page.get_by_text("Liczba rozliczeń: 0 / 100",exact=False).first.wait_for()
                         fixture.report["pending"]=0
                         fixture.save()
                         page.get_by_role("button",name="Pobierz aktualne dane").click()
