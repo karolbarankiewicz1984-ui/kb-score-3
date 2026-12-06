@@ -118,7 +118,7 @@ def native_run():
                         fixture.save()
                         page.get_by_role("button",name="Pobierz aktualne dane").click()
                         page.get_by_text("Odczyt nieudany:",exact=False).wait_for()
-                        page.get_by_text("Liczba rozliczeń: 0 / 100",exact=False).wait_for()
+                        page.get_by_text("Liczba rozliczeń: 0 / 100",exact=False).first.wait_for()
                         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                         assert not errors,errors
                         context.close()
