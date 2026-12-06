@@ -2,6 +2,8 @@
 
 ## Migracja A8/A9 na Android / UserLAnd — 06.12.2026 (dowód właściciela)
 
+**Aktualizacja 06.12:** właściciel pokazał SQLite integrity_check=ok, 216 zapisanych zamrożeń, 0 rozliczeń na przeniesionej bazie; to nie 216 odrębnych meczów. PR #209 MERGED `4b1ec506d5ae5bc500b27c24d96783576794042a`; CI PR run 47636448873, job 146040629244, 38+36=74 testy PASS, w tym test tolerancji metryk. Android nadal bez COMPLETE. Następny krok: read-only porównanie prawdopodobieństw 216 zamrożeń i hashy, przed ponownym cyklem. Nie nadpisywać bazy, model pin ani raportu A7. CI main i faktyczne działanie wymagają weryfikacji.
+
 - Windows: właściciel potwierdził pierwszy cykl COMPLETE i pokazał zadanie KB3-Native-A8-A9 w stanie Ready przed migracją. Nie ma jeszcze niezależnego odbioru liczników live.
 - Debian ARM64: instalacja Python/cryptography/gh, logowanie i import modułu --help PASS; kopia A7 i native-cycle wypakowana, bez publikacji danych. Pierwsza próba FAILED A7_REPORT_RECOMPUTE_DRIFT, provider_api_calls=0.
 - Diagnostyka właściciela: COHORT_HASH_OK=True, SPLIT_OK=True, 32/32 fits, PARAMETERS_EXACT=True, FITS_EXACT=False, FITS_NUMERIC_CLOSE=True (rel/abs 1e-12). Nie nadpisywać A7_REPORT: hash raportu jest pinem istniejącego ledgeru.
