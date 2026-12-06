@@ -177,6 +177,28 @@ class NativeLedger(CountLedger):
         require(isinstance(research,NativeResearch),"NATIVE_RESEARCH_REQUIRED")
         super().__init__(path,research)
 
+    def probabilities_match(self, stored, expected):
+        """Check portable numeric roundoff, not a replacement for exact hash/host proof."""
+        if type(stored) is not dict or set(stored) != set(MODELS):
+            return False
+        for model in MODELS:
+            row = stored[model]
+            if type(row) is not dict or set(row) != {"p_win", "p_loss", "p_push"}:
+                return False
+            if any(type(v) not in (int, float) or not math.isfinite(v)
+                   or not 0 <= v <= 1 for v in row.values()):
+                return False
+            if not math.isclose(math.fsum(row.values()), 1.0, rel_tol=0, abs_tol=1e-12):
+                return False
+            # Native research uses half-integer lines; push is mathematically zero.
+            if row["p_push"] != 0:
+                return False
+            if any(not math.isclose(v, expected[model][k],
+                                    rel_tol=1e-12, abs_tol=1e-12)
+                   for k, v in row.items()):
+                return False
+        return True
+
     def verify_freeze(self,snapshot,reference):
         fixture,market,definition,proof=super().verify_freeze(snapshot,reference)
         captured=as_utc(snapshot["captured_at_utc"])
