@@ -3,11 +3,9 @@
 This is local snapshot validation, not a new independent GitHub host audit.
 Never opens the private cohort or PEM, never invokes the writer or a provider.
 """
-from collections import Counter
 from contextlib import closing
 import json
 import math
-from pathlib import Path
 import re
 import sqlite3
 
@@ -45,6 +43,7 @@ def project(state):
     pin = r["model_pin"]
     need(isinstance(pin,str) and re.fullmatch("[a-f0-9]{64}",pin))
     at = as_utc(r["as_of"])
+    need(as_utc(r["source_host_utc"]) <= at and r["provider_api_calls"] == 0)
     db_path = private_path(state/"models"/pin/"native.sqlite")
     need(db_path.is_relative_to(state))
     rows = []
@@ -84,7 +83,11 @@ def project(state):
                      and is_count(s["count"]) and s["outcome"] == ("WIN" if s["count"] > float(m["line"]) else "LOSS")
                      and 10800 <= (as_utc(s["result_observed_at_utc"])-kickoff).total_seconds()
                      and as_utc(s["result_observed_at_utc"]) <= as_utc(s["settled_at_utc"]) <= at)
-                row.update(outcome=s["outcome"],count=s["count"],settled_at=s["settled_at_utc"])
+                scores=s["scores"]
+                need(set(scores) == set(MODELS))
+                for v in scores.values():
+                    need(set(v) == {"brier","log_loss"} and all(type(a) in (float,int) and math.isfinite(a) and a >= 0 for a in v.values()) and v["brier"] <= 2)
+                row.update(outcome=s["outcome"],count=s["count"],settled_at=s["settled_at_utc"],scores=scores)
             rows.append(row)
     settled = sum(x["outcome"] is not None for x in rows)
     need(all(is_count(r[k]) for k in ("frozen","settled","pending"))
