@@ -1,0 +1,105 @@
+{
+  "M1_training_or_original_gate14_pass": false,
+  "calibration_auto_activated": false,
+  "captured_at_utc": "2026-12-07T21:02:13.802483Z",
+  "evaluation": {
+    "P1_02_status": "BLOCKED_UNTIL_INDEPENDENT_PUBLICATION_PROOF",
+    "aggregate_score": {
+      "brier_sum3": 0.611968665337997,
+      "log_loss": 1.0215883228392628,
+      "n": 137,
+      "reliability_top1": [
+        {
+          "bin": 3,
+          "count": 30,
+          "mean_confidence": 0.38316691610266623,
+          "observed_top1_accuracy": 0.3333333333333333
+        },
+        {
+          "bin": 4,
+          "count": 88,
+          "mean_confidence": 0.44672799579842165,
+          "observed_top1_accuracy": 0.5
+        },
+        {
+          "bin": 5,
+          "count": 19,
+          "mean_confidence": 0.5275658677111473,
+          "observed_top1_accuracy": 0.7894736842105263
+        }
+      ],
+      "top1_accuracy": 0.5036496350364964,
+      "top1_ece_10bins": 0.08145395887815389
+    },
+    "as_of_utc": "2026-12-07T21:02:14.298679Z",
+    "candidate": {
+      "automatic_activation": false,
+      "old_candidate_exists_needs_audit": false,
+      "reason": "P1_02_UNATTESTED_PUBLICATION",
+      "requires_independent_exact_bytes_and_github_time": true,
+      "scored_settlements_not_fit_eligible": 137,
+      "state": "BLOCKED_LEGACY_NO_INDEPENDENT_HOST_PROOF"
+    },
+    "diagnostics_available": true,
+    "future_holdout_minimum": 50,
+    "historic_M1_gate14_pass": false,
+    "legacy_host_proof_fit_eligible": false,
+    "new_calibration_candidate": null,
+    "new_holdout_review": null,
+    "original_TEST_leak": false,
+    "production_calibration_activated": false,
+    "schema": "kb3-real-PitchAPI-M0-1X2-settle-logloss-brier-sum3-and-forward-calibration-v1",
+    "scored_independent_matches": 137,
+    "temperature_fit_minimum": 100
+  },
+  "forecast_existing_preflight": {
+    "independently_existing_repo_forecast_hashes": 139,
+    "match_hash_identical": true,
+    "server_first_publication_utc_independently_proven": false
+  },
+  "network_call_count": 4,
+  "no_new_provider_subscription": true,
+  "original_Premier_League_TEST_accessed": false,
+  "original_source_chain_sha256": "e2c76088e8877e90872fb7e39ba26b2c24ce4f81ea13f9f6115a94082c8fddd0",
+  "original_source_cipher_sha256": "03993c87ec009940a1cc839d0e18b8997e19871868a39cd83240eba62e4de8d6",
+  "original_source_encrypted": true,
+  "persistent_sqlite_after_sha256": "7bcd988d7c342bdf08caaee58d5534b45b9406f5f72a95d672da4766742fe7d7",
+  "processed_leagues": [
+    "ESP",
+    "ITA",
+    "GER"
+  ],
+  "receipt_sha256": "58a1da33f598d9d6488c7793992cf3fec4ffbcdea5d8dfa5106ebcddf706224c",
+  "schema": "kb3-step14-real-network-postmatch-3league-M0-1x2-scoring-v1",
+  "settlement": {
+    "actual_server_check_at_utc": "2026-12-07T21:02:13.841806Z",
+    "new_settlements": [
+      {
+        "brier_sum3": 0.4697548627106316,
+        "forecast_id": "fefe9b778006b678ea8df3050157237592fb943cab62bfbc4e1db6983180388d",
+        "forecast_sha256": "fefe9b778006b678ea8df3050157237592fb943cab62bfbc4e1db6983180388d",
+        "frozen_kickoff_utc": "2026-12-07T17:30:00Z",
+        "label_1x2": "1",
+        "league_country": "ITA",
+        "log_loss": 0.8190980916235725,
+        "observed_at_utc": "2026-12-07T21:02:13.574727Z",
+        "provider_match_id": "m_301fHR",
+        "schema": "kb3-real-PitchAPI-M0-1X2-settle-logloss-brier-sum3-and-forward-calibration-v1",
+        "score_away": 1,
+        "score_home": 2,
+        "settlement_sha256": "4cd28d415ac55c906ca48c892d3f2c4346f4262ea5d5b9131158961265c89117",
+        "source_sha256": "2276862cc061bd92b38a440a1fc1ef96284a862b83efbd2aa0b34ea4cc8fa012"
+      }
+    ],
+    "newly_settled": 1,
+    "original_M1_gate14_pass": false,
+    "original_PL_2026_27_TEST_used": false,
+    "pending_unsettled": 2,
+    "review_needed": [],
+    "schema": "kb3-real-PitchAPI-M0-1X2-settle-logloss-brier-sum3-and-forward-calibration-v1",
+    "skipped_reason_counts": {
+      "TOO_EARLY": 2
+    },
+    "total_settled": 137
+  }
+}
