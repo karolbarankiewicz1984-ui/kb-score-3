@@ -220,4 +220,49 @@ class GateTests(unittest.TestCase):
             _gh_artifact_zip("https://elsewhere.example/test","token-for-test")
         opener.assert_not_called()
         proc.assert_not_called()
+class ArtifactMetadataRetryTests(unittest.TestCase):
+ def setUp(self):
+    from src.kb3_step16_m0_720_calibration import REPO
+    self.url=f"https://api.github.com/repos/{REPO}/actions/artifacts/123"
+ def failure(self,code=404,url=None):
+    return urllib.error.HTTPError(url or self.url,code,"synthetic",{},None)
+ def test_metadata_404_then_success(self):
+    import io
+    from src.kb3_step16_m0_720_calibration import _gh_json
+    payload={"id":123,"created_at":"2026-12-07T19:57:58Z"}
+    with patch("urllib.request.urlopen",side_effect=[
+          self.failure(),self.failure(),io.BytesIO(json.dumps(payload).encode())]) as read,patch("time.sleep") as sleep:
+        self.assertEqual(_gh_json(self.url,"synthetic"),payload)
+        self.assertEqual(read.call_count,3)
+        self.assertEqual([x.args[0] for x in sleep.call_args_list],[2,5])
+        self.assertTrue(all(x.args[0].full_url==self.url for x in read.call_args_list))
+ def test_persistent_metadata_404_fails_closed(self):
+    from src.kb3_step16_m0_720_calibration import _gh_json
+    with patch("urllib.request.urlopen",side_effect=[self.failure() for _ in range(5)]) as read,patch("time.sleep") as sleep:
+        with self.assertRaises(urllib.error.HTTPError) as err:
+            _gh_json(self.url,"synthetic")
+        self.assertEqual(err.exception.code,404)
+        self.assertEqual(read.call_count,5)
+        self.assertEqual([x.args[0] for x in sleep.call_args_list],[2,5,10,20])
+ def test_no_retry_for_auth_rate_limit_other_api_or_zip(self):
+    from src.kb3_step16_m0_720_calibration import _gh_json
+    cases=[(self.url,401),(self.url,403),(self.url,429),
+           (self.url,500),(self.url+"/zip",404),
+           (self.url+"?extra=1",404),
+           (self.url.replace("/artifacts/123","/runs"),404)]
+    for url,code in cases:
+        with self.subTest(url=url,code=code),patch("urllib.request.urlopen",side_effect=self.failure(code,url)) as read,patch("time.sleep") as sleep:
+            with self.assertRaises(urllib.error.HTTPError):
+                _gh_json(url,"synthetic")
+            read.assert_called_once()
+            sleep.assert_not_called()
+ def test_bad_json_not_retried(self):
+    import io
+    from src.kb3_step16_m0_720_calibration import _gh_json
+    with patch("urllib.request.urlopen",return_value=io.BytesIO(b"not-json")) as read,patch("time.sleep") as sleep:
+        with self.assertRaises(ValueError):
+            _gh_json(self.url,"synthetic")
+        read.assert_called_once()
+        sleep.assert_not_called()
+
 if __name__=="__main__":unittest.main()
