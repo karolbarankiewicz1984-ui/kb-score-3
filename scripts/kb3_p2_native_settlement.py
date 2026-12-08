@@ -2,7 +2,6 @@
 from collections import Counter, defaultdict
 from datetime import timedelta
 
-from scripts.kb3_p2_native_host_bridge import stamp
 from src.kb3_p2_count_research import MATURITY, digest, fixture_identity
 from src.kb3_pit_ledger import as_utc
 
@@ -20,7 +19,7 @@ def pending_entries(rows):
         as_utc(item[1][0]["fixture"]["kickoff_utc"]), item[0]))
 
 
-def reconcile(ledger, rows, results, coverage, previous, meta, clock, counters):
+def reconcile(ledger, rows, results, coverage, previous, meta, clock, stamp, counters):
     by_match = defaultdict(list)
     for obs in sorted(results, key=lambda x: as_utc(x.source.observed_at_utc)):
         by_match[obs.fixture.scope, obs.fixture.match_id].append(obs)

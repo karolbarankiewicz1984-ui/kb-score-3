@@ -2,7 +2,7 @@
 
 ## P0 · rozliczenia A8/A9, 08.12.2026
 
-Właściciel nadał rozliczeniom najwyższy priorytet. Zidentyfikowano ograniczenie selekcji Step17 do poprzedników xG, opóźnienie rzeczywistego archiwum i zależność wyników dowolnego rynku od obecności wszystkich czterech pól. P0 obejmuje trwałą kolejkę w istniejącym cyklu, kontrolowany backfill, priorytet statystyk w ramach 33 wywołań i rozbudowę panelu z #208. 252 zamrożeń, 28 rozliczeń i 224 oczekujące rynki to ostatni potwierdzony stan telefonu. Odbiór rzeczywistego backfillu i obu przykładów wymaga lokalnej diagnostyki. Limit całego konta wymaga potwierdzenia przed włączeniem przekazywania partii do Step17. [Ustalenia i procedura UserLAnd](KB3_P0_SETTLEMENT_RECOVERY_2026-12-08.md)
+Właściciel nadał rozliczeniom najwyższy priorytet. Zidentyfikowano ograniczenie selekcji Step17 do poprzedników xG, opóźnienie rzeczywistego archiwum i zależność wyników dowolnego rynku od obecności wszystkich czterech pól. [Draft PR #213](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/213) obejmuje trwałą kolejkę w istniejącym cyklu, kontrolowany backfill, priorytet statystyk w ramach 33 wywołań i rozbudowę panelu z #208. 252 zamrożeń, 28 rozliczeń i 224 oczekujące rynki to ostatni potwierdzony stan telefonu. Odbiór rzeczywistego backfillu i obu przykładów wymaga lokalnej diagnostyki. Limit całego konta wymaga potwierdzenia przed włączeniem przekazywania partii do Step17. [Ustalenia i procedura UserLAnd](KB3_P0_SETTLEMENT_RECOVERY_2026-12-08.md)
 
 ## B/C – integracja mobilna A8/A9, 06.12.2026
 

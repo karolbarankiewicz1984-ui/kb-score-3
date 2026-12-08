@@ -198,7 +198,7 @@ def cycle(directory,report,split,key,code,token,*,source_loader=latest_source,
                 "SOURCE_ARCHIVE_ROLLBACK")
     pending = reconcile(ledger, old, results, coverage,
                         previous.get("settlement_queue", {}) if previous.get("model_pin") == model else {},
-                        meta, clock, counters)
+                        meta, clock, stamp, counters)
     # Fixed research lines. Candidates persisted before host dispatch for retries.
     exists={(f["fixture"]["scope"],f["fixture"]["match_id"],f["market"]["target"],f["market"]["line"]) for f,_,_ in old}
     batch=[]
