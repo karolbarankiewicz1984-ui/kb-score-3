@@ -2,13 +2,15 @@
 from __future__ import annotations
 from collections import defaultdict, Counter
 from contextlib import contextmanager, closing
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
-import argparse, json, math, os, re
+import argparse, json, math, os, re, sys, time
 
 from scripts.kb3_p2_native_host_bridge import (
-    ProofStore, gh_token, latest_source, publish, source_records, stamp, now, write_once,
+    ProofStore, gh_token, latest_cached_source, latest_source, publish, source_records, stamp, now, write_once,
 )
+from scripts.kb3_p2_native_settlement import priority_fixtures, queue_totals, reconcile
+from src.kb3_p2_settlement_priority import MAX_IDENTITIES, SCHEMA
 from scripts.kb3_p2_native_retro_train import checked_cohort, evaluate, count_nll
 from scripts.kb3_p2_source_audit import ROOT
 from src.kb3_p2_native_forward import NativeResearch, NativeLedger, FIELDS
@@ -16,6 +18,7 @@ from src.kb3_p2_count_research import (
     MIN_LEAD, MODELS, digest, fit_count_values, probabilities, outcome, scores, require, fixture_identity,
 )
 from src.kb3_pit_ledger import as_utc, canonical
+from urllib.error import HTTPError, URLError
 from statistics import fmean
 
 # Fixed, explicitly synthetic research thresholds: not bookmaker lines.
@@ -170,41 +173,36 @@ def reviews(ledger,split,review_at):
 
 
 def cycle(directory,report,split,key,code,token,*,source_loader=latest_source,
-          source_reader=source_records,publisher=publish,clock=now):
+          source_reader=source_records,publisher=publish,clock=now,backfill=False):
     model=digest(report)
     work=directory/"models"/model
     work.mkdir(parents=True,exist_ok=True)
     store=ProofStore(work/"proofs")
-    model_proof=publisher(token,[model],store)[model]
+    model_proof = store.for_pin(model, "github-native-commitment:")
+    if model_proof is None:
+        require(token is not None, "OFFLINE_MODEL_PROOF_UNAVAILABLE")
+        model_proof = publisher(token, [model], store)[model]
     research=NativeResearch(report,report_reference=model_proof.reference,resolve_proof=store.get)
     ledger=NativeLedger(work/"native.sqlite",research)
     old=frozen_rows(ledger)
     pending_dates=[as_utc(f["fixture"]["kickoff_utc"]).date() for f,_,s in old if s is None]
     from_day=min([clock().date()-timedelta(days=7),*pending_dates]).isoformat()
     raw,meta=source_loader(token,directory/"source-cache")
-    schedules,results=source_reader(raw,meta,key,store,from_day=from_day)
-    counters=Counter()
-    # Existing immutable freezes only; missing results remain pending.
-    bymatch=defaultdict(list)
-    for observation in results:
-        bymatch[(observation.fixture.scope,observation.fixture.match_id)].append(observation)
-    for f,h,s in old:
-        if s is not None:
-            continue
-        key0=(f["fixture"]["scope"],f["fixture"]["match_id"])
-        for obs in sorted(bymatch.get(key0,[]),key=lambda x:as_utc(x.source.observed_at_utc)):
-            if fixture_identity(obs.fixture) != f["fixture"]:
-                counters["RESULT_IDENTITY_CHANGED"]+=1
-                continue
-            settled=ledger.append_settlement(f["freeze_sha256"],result=obs,evaluated_at_utc=stamp(clock()))
-            if settled["value"] is not None:
-                counters["settled_new"]+=1
-                break
-            counters[settled["reason"]]+=1
+    coverage = {"fixtures": {}, "attempts": {}}
+    schedules, results = source_reader(raw, meta, key, store, from_day=from_day, coverage=coverage)
+    counters = Counter()
+    previous_path = directory / "latest-report.json"
+    previous = read(previous_path) if previous_path.is_file() else {}
+    if previous.get("model_pin") == model and previous.get("source_host_utc"):
+        require(as_utc(meta["host_created_at_utc"]) >= as_utc(previous["source_host_utc"]),
+                "SOURCE_ARCHIVE_ROLLBACK")
+    pending = reconcile(ledger, old, results, coverage,
+                        previous.get("settlement_queue", {}) if previous.get("model_pin") == model else {},
+                        meta, clock, counters)
     # Fixed research lines. Candidates persisted before host dispatch for retries.
     exists={(f["fixture"]["scope"],f["fixture"]["match_id"],f["market"]["target"],f["market"]["line"]) for f,_,_ in old}
     batch=[]
-    for ident,(fixture,proof) in sorted(schedules.items()):
+    for ident,(fixture,proof) in sorted(schedules.items() if not backfill else ()):
         at=clock()
         if at>=as_utc(fixture.kickoff_utc)-MIN_LEAD or as_utc(proof.created_at_utc)<at-timedelta(days=7):
             continue
@@ -242,25 +240,41 @@ def cycle(directory,report,split,key,code,token,*,source_loader=latest_source,
             counters["frozen_new"]+=1
     audit=ledger.report()
     rows=frozen_rows(ledger)
+    at = clock()
+    for f, _, settled in rows:
+        key_id = digest(f["fixture"])
+        if settled is None and key_id not in pending:
+            kickoff = as_utc(f["fixture"]["kickoff_utc"])
+            pending[key_id] = {"fixture": f["fixture"], "markets": {},
+                               "verified_finish": False, "artifact_id": meta["artifact_id"],
+                               "attempts": 0, "last_attempt_utc": None, "next_attempt_utc": stamp(kickoff),
+                               "last_fetch": None, "fetch_attempts": 0}
+        if settled is None and pending[key_id]["attempts"] == 0:
+            pending[key_id]["markets"].setdefault(f["freeze_sha256"], "FUTURE_FIXTURE")
     return {"schema":"kb3-native-owner-cycle-v1","status":"COMPLETE",
-            "model_pin":model,"as_of":stamp(clock()),"source_artifact_id":meta["artifact_id"],
+            "model_pin":model,"as_of":stamp(at),"source_artifact_id":meta["artifact_id"],
             "source_host_utc":meta["host_created_at_utc"],"source_scope_fixtures":len(schedules),
             "source_result_observations":len(results),"counters":dict(counters),
             "frozen":len(rows),"settled":sum(s is not None for _,_,s in rows),
             "pending":sum(s is None for _,_,s in rows),"audit":audit,
+            "settlement_queue": pending, "settlement_backlog": queue_totals(pending, at),
             "reviews":reviews(ledger,split,clock()),"research_only":True,
             "provider_api_calls":0,"odds":None,"roi":None,"auto_activation":False,
             "bookmaker_compatibility_proven":False}
 
 
 def safe_error(exc):
+    if isinstance(exc, HTTPError):
+        return f"GITHUB_HTTP_{exc.code}"
+    if isinstance(exc, URLError):
+        return "GITHUB_CONNECTION_FAILED"
     code=str(exc)
     if isinstance(exc,ValueError) and re.fullmatch(r"[A-Z0-9_]{1,100}",code):
         return code
     return "NATIVE_OWNER_CYCLE_"+type(exc).__name__.upper()
 
 
-def run(config):
+def run(config, *, backfill=False, archive_only=False):
     state=Path(config["state"]).resolve()
     require(not state.is_relative_to(ROOT.resolve()),"NATIVE_STATE_OUTSIDE_REPO_REQUIRED")
     with locked(state):
@@ -284,7 +298,11 @@ def run(config):
             require(report["cohort_sha256"]==digest(cohort)
                     and report["split_counts"]=={k:len(v) for k,v in split.items()}
                     and a7_fits_match(report["fits"],evaluate(split)),"A7_REPORT_RECOMPUTE_DRIFT")
-            status=cycle(state,report,split,paths["owner_key"],code,gh_token())
+            status = cycle(state, report, split, paths["owner_key"], code,
+                           None if archive_only else gh_token(),
+                           source_loader=latest_cached_source if archive_only else latest_source,
+                           backfill=backfill or archive_only)
+            status["archive_only"] = archive_only
             atomic(state/"latest-report.json",status)
             atomic(state/"last-attempt.json",{"status":"COMPLETE","as_of":status["as_of"],"provider_api_calls":0})
             return status
@@ -295,17 +313,89 @@ def run(config):
 
 
 
+def follow(config):
+    state = Path(config["state"]).resolve()
+    require(not state.is_relative_to(ROOT.resolve()), "NATIVE_STATE_OUTSIDE_REPO_REQUIRED")
+    request_path = state / "settlement-request"
+    with locked(state / "worker"):
+        next_run = 0.0
+        last_start = float("-inf")
+        while True:
+            requested = request_path.is_file()
+            if time.monotonic() >= next_run or (requested and time.monotonic() - last_start >= 60):
+                request_path.unlink(missing_ok=True)
+                atomic(state / "worker" / "heartbeat.json", {"phase": "RUNNING", "as_of": stamp()})
+                last_start = time.monotonic()
+                # Preserve the hourly full cycle even under repeated manual requests.
+                scheduled = last_start >= next_run
+                try:
+                    status = run(config, backfill=not scheduled)
+                    print(json.dumps({k: status[k] for k in ("status", "as_of", "provider_api_calls")}),
+                          flush=True)
+                except Exception as exc:
+                    print(safe_error(exc), file=sys.stderr, flush=True)
+                if scheduled:
+                    next_run = last_start + 3600
+            atomic(state / "worker" / "heartbeat.json", {"phase": "IDLE", "as_of": stamp()})
+            time.sleep(15)
+
+
+def inspect_state(config, export_day=None):
+    state = Path(config["state"]).resolve()
+    require(not state.is_relative_to(ROOT.resolve()), "NATIVE_STATE_OUTSIDE_REPO_REQUIRED")
+    from scripts.kb3_owner_native_panel import project
+
+    snapshot = json.loads(project(state))
+    if export_day is None:
+        return {k: snapshot[k] for k in (
+            "as_of", "source_host_utc", "last_attempt", "worker", "synchronization_error",
+            "archive_only", "frozen", "settled", "pending",
+            "settlement_backlog", "freeze_inventory_sha256", "settlement_inventory_sha256",
+        )}
+
+    report = read(state / "latest-report.json")
+    at = now()
+    require(report["as_of"] == snapshot["as_of"] and "settlement_queue" in report
+            and timedelta(0) <= at - as_utc(report["as_of"]) < timedelta(hours=3)
+            and timedelta(0) <= at - as_utc(report["source_host_utc"]) < timedelta(hours=36)
+            and (snapshot["last_attempt"] or {}).get("status") == "COMPLETE"
+            and not report.get("archive_only"),
+            "SETTLEMENT_QUEUE_REQUIRES_FRESH_COMPLETE_SOURCE")
+    limit_day = date.fromisoformat(export_day)
+    require(at.date() <= limit_day <= at.date() + timedelta(days=1),
+            "SETTLEMENT_PRIORITY_DAY_OUT_OF_RANGE")
+    return {"schema": SCHEMA, "day": limit_day.isoformat(),
+            "fixtures": priority_fixtures(report["settlement_queue"], at)[:MAX_IDENTITIES]}
+
+
 def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config",required=True,type=Path)
-    args=parser.parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", required=True, type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--follow", action="store_true", help="existing hourly writer and local queue wake-up")
+    mode.add_argument("--backfill", action="store_true", help="settle from the verified archive without new forecasts")
+    mode.add_argument("--archive-only", action="store_true", help="backfill from verified local cache without network")
+    mode.add_argument("--diagnose", action="store_true", help="read-only local aggregate and immutable row hashes")
+    mode.add_argument("--export-step17", metavar="UTC_DATE", help="fixture identities only, pipe to GitHub Actions secret")
+    args = parser.parse_args()
     try:
-        report=run(read(args.config))
-        print(json.dumps({k:report[k] for k in ("status","as_of","provider_api_calls")}),flush=True)
+        config = read(args.config)
+        if args.follow:
+            follow(config)
+        elif args.diagnose or args.export_step17:
+            if args.export_step17:
+                require(not sys.stdout.isatty(), "PIPE_PRIVATE_FIXTURE_IDENTITIES")
+            print(json.dumps(inspect_state(config, args.export_step17), separators=(",", ":")), flush=True)
+        else:
+            report = run(config, backfill=args.backfill, archive_only=args.archive_only)
+            fields = ("status", "as_of", "provider_api_calls")
+            if (args.backfill or args.archive_only) and report["status"] == "COMPLETE":
+                fields += ("frozen", "settled", "pending", "counters", "settlement_backlog")
+            print(json.dumps({k: report[k] for k in fields}), flush=True)
     except Exception as exc:
         # Never print decrypted data, tokens, subprocess command output or paths.
         raise SystemExit(safe_error(exc)) from None
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
     main()

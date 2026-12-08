@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 from http.server import ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import tempfile
 import threading
@@ -32,7 +33,7 @@ def run():
             try:
                 url=f"http://127.0.0.1:{server.server_port}/index.html"
                 with sync_playwright() as pw:
-                    browser=pw.chromium.launch()
+                    browser=pw.chromium.launch(executable_path=os.getenv("KB3_CHROMIUM_PATH"))
                     for width,height in [(1280,800),(390,844)]:
                         context=browser.new_context(viewport={"width":width,"height":height})
                         page=context.new_page()
@@ -86,10 +87,13 @@ def native_run():
             try:
                 url=f"http://127.0.0.1:{server.server_port}/native.html"
                 with sync_playwright() as pw:
-                    browser=pw.chromium.launch()
+                    browser=pw.chromium.launch(executable_path=os.getenv("KB3_CHROMIUM_PATH"))
                     for width,height in [(1280,800),(390,844)]:
-                        fixture.report["pending"]=2
+                        with sqlite3.connect(fixture.db) as db:
+                            db.execute("DELETE FROM settlements")
+                        fixture.report.update(settled=0, pending=2, reviews=[], as_of="2026-12-06T11:00:00Z")
                         fixture.save()
+                        (fixture.root / "settlement-request").unlink(missing_ok=True)
                         context=browser.new_context(viewport={"width":width,"height":height})
                         page=context.new_page()
                         errors=[]
@@ -99,7 +103,7 @@ def native_run():
                         page.get_by_text("Ostatnia próba: FAILED",exact=False).wait_for()
                         page.get_by_role("button",name="Historia").click()
                         page.get_by_role("heading",name="t_1 – t_2").wait_for()
-                        page.get_by_text("Nierozliczona",exact=False).first.wait_for()
+                        page.get_by_text("Oczekiwanie na pierwszą diagnozę kolejki",exact=True).first.wait_for()
                         assert page.get_by_role("heading",name="t_1 – t_2").count()==1
                         assert page.locator(".market-row").count()==2
                         page.locator("#model").select_option("poisson")
@@ -119,6 +123,23 @@ def native_run():
                         page.get_by_role("button",name="Pobierz aktualne dane").click()
                         page.get_by_text("Odczyt nieudany:",exact=False).wait_for()
                         page.get_by_text("Liczba rozliczeń: 0 / 100",exact=False).first.wait_for()
+                        page.get_by_role("button", name="Rozlicz zaległe").click()
+                        page.get_by_text("Żądanie zapisane.", exact=False).wait_for()
+                        assert (fixture.root / "settlement-request").exists()
+                        fixture.settle_fixture()
+                        fixture.report["pending"] = 1
+                        fixture.save()
+                        page.get_by_role("button", name="Pobierz aktualne dane").click()
+                        page.get_by_text("Liczba rozliczeń: 1 / 100", exact=False).first.wait_for()
+                        page.get_by_role("button", name="Historia").click()
+                        page.locator("#settlement").select_option("settled")
+                        page.get_by_text("Wynik: 11 · powyżej · Rozliczono:", exact=False).wait_for()
+                        assert page.get_by_text("Trafiona", exact=True).count() == 2
+                        assert page.locator(".market-row").count() == 1
+                        page.locator("#settlement").select_option("pending")
+                        assert page.locator(".market-row").count() == 1
+                        assert page.get_by_text("Oczekiwanie na pierwszą diagnozę kolejki", exact=True).count() == 1
+                        assert page.locator("#model").bounding_box()["width"] >= 210
                         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                         assert not errors,errors
                         context.close()

@@ -12,7 +12,13 @@ def main():
     if not secret:raise SystemExit("EXISTING_PITCHAPI_SECRET_NOT_CONFIGURED")
     from pitchapi import PitchAPI
     try:
-        result=run(client=PitchAPI(api_key=secret),now=now)
+        batch = os.getenv("KB3_STEP17_SETTLEMENT_BATCH", "")
+        reserved = os.getenv("KB3_STEP17_SETTLEMENT_CALL_BUDGET", "")
+        # The SDK defaults to two hidden retries per request, including on 429.
+        # Let the capture's accounting and the durable queue govern retries.
+        with PitchAPI(api_key=secret, max_retries=0) as client:
+            result = run(client=client, now=now, settlement_batch=batch,
+                         settlement_budget=int(reserved) if reserved.isdecimal() else None)
     except Research720Error as exc:
         print('STEP17_NATIVE_XG_FAILED',json.dumps({
             'error_code':str(exc)[:160],

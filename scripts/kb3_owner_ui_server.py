@@ -1,4 +1,4 @@
-"""Loopback-only KB3 panel. Reads private files; never writes or contacts providers."""
+"""Loopback-only KB3 panel. Reads snapshots and signals the existing local writer."""
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -44,16 +44,48 @@ def make_handler(report, audit=None, teams=None, native_state=None):
             self.send_header("Content-Security-Policy","frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(data)
-        def do_GET(self):
+        def valid_host(self):
             port=self.server.server_port
             host=self.headers.get("Host","")
             allowed={f"127.0.0.1:{port}",f"localhost:{port}"}
             origin=self.headers.get("Origin")
-            if host not in allowed or (origin is not None and origin!=f"http://{host}"):
-                self.reply(403,b"Forbidden")
+            return host in allowed and (origin is None or origin == f"http://{host}")
+
+        def local_client(self):
+            return (self.valid_host() and self.headers.get("X-KB3-Local") == "1"
+                    and self.headers.get("Sec-Fetch-Site", "") in ("", "same-origin"))
+
+        def do_POST(self):
+            if (not self.local_client()
+                    or self.headers.get("Origin") != "http://" + self.headers.get("Host", "")):
+                self.reply(403, b"Forbidden")
+                return
+            if self.path != "/settlement-request":
+                self.reply(404, b"Not found")
+                return
+            if self.headers.get("Content-Length", "0") != "0" or "Transfer-Encoding" in self.headers:
+                self.reply(400, b"Unexpected request body")
+                return
+            if native_state is None:
+                self.reply(503, b"Native state unavailable")
+                return
+            try:
+                state = private_path(native_state)
+                with (state / "settlement-request").open("xb"):
+                    pass
+            except FileExistsError:
+                pass
+            except (OSError, ValueError):
+                self.reply(503, b"Native queue unavailable")
+                return
+            self.reply(202, b"Queued")
+
+        def do_GET(self):
+            if not self.valid_host():
+                self.reply(403, b"Forbidden")
                 return
             if self.path in ("/owner-bundle.json","/native-panel.json"):
-                if self.headers.get("X-KB3-Local")!="1" or self.headers.get("Sec-Fetch-Site","") not in ("","same-origin"):
+                if not self.local_client():
                     self.reply(403,b"Forbidden")
                     return
                 try:
@@ -96,7 +128,7 @@ def make_handler(report, audit=None, teams=None, native_state=None):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report",type=Path)
-    parser.add_argument("--native-state",type=Path,help="private A8/A9 state directory (read-only)")
+    parser.add_argument("--native-state",type=Path,help="private A8/A9 snapshots and queue signal")
     parser.add_argument("--audit",type=Path)
     parser.add_argument("--teams",type=Path)
     parser.add_argument("--port",type=int,default=8765)

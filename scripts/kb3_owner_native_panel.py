@@ -4,12 +4,14 @@ This is local snapshot validation, not a new independent GitHub host audit.
 Never opens the private cohort or PEM, never invokes the writer or a provider.
 """
 from contextlib import closing
+from datetime import datetime, timezone, timedelta
 import json
 import math
 import re
 import sqlite3
 
 from scripts.kb3_owner_ui_bundle import private_path, read, MAX
+from scripts.kb3_p2_native_settlement import queue_totals
 from src.kb3_pit_ledger import as_utc, canonical, hexdigest
 
 MODELS = ("poisson", "negative_binomial")
@@ -47,6 +49,9 @@ def project(state):
     db_path = private_path(state/"models"/pin/"native.sqlite")
     need(db_path.is_relative_to(state))
     rows = []
+    queue = r.get("settlement_queue", {})
+    freeze_hashes = []
+    settlement_hashes = []
     with closing(sqlite3.connect(db_path.as_uri()+"?mode=ro",uri=True,timeout=2)) as db:
         db.execute("PRAGMA query_only=ON")
         db.execute("BEGIN")
@@ -57,6 +62,7 @@ def project(state):
             f,h = json.loads(raw),json.loads(host_raw)
             m,x = f["market"],f["fixture"]
             need(sha == f["freeze_sha256"] == digest(without(f,"freeze_sha256")))
+            freeze_hashes.append(sha)
             need(h["payload_sha256"] == digest(f)
                  and f["research_only"] is True and f["origin"] == ORIGIN
                  and f["bookmaker_compatibility_proven"] is False and f["odds"] is None
@@ -87,7 +93,21 @@ def project(state):
                 need(set(scores) == set(MODELS))
                 for v in scores.values():
                     need(set(v) == {"brier","log_loss"} and all(type(a) in (float,int) and math.isfinite(a) and a >= 0 for a in v.values()) and v["brier"] <= 2)
-                row.update(outcome=s["outcome"],count=s["count"],settled_at=s["settled_at_utc"],scores=scores)
+                settlement_hashes.append(s["settlement_sha256"])
+                correctness = {}
+                for model, p_model in p.items():
+                    if p_model["p_win"] == p_model["p_loss"]:
+                        correctness[model] = None
+                    else:
+                        correctness[model] = ("WIN" if p_model["p_win"] > p_model["p_loss"]
+                                              else "LOSS") == s["outcome"]
+                row.update(outcome=s["outcome"], count=s["count"], settled_at=s["settled_at_utc"],
+                           scores=scores, model_correct=correctness)
+            else:
+                item = queue.get(digest(x), {})
+                row.update(pending_reason=item.get("markets", {}).get(sha, "PENDING_WITHOUT_DIAGNOSIS"),
+                           last_result_attempt=item.get("last_attempt_utc"),
+                           last_pitchapi_attempt=(item.get("last_fetch") or {}).get("at"))
             rows.append(row)
     settled = sum(x["outcome"] is not None for x in rows)
     need(all(is_count(r[k]) for k in ("frozen","settled","pending"))
@@ -123,8 +143,35 @@ def project(state):
             attempt["reason"]=reason
     except (OSError,ValueError,TypeError,KeyError):
         pass
+    worker = None
+    wall_clock = datetime.now(timezone.utc)
+    try:
+        worker_path = private_path(state / "worker" / "heartbeat.json")
+        need(worker_path.is_relative_to(state))
+        heartbeat = json.loads(worker_path.read_bytes())
+        phase = heartbeat["phase"]
+        elapsed = wall_clock - as_utc(heartbeat["as_of"])
+        need(phase in ("RUNNING", "IDLE"))
+        active = timedelta(0) <= elapsed < timedelta(minutes=15 if phase == "RUNNING" else 1)
+        worker = {"phase": phase, "as_of": heartbeat["as_of"], "active": active}
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    pending_hashes = {row["freeze_sha256"] for row in rows if row["outcome"] is None}
+    if "settlement_queue" in r:
+        queue_hashes = [key for item in queue.values() for key in item["markets"]]
+        need(len(queue_hashes) == len(pending_hashes) and set(queue_hashes) == pending_hashes)
+    backlog = queue_totals(queue, wall_clock) if "settlement_queue" in r else None
+    sync_error = None
+    if attempt and attempt["status"] == "FAILED" and as_utc(attempt["as_of"]) > at:
+        why = attempt.get("reason", "")
+        if why.startswith(("GITHUB_", "SOURCE_", "NATIVE_HOST_", "NO_EXISTING_STEP17_")):
+            sync_error = why
     value={"schema":"kb3-owner-native-panel-v1","as_of":r["as_of"],"model_pin":pin,
            "last_attempt":attempt,"source_host_utc":r["source_host_utc"],
+           "worker":worker,"synchronization_error":sync_error,"archive_only":r.get("archive_only",False),
+           "settlement_requested":(state / "settlement-request").is_file(),
+           "settlement_backlog":backlog, "freeze_inventory_sha256":digest(sorted(freeze_hashes)),
+           "settlement_inventory_sha256":digest(sorted(settlement_hashes)),
            "frozen":len(rows),"settled":settled,"pending":len(rows)-settled,
            "provider_api_calls":r["provider_api_calls"],"research_only":True,
            "bookmaker_compatibility_proven":False,"rows":rows,

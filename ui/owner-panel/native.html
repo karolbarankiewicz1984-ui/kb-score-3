@@ -3,15 +3,16 @@
 <style>
 :root{color-scheme:light dark;font:16px system-ui;--accent:#116b63;--line:#cbd9d5;--bg:#f4f7f6;--surface:#fff;--ink:#20343b}
 @media(prefers-color-scheme:dark){:root{--accent:#8adbc9;--line:#354b52;--bg:#142027;--surface:#1d2c34;--ink:#e7f2ef}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}main{max-width:980px;margin:auto;padding:16px}h1{font-size:26px;margin:6px 0}h2{font-size:19px;margin:6px 0}p{margin:7px 0;overflow-wrap:anywhere}button,select{font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-height:44px}button{cursor:pointer}button.active{background:var(--accent);color:var(--bg)}a{color:var(--accent)}.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.grid strong{display:block;font-size:26px}.muted{font-size:.86rem;opacity:.85}nav{display:flex;gap:6px;flex-wrap:wrap}nav button{flex:1}.filters{display:flex;flex-wrap:wrap;gap:6px}.filters select{flex:1;min-width:120px}.row{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:10px 0}.track{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.fill{height:100%;background:var(--accent)}[hidden]{display:none}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}main{max-width:980px;margin:auto;padding:16px}h1{font-size:26px;margin:6px 0}h2{font-size:19px;margin:6px 0}p{margin:7px 0;overflow-wrap:anywhere}button,select{font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-height:44px}button{cursor:pointer}button.active{background:var(--accent);color:var(--bg)}a{color:var(--accent)}.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.grid strong{display:block;font-size:26px}.muted{font-size:.86rem;opacity:.85}nav{display:flex;gap:6px;flex-wrap:wrap}nav button{flex:1}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}.filters select{width:100%;min-width:0}.row{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:10px 0}.track{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.fill{height:100%;background:var(--accent)}[hidden]{display:none}
 .market-row{border-top:1px solid var(--line);padding:10px 0 0;margin-top:8px}.market-row table{border-collapse:collapse;width:100%;font-size:.87rem;table-layout:fixed;margin:5px 0}.market-row th,.market-row td{padding:5px 2px;text-align:right;font-variant-numeric:tabular-nums}.market-row th:first-child,.market-row td:first-child{text-align:left;width:42%}.market-row th{font-weight:500;opacity:.8}.market-row td{font-weight:600}.filters label{flex:1;min-width:120px;font-size:.85rem}.filters input[type=range]{width:100%;accent-color:var(--accent)}.filters input[type=file]{max-width:100%}.grid .panel{margin:0;padding:10px}nav button{min-width:42%}@media(min-width:650px){nav button{min-width:0}}</style></head><body><main>
 <a href="./index.html">← Panel M0</a><h1>KB Score 3.0 · A8/A9</h1><p class="muted">Panel 0.6 · rozkłady ligowe, nie indywidualna forma drużyn.</p><p class="muted">Statystyki PitchAPI · badania, nie oferta Superbet. Kursy i ROI niedostępne.</p>
-<button id="refresh" class="active">Pobierz aktualne dane</button><p id="status" role="status">Brak odczytu.</p>
+<button id="refresh" class="active">Pobierz aktualne dane</button> <button id="settle">Rozlicz zaległe</button>
+<p id="status" role="status">Brak odczytu.</p><p id="queue-status" role="status"></p>
 <section class="panel" id="summary" hidden></section>
 <nav><button data-tab="forecast" class="active">Prognozy</button><button data-tab="history">Historia</button><button data-tab="audit">Audyt</button><button data-tab="calibration">Kalibracja</button></nav>
-<section class="panel filters" aria-label="Filtry"><select id="league" aria-label="Liga"><option value="">Wszystkie ligi</option></select><select id="market" aria-label="Rynek"><option value="">Wszystkie rynki</option></select><select id="day" aria-label="Data"><option value="">Wszystkie daty</option></select><select id="model" aria-label="Model"><option value="">Oba modele</option><option value="poisson">Poisson</option><option value="negative_binomial">Ujemny dwumianowy</option></select><label>Minimum P jednej strony: <span id="minval">0%</span><input id="minimum" type="range" min="0" max="100" step="1" value="0"></label></section><details class="panel"><summary>Nazwy drużyn – lokalny słownik</summary><label>Wczytaj zweryfikowany słownik JSON <input id="team-file" type="file" accept=".json,application/json"></label><p id="team-status" class="muted">Brak słownika – pokazano identyfikatory źródłowe.</p></details>
+<section class="panel filters" aria-label="Filtry"><select id="league" aria-label="Liga"><option value="">Wszystkie ligi</option></select><select id="market" aria-label="Rynek"><option value="">Wszystkie rynki</option></select><select id="day" aria-label="Data"><option value="">Wszystkie daty</option></select><select id="model" aria-label="Model"><option value="">Oba modele</option><option value="poisson">Poisson</option><option value="negative_binomial">Ujemny dwumianowy</option></select><select id="settlement" aria-label="Stan rozliczenia"><option value="">Wszystkie rozliczenia</option><option value="settled">Rozliczone</option><option value="pending">Nierozliczone</option></select><label>Minimum P jednej strony: <span id="minval">0%</span><input id="minimum" type="range" min="0" max="100" step="1" value="0"></label></section><details class="panel"><summary>Nazwy drużyn – lokalny słownik</summary><label>Wczytaj zweryfikowany słownik JSON <input id="team-file" type="file" accept=".json,application/json"></label><p id="team-status" class="muted">Brak słownika – pokazano identyfikatory źródłowe.</p></details>
 <section id="content"></section>
-<p class="muted">Dane tylko z lokalnej migawki. Panel nie uruchamia silnika, nie wysyła zapytań do PitchAPI i nie modyfikuje bazy. Sumy kontrolne są sprawdzane lokalnie; nie jest to nowy niezależny audyt hosta.</p>
+<p class="muted">Panel odczytuje lokalną migawkę. Przycisk przekazuje żądanie do działającego procesu A8/A9, który korzysta z archiwów Step17.</p>
 </main><script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -23,6 +24,27 @@ const when=x=>new Intl.DateTimeFormat("pl-PL",{dateStyle:"medium",timeStyle:"sho
 const day=x=>new Intl.DateTimeFormat("sv-SE",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"Europe/Warsaw"}).format(new Date(x));
 const leagues={BEL:"Belgia",ESP:"Hiszpania",FRA:"Francja",GER:"Niemcy",ITA:"Włochy",NED:"Holandia",POL:"Polska",TUR:"Turcja"};
 const shortModels={poisson:"Poisson",negative_binomial:"Neg. bin."};
+const pendingReasons={
+ FUTURE_FIXTURE:"Mecz jeszcze się nie rozpoczął",
+ AWAITING_MATURITY:"Oczekiwanie na dojrzałość danych po meczu",
+ FINISHED_STATS_UNAVAILABLE:"Mecz zakończony. Brak statystyk w archiwum",
+ FINISH_NOT_CONFIRMED:"Źródło jeszcze nie potwierdziło zakończenia",
+ FIXTURE_IDENTITY_UNRESOLVED:"Brak tożsamości meczu w ostatnim archiwum",
+ RESULT_IDENTITY_CHANGED:"Terminarz i zamrożona prognoza wskazują różne tożsamości",
+ NATIVE_FIXTURE_ID_MISMATCH:"Identyfikator meczu w statystykach jest inny",
+ NATIVE_TEAM_ID_MISSING:"W statystykach brakuje identyfikatora drużyny",
+ NATIVE_TEAM_SIDE_MISMATCH:"Identyfikatory stron meczu są niezgodne",
+ NATIVE_RESULT_FIELD_OR_FORMAT_UNAVAILABLE:"Brak wartości w wymaganym formacie, w tym dla obu połów",
+ NATIVE_PERIOD_MISSING:"Brak podziału na okresy",
+ NATIVE_RESULT_PERIODS_NOT_EXACT:"Dostawca zwrócił inny zestaw okresów",
+ NATIVE_RESULT_HALVES_DISAGREE:"Suma połów jest niezgodna z całym meczem",
+ NATIVE_RESULT_SHOTS_INCONSISTENT:"Liczby strzałów i strzałów celnych są niespójne",
+ NATIVE_RESULT_HOST_UNVERIFIED:"Brak zweryfikowanego dowodu publikacji archiwum",
+ NATIVE_RESULT_NOT_MATURE_OR_AVAILABLE:"Statystyki zarejestrowano przed wymaganym czasem",
+ PITCHAPI_RATE_LIMIT:"PitchAPI zwróciło limit zapytań",
+ PITCHAPI_SOURCE_ERROR:"Pobranie statystyk z PitchAPI zakończyło się błędem",
+ PENDING_WITHOUT_DIAGNOSIS:"Oczekiwanie na pierwszą diagnozę kolejki"
+};
 let data=null,tab="forecast",teams=new Map();
 const team=(league,id)=>teams.get(JSON.stringify([league,String(id)]))||String(id);
 function readTeams(d){if(!d||d.schema!=="kb3-owner-team-map-v1"||typeof d.source!=="string"||!d.source.trim()||!Array.isArray(d.teams))throw Error("Błędny słownik");const out=new Map();for(const t of d.teams){if(!t||!Object.hasOwn(leagues,t.league)||!(typeof t.id==="string"&&t.id.trim()||Number.isSafeInteger(t.id))||typeof t.name!=="string"||!t.name.trim()||t.name.length>150)throw Error("Błędny wpis");const k=JSON.stringify([t.league,String(t.id)]);if(out.has(k))throw Error("Powtórzony identyfikator");out.set(k,t.name.trim())}return out}
@@ -35,12 +57,26 @@ function groupFilter(g){return (!$("league").value||g.league===$("league").value
 function render(){const target=$("content");target.replaceChildren();if(!data){target.append(node("p","Brak danych lokalnych.","panel"));return}
  const s=$("summary");s.hidden=false;s.replaceChildren(node("p","Ostatni udany cykl: "+when(data.as_of)),node("p","Źródło: "+when(data.source_host_utc),"muted"));
  const a=data.last_attempt;s.append(node("p",a?"Ostatnia próba: "+a.status+" · "+when(a.as_of)+(a.reason?" · "+a.reason:""):"Brak informacji o ostatniej próbie","muted"));
+ const worker=data.worker;
+ s.append(node("p",worker?.active?(worker.phase==="RUNNING"?"Proces rozliczeń pracuje":"Proces rozliczeń czeka na kolejny cykl"):"Brak aktualnego sygnału procesu rozliczeń","muted"));
+ if(data.synchronization_error)s.append(node("p","Błąd synchronizacji: "+data.synchronization_error+". Poniżej ostatnia spójna migawka."));
+ if(data.archive_only)s.append(node("p","Ostatni cykl korzystał z archiwum lokalnego.","muted"));
+ if(data.settlement_requested)s.append(node("p","Żądanie oczekuje w kolejce lokalnej.","muted"));
+ if(data.settlement_backlog){
+   const b=data.settlement_backlog;
+   s.append(node("p","Zaległe rynki po potwierdzonym zakończeniu i czasie na statystyki","muted"));
+   s.append(node("p",[24,48,72].map(h=>"> "+h+" h: "+b.markets_over_hours[h]+" ("+b.matches_over_hours[h]+" meczów)").join(" · ")));
+ }
  if(Date.now()-Date.parse(data.source_host_utc)>86400000)s.append(node("p","Uwaga: źródło starsze niż 24 godziny. COMPLETE nie oznacza nowych danych."));
  if(Date.now()-Date.parse(data.as_of)>7200000)s.append(node("p","Uwaga: ostatni udany cykl starszy niż 2 godziny."));
  const grid=node("div",undefined,"grid");for(const [k,v] of [["Zamrożone",data.frozen],["Rozliczone",data.settled],["Oczekujące",data.pending],["Wywołania PitchAPI",data.provider_api_calls]]){const c=node("div",undefined,"panel");c.append(node("span",k,"muted"),node("strong",v));grid.append(c)}s.append(grid);
- $("day").disabled=tab==="audit"||tab==="calibration";$("model").disabled=$("day").disabled;$("minimum").disabled=$("day").disabled;$("minval").textContent=$("minimum").value+"%";
+ $("day").disabled=tab==="audit"||tab==="calibration";$("model").disabled=$("day").disabled;$("minimum").disabled=$("day").disabled;$("settlement").disabled=$("day").disabled;$("minval").textContent=$("minimum").value+"%";
  if(tab==="forecast"||tab==="history"){
- const rows=data.rows.filter(r=>groupFilter(r)&&(!$("day").value||day(r.kickoff)===$("day").value)&&(tab==="history"||Date.parse(r.kickoff)>Date.now()&&r.outcome===null)).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
+ const settlement=$("settlement").value;
+ const rows=data.rows.filter(r=>groupFilter(r)&&(!$("day").value||day(r.kickoff)===$("day").value)
+   &&(!settlement||(settlement==="settled")===(r.outcome!==null))
+   &&(tab==="history"||settlement||Date.parse(r.kickoff)>Date.now()&&r.outcome===null))
+   .sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
  const selectedModels=Object.keys(models).filter(m=>!$("model").value||$("model").value===m);
  const threshold=Number($("minimum").value)/100;
  const visible=rows.filter(r=>selectedModels.some(m=>Math.max(r.probabilities[m].p_win,r.probabilities[m].p_loss)>=threshold));
@@ -50,15 +86,35 @@ function render(){const target=$("content");target.replaceChildren();if(!data){t
  if(!visible.length)target.append(node("p","Brak zapisów zgodnych z filtrami.","panel"));
  for(const group of matches.values()){const first=group[0],c=panel(target,team(first.league,first.home)+" – "+team(first.league,first.away));c.append(node("p",(leagues[first.league]||first.league)+" · "+when(first.kickoff),"muted"));
  for(const r of group){const item=node("section",undefined,"market-row");item.append(node("strong",names[r.market]+" · "+r.line.replace(".",",")));
- const table=node("table"),head=node("tr");for(const h of ["Model","Powyżej","Poniżej"])head.append(node("th",h));table.append(head);
- for(const m of selectedModels){const p=r.probabilities[m];if(Math.max(p.p_win,p.p_loss)<threshold)continue;const tr=node("tr");tr.append(node("td",shortModels[m]),node("td",pct(p.p_win)),node("td",pct(p.p_loss)));table.append(tr)}
- item.append(table,node("p",(r.outcome===null?"Nierozliczona":"Wynik: "+r.count+" · "+(r.outcome==="WIN"?"powyżej":"poniżej"))+" · Zamrożono: "+when(r.generated_at),"muted"));c.append(item)}
+ const table=node("table"),head=node("tr");for(const h of ["Model","Powyżej","Poniżej",...(r.outcome===null?[]:["Trafność"])])head.append(node("th",h));table.append(head);
+ for(const m of selectedModels){const p=r.probabilities[m];if(Math.max(p.p_win,p.p_loss)<threshold)continue;const tr=node("tr");tr.append(node("td",shortModels[m]),node("td",pct(p.p_win)),node("td",pct(p.p_loss)));
+ if(r.outcome!==null){const hit=r.model_correct?.[m];tr.append(node("td",hit===true?"Trafiona":hit===false?"Nietrafiona":"Remis P"))}
+ table.append(tr)}
+ item.append(table);
+ if(r.outcome===null){
+   item.append(node("p",pendingReasons[r.pending_reason]||r.pending_reason||"Oczekiwanie na diagnozę","muted"));
+   item.append(node("p","Ostatnia próba rozliczenia: "+(r.last_result_attempt?when(r.last_result_attempt):"brak"),"muted"));
+   if(r.last_pitchapi_attempt)item.append(node("p","Ostatnia próba PitchAPI: "+when(r.last_pitchapi_attempt),"muted"));
+ }else item.append(node("p","Wynik: "+r.count+" · "+(r.outcome==="WIN"?"powyżej":"poniżej")+" · Rozliczono: "+when(r.settled_at)));
+ item.append(node("p","Zamrożono: "+when(r.generated_at),"muted"));c.append(item)}
  }
- }else for(const g of data.groups.filter(groupFilter)){const c=panel(target,g.league+" · "+names[g.market]+" "+g.line);c.append(node("p","Zamrożone: "+g.frozen+" · rozliczone: "+g.settled));
+ }else for(const g of data.groups.filter(groupFilter)){const c=panel(target,(leagues[g.league]||g.league)+" · "+names[g.market]+" "+g.line);c.append(node("p","Zamrożone: "+g.frozen+" · rozliczone: "+g.settled));
  if(tab==="calibration"){const track=node("div",undefined,"track"),fill=node("div",undefined,"fill");fill.style.width=Math.min(100,g.settled)+"%";track.append(fill);c.append(node("p","Liczba rozliczeń: "+g.settled+" / 100 do pierwszej próby kalibracji"),track,node("p","Późniejsza niezależna ocena: wymagane 50. Liczebność nie oznacza zatwierdzenia.","muted"));for(const v of g.calibration||[])c.append(node("p",models[v.model]+" · FIT "+v.train_unique_matches+" / 100 · późniejsze "+v.evaluation_unique_matches+" / 50"));c.append(node("p",g.refit?"Retraining: "+g.refit.state+" · nowe "+(g.refit.new_fit_matches??0)+" / "+(g.refit.min_new??30)+" · późniejsze "+(g.refit.later_review_matches??0)+" / 50":"Retraining: brak rozliczonej próby (próg 30 / 50).","muted"))}
  else {const rows=data.rows.filter(r=>r.league===g.league&&r.market===g.market&&r.line===g.line&&r.outcome!==null);for(const m of Object.keys(models)){const n=rows.length,h=rows.filter(r=>(r.probabilities[m].p_win>=r.probabilities[m].p_loss?"WIN":"LOSS")===r.outcome).length;c.append(node("p",models[m]+" · trafność wyboru strony: "+(n?pct(h/n):"brak danych")+" · n="+n));if(n){const avg=k=>(rows.reduce((v,r)=>v+r.scores[m][k],0)/n).toFixed(4);c.append(node("p","Brier (sum3): "+avg("brier")+" · Log loss: "+avg("log_loss"),"muted"));const track=node("div",undefined,"track"),fill=node("div",undefined,"fill");fill.style.width=(100*h/n)+"%";track.append(fill);c.append(track)}}c.append(node("p","Nie łączymy prób różnych lig i rynków.","muted"))}
  }
 }
 async function refresh(){if($("refresh").disabled)return;$("refresh").disabled=true;try{const r=await fetch("./native-panel.json",{headers:{"X-KB3-Local":"1"},cache:"no-store",credentials:"same-origin",redirect:"error"});if(!r.ok)throw Error("HTTP "+r.status+" · migawka niedostępna");const size=Number(r.headers.get("Content-Length"));if(!Number.isFinite(size)||size<=0||size>20*1024*1024)throw Error("Nieprawidłowy rozmiar.");const bytes=await r.arrayBuffer();if(bytes.byteLength!==size)throw Error("Niepełny odczyt.");const next=valid(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)));if(data&&Date.parse(next.as_of)<Date.parse(data.as_of))throw Error("Starsza migawka.");if(next.team_map!=null){try{teams=readTeams(next.team_map);$("team-status").textContent="Lokalny słownik: "+teams.size+" nazw. Braki pozostają jako ID."}catch(err){$("team-status").textContent="Nieprawidłowy słownik serwera; zachowano poprzednie nazwy."}}data=next;opts("league",data.rows.map(x=>x.league),x=>leagues[x]||x,"Wszystkie ligi");opts("market",data.rows.map(x=>x.market),x=>names[x],"Wszystkie rynki");opts("day",data.rows.map(x=>day(x.kickoff)),x=>x,"Wszystkie daty");$("status").textContent="Odczytano lokalną migawkę.";render()}catch(e){$("status").textContent="Odczyt nieudany: "+e.message+". Zachowano poprzednią migawkę."}finally{$("refresh").disabled=false}}
-$("refresh").addEventListener("click",refresh);for(const e of document.querySelectorAll("[data-tab]"))e.addEventListener("click",()=>{tab=e.dataset.tab;for(const b of document.querySelectorAll("[data-tab]"))b.classList.toggle("active",b===e);render()});for(const id of ["league","market","day","model","minimum"])$(id).addEventListener("input",render);refresh();setInterval(refresh,60000);
+async function requestSettlement(){
+ const button=$("settle");
+ button.disabled=true;
+ try{
+   const r=await fetch("./settlement-request",{method:"POST",headers:{"X-KB3-Local":"1"},credentials:"same-origin",redirect:"error"});
+   if(r.status!==202)throw Error("HTTP "+r.status);
+   $("queue-status").textContent="Żądanie zapisane. Wyniki pojawią się po cyklu rozliczeń.";
+   await refresh();
+ }catch(e){$("queue-status").textContent="Nie udało się przekazać żądania. "+e.message}
+ finally{button.disabled=false}
+}
+$("settle").addEventListener("click",requestSettlement);
+$("refresh").addEventListener("click",refresh);for(const e of document.querySelectorAll("[data-tab]"))e.addEventListener("click",()=>{tab=e.dataset.tab;for(const b of document.querySelectorAll("[data-tab]"))b.classList.toggle("active",b===e);render()});for(const id of ["league","market","day","model","settlement","minimum"])$(id).addEventListener("input",render);refresh();setInterval(refresh,60000);
 </script></body></html>

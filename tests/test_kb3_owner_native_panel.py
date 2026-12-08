@@ -53,7 +53,7 @@ class NativePanelTest(unittest.TestCase):
         self.assertEqual(p["last_attempt"]["status"],"FAILED")
         self.assertEqual(p["groups"][0]["settled"],0)
         self.assertEqual(self.db.read_bytes(),before)
-    def test_settlement(self):
+    def settle_fixture(self):
         s={"freeze_sha256":self.freeze["freeze_sha256"],"fixture":self.fixture,
            "market":self.market,"research_only":True,"origin":ORIGIN,"count":11,
            "outcome":"WIN","scores":{m:{"brier":.32,"log_loss":.5108256237659907} for m in ("poisson","negative_binomial")},"result_observed_at_utc":"2026-12-06T19:00:00Z",
@@ -65,9 +65,13 @@ class NativePanelTest(unittest.TestCase):
             reviews=[{"scope":"POL","field":"corners","line":"9.5","unique_matches":1,
                       "auto_activation":False,"calibration":[],"refit":{"state":"WAITING_FOR_NEW_RESULTS","min_new":30}}])
         self.save()
+        return s
+    def test_settlement(self):
+        s = self.settle_fixture()
         p=json.loads(project(self.root))
         self.assertEqual(p["rows"][0]["count"],11)
         self.assertEqual(p["rows"][0]["scores"],s["scores"])
+        self.assertEqual(p["rows"][0]["model_correct"], {"poisson": True, "negative_binomial": True})
         self.assertEqual(p["groups"][0]["refit"]["min_new"],30)
     def test_mismatch_and_tamper(self):
         self.report["frozen"]=2
@@ -86,10 +90,10 @@ class NativePanelTest(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(thread.join)
         self.addCleanup(server.shutdown)
-        def request(path,headers=None):
+        def request(path,headers=None,method="GET"):
             c=http.client.HTTPConnection("127.0.0.1",server.server_port,timeout=5)
             try:
-                c.request("GET",path,headers=headers or {})
+                c.request(method,path,headers=headers or {})
                 r=c.getresponse()
                 return r.status,dict(r.getheaders()),r.read()
             finally:c.close()
@@ -103,6 +107,17 @@ class NativePanelTest(unittest.TestCase):
         self.assertEqual(json.loads(raw)["frozen"],1)
         self.assertEqual(request("/owner-bundle.json",hdr)[0],503)
         self.assertEqual(request("/private/owner.pem",hdr)[0],404)
+        request_path = self.root / "settlement-request"
+        self.assertEqual(request("/settlement-request", hdr, "POST")[0],403)
+        self.assertFalse(request_path.exists())
+        local = {**hdr, "Origin": f"http://127.0.0.1:{server.server_port}"}
+        before = self.db.read_bytes()
+        self.assertEqual(request("/settlement-request", local, "POST")[0],202)
+        self.assertTrue(request_path.is_file())
+        inode = request_path.stat().st_ino
+        self.assertEqual(request("/settlement-request", local, "POST")[0],202)
+        self.assertEqual(request_path.stat().st_ino, inode)
+        self.assertEqual(self.db.read_bytes(), before)
         self.report["pending"]=0
         self.save()
         self.assertEqual(request("/native-panel.json",hdr)[0],503)
