@@ -253,10 +253,10 @@ def run(*,client,db_path=DB,archive=ARCHIVE,now=None,public_key=None,
     day=now.date().isoformat();dest=Path(archive)/day
     require(not dest.exists(),"XG_DAILY_RUN_ALREADY_SAVED")
     priority = due_batch(settlement_batch, now)
-    if priority:
+    if priority or settlement_budget is not None:
         require(type(settlement_budget) is int and 17 <= settlement_budget <= MAX_CALLS,
                 "SETTLEMENT_REQUIRES_APPROVED_STEP17_BUDGET")
-    limit = settlement_budget if priority else MAX_CALLS
+    limit = MAX_CALLS if settlement_budget is None else settlement_budget
     known=set()
     if Path(db_path).exists():
         with connect(db_path) as db:

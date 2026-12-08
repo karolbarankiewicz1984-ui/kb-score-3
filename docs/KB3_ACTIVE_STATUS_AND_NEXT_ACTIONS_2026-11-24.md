@@ -2,6 +2,8 @@
 
 ## P0 · rozliczenia A8/A9, 08.12.2026
 
+**Rzeczywisty odbiór Android / UserLAnd — 08.12.2026, 11:50 CET.** Właściciel potwierdził wykonanie kopii zapasowej, zgodność hasha historycznych zamrożeń oraz działanie nowego silnika i interfejsu. Ostatni cykl `COMPLETE` o 11:49 CET. Stan to 252 `frozen`, 28 `settled` i 224 `pending`, w tym 176 bez statystyk końcowych, 12 bez potwierdzenia zakończenia i 36 rynków przyszłych. Zaległość powyżej 24 h obejmuje 164 rynki z 41 meczów, a powyżej 48 h 92 rynki z 23 meczów. Odbiór dotyczy lokalnej instalacji P0. Potwierdzenie nowych rozliczeń ze źródła priorytetowego i limitu konta PitchAPI pozostaje otwarte. [PR #213](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/213)
+
 Właściciel nadał rozliczeniom najwyższy priorytet. Zidentyfikowano ograniczenie selekcji Step17 do poprzedników xG, opóźnienie rzeczywistego archiwum i zależność wyników dowolnego rynku od obecności wszystkich czterech pól. [Draft PR #213](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/213) obejmuje trwałą kolejkę w istniejącym cyklu, kontrolowany backfill, priorytet statystyk w ramach 33 wywołań i rozbudowę panelu z #208. 252 zamrożeń, 28 rozliczeń i 224 oczekujące rynki to ostatni potwierdzony stan telefonu. Odbiór rzeczywistego backfillu i obu przykładów wymaga lokalnej diagnostyki. Limit całego konta wymaga potwierdzenia przed włączeniem przekazywania partii do Step17. [Ustalenia i procedura UserLAnd](KB3_P0_SETTLEMENT_RECOVERY_2026-12-08.md)
 
 ## B/C – integracja mobilna A8/A9, 06.12.2026

@@ -146,6 +146,15 @@ class EightXgTests(unittest.TestCase):
     self.assertEqual(report["settlement_priority"]["outcomes"],{"FETCHED":2})
     self.assertEqual(report["new_shots_stats_xg_verified"],0)
 
+ def test_approved_budget_applies_with_no_priority_batch(self):
+    fake = native_priority_client()
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        report = run(client=fake, db_path=root/"xg.sqlite", archive=root/"evidence",
+                     now=NOW, settlement_budget=17)
+    self.assertEqual(report["network_calls"], 17)
+    self.assertEqual(report["settlement_priority"]["run_call_budget"], 17)
+
  def test_rate_limit_stops_priority_and_remaining_calls(self):
     fake=native_priority_client()
     matches=[m for m in fake.rows[("POL","2026/2027")] if m["status"]=="finished"][:2]

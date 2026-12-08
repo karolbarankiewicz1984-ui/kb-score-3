@@ -4,10 +4,10 @@ from collections import defaultdict, Counter
 from contextlib import contextmanager, closing
 from datetime import date, timedelta
 from pathlib import Path
-import argparse, json, math, os, re, sys, time
+import argparse, json, math, os, re, subprocess, sys, time
 
 from scripts.kb3_p2_native_host_bridge import (
-    ProofStore, gh_token, latest_cached_source, latest_source, publish, source_records, stamp, now, write_once,
+    REPO, ProofStore, gh_token, latest_cached_source, latest_source, publish, source_records, stamp, now, write_once,
 )
 from scripts.kb3_p2_native_settlement import priority_fixtures, queue_totals, reconcile
 from src.kb3_p2_settlement_priority import MAX_IDENTITIES, SCHEMA
@@ -313,6 +313,45 @@ def run(config, *, backfill=False, archive_only=False):
 
 
 
+def step17_batch(report, day, at):
+    require(report.get("status") == "COMPLETE" and "settlement_queue" in report
+            and timedelta(0) <= at - as_utc(report["as_of"]) < timedelta(hours=3)
+            and timedelta(0) <= at - as_utc(report["source_host_utc"]) < timedelta(hours=36)
+            and not report.get("archive_only"),
+            "SETTLEMENT_QUEUE_REQUIRES_FRESH_COMPLETE_SOURCE")
+    require(at.date() <= day <= at.date() + timedelta(days=1),
+            "SETTLEMENT_PRIORITY_DAY_OUT_OF_RANGE")
+    return {"schema": SCHEMA, "day": day.isoformat(),
+            "fixtures": priority_fixtures(report["settlement_queue"], at)[:MAX_IDENTITIES]}
+
+
+def publish_step17_queue(config, report):
+    """Publish the current UTC batch from the existing scheduled local worker."""
+    token_file = config.get("step17_secret_token_file")
+    if not token_file or report["status"] != "COMPLETE":
+        return
+    at = now()
+    batch = step17_batch(report, at.date(), at)
+    state = Path(config["state"]).resolve()
+    marker = state / "step17-queue-published.json"
+    receipt = {"day": batch["day"], "batch_sha256": digest(batch)}
+    if marker.is_file() and read(marker) == receipt:
+        return
+    token_path = Path(token_file).expanduser().resolve()
+    require(not token_path.is_relative_to(ROOT.resolve()) and token_path.is_file()
+            and (os.name == "nt" or not token_path.stat().st_mode & 0o077),
+            "STEP17_QUEUE_REQUIRES_PRIVATE_TOKEN_FILE")
+    token = token_path.read_text(encoding="utf-8").strip()
+    require(bool(token) and not any(c.isspace() for c in token), "STEP17_QUEUE_TOKEN_INVALID")
+    # gh encrypts stdin for the repository. Neither the batch nor token is logged.
+    subprocess.run(["gh", "secret", "set", "KB3_STEP17_SETTLEMENT_BATCH", "--repo", REPO],
+                   input=canonical(batch), env={**os.environ, "GH_TOKEN": token},
+                   capture_output=True, check=True, timeout=30)
+    atomic(marker, receipt)
+    print(json.dumps({"status": "STEP17_QUEUE_PUBLISHED", "day": batch["day"],
+                      "fixtures": len(batch["fixtures"])}), flush=True)
+
+
 def follow(config):
     state = Path(config["state"]).resolve()
     require(not state.is_relative_to(ROOT.resolve()), "NATIVE_STATE_OUTSIDE_REPO_REQUIRED")
@@ -332,6 +371,12 @@ def follow(config):
                     status = run(config, backfill=not scheduled)
                     print(json.dumps({k: status[k] for k in ("status", "as_of", "provider_api_calls")}),
                           flush=True)
+                    if scheduled:
+                        try:
+                            publish_step17_queue(config, status)
+                        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                            print("STEP17_QUEUE_PUBLISH_FAILED", safe_error(exc),
+                                  file=sys.stderr, flush=True)
                 except Exception as exc:
                     print(safe_error(exc), file=sys.stderr, flush=True)
                 if scheduled:
@@ -354,18 +399,10 @@ def inspect_state(config, export_day=None):
         )}
 
     report = read(state / "latest-report.json")
-    at = now()
-    require(report["as_of"] == snapshot["as_of"] and "settlement_queue" in report
-            and timedelta(0) <= at - as_utc(report["as_of"]) < timedelta(hours=3)
-            and timedelta(0) <= at - as_utc(report["source_host_utc"]) < timedelta(hours=36)
-            and (snapshot["last_attempt"] or {}).get("status") == "COMPLETE"
-            and not report.get("archive_only"),
+    require(report["as_of"] == snapshot["as_of"]
+            and (snapshot["last_attempt"] or {}).get("status") == "COMPLETE",
             "SETTLEMENT_QUEUE_REQUIRES_FRESH_COMPLETE_SOURCE")
-    limit_day = date.fromisoformat(export_day)
-    require(at.date() <= limit_day <= at.date() + timedelta(days=1),
-            "SETTLEMENT_PRIORITY_DAY_OUT_OF_RANGE")
-    return {"schema": SCHEMA, "day": limit_day.isoformat(),
-            "fixtures": priority_fixtures(report["settlement_queue"], at)[:MAX_IDENTITIES]}
+    return step17_batch(report, date.fromisoformat(export_day), now())
 
 
 def main():

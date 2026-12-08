@@ -25,9 +25,9 @@ on:
     - cron: '41 6 * * *'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: kb3-step17-eight-native-xg-immutable-research
+  group: kb3-step17-eight-native-xg-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && 'live' || github.ref }}
   cancel-in-progress: false
 jobs:
   offline-xg-semantic-and-time-audit:
@@ -52,6 +52,8 @@ jobs:
     needs: offline-xg-semantic-and-time-audit
     runs-on: ubuntu-latest
     timeout-minutes: 22
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,7 +67,8 @@ jobs:
         env:
           PITCHAPI_API_KEY: ${{ secrets.PITCHAPI_API_KEY }}
           # One UTC day only. Manual dispatch and reruns may not replay a P0 batch.
-          KB3_STEP17_SETTLEMENT_BATCH: ${{ github.event_name == 'schedule' && secrets.KB3_STEP17_SETTLEMENT_BATCH || '' }}
+          KB3_STEP17_SETTLEMENT_BATCH: ${{ github.event_name == 'schedule' && vars.KB3_STEP17_SETTLEMENT_ENABLED == 'true' && secrets.KB3_STEP17_SETTLEMENT_BATCH || '' }}
+          KB3_STEP17_SETTLEMENT_ENABLED: ${{ vars.KB3_STEP17_SETTLEMENT_ENABLED }}
           KB3_STEP17_SETTLEMENT_CALL_BUDGET: ${{ vars.KB3_STEP17_SETTLEMENT_CALL_BUDGET }}
         run: python -m scripts.step17_native_xg_eight_run
       - name: Verify true original encrypted sources, pure eight league, no fitting

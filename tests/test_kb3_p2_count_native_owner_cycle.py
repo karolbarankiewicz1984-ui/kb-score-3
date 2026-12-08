@@ -4,10 +4,10 @@ from datetime import datetime,timezone,timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-import io,json,sqlite3,unittest,zipfile
+import io,json,sqlite3,subprocess,unittest,zipfile
 
 from scripts.kb3_p2_native_host_bridge import ProofStore,source_records,stamp,publish,write_once
-from scripts.kb3_p2_native_owner_cycle import atomic, cycle, run, reviews, a7_fits_match
+from scripts.kb3_p2_native_owner_cycle import atomic, cycle, publish_step17_queue, run, reviews, a7_fits_match
 from scripts.kb3_p2_native_settlement import priority_fixtures
 from src.kb3_p2_count_research import Observation,digest
 from src.kb3_p2_source_contract import Fixture,HostProof,Source
@@ -15,6 +15,50 @@ from src.kb3_p2_native_forward import FIELDS
 from src.kb3_pit_ledger import canonical
 
 T=datetime(2026,12,10,13,tzinfo=timezone.utc)
+
+
+class Step17QueuePublisherTests(unittest.TestCase):
+    def test_failed_publication_retries_and_success_is_deduplicated_until_next_day(self):
+        with TemporaryDirectory() as td:
+            path = Path(td)
+            token = path / "token"
+            token.touch(mode=0o600)
+            token.write_text("synthetic-token", encoding="utf-8")
+            config = {"state": td, "step17_secret_token_file": str(token)}
+            fixture = {"scope": "POL", "match_id": "m_example", "home_id": "t_home",
+                       "away_id": "t_away", "kickoff_utc": stamp(T - timedelta(days=2))}
+            report = {"status": "COMPLETE", "as_of": stamp(T), "source_host_utc": stamp(T),
+                      "settlement_queue": {"example": {"fixture": fixture, "verified_finish": True,
+                          "markets": {"freeze": "FINISHED_STATS_UNAVAILABLE"}, "last_fetch": None}}}
+            marker = path / "step17-queue-published.json"
+            target = "scripts.kb3_p2_native_owner_cycle"
+            with patch(f"{target}.now", return_value=T) as clock, patch("builtins.print"), \
+                    patch(f"{target}.subprocess.run") as send:
+                publish_step17_queue({"state": td}, report)
+                with self.assertRaisesRegex(ValueError, "FRESH_COMPLETE_SOURCE"):
+                    publish_step17_queue(config, {**report, "archive_only": True})
+                send.assert_not_called()
+                send.side_effect = subprocess.CalledProcessError(1, "gh")
+                with self.assertRaises(subprocess.CalledProcessError):
+                    publish_step17_queue(config, report)
+                self.assertFalse(marker.exists())
+                send.reset_mock(side_effect=True)
+                publish_step17_queue(config, report)
+                publish_step17_queue(config, report)
+                send.assert_called_once()
+                command = send.call_args.args[0]
+                self.assertEqual(command[:4], ["gh", "secret", "set", "KB3_STEP17_SETTLEMENT_BATCH"])
+                self.assertEqual(json.loads(send.call_args.kwargs["input"])["fixtures"], [fixture])
+                self.assertEqual(set(json.loads(marker.read_text())), {"day", "batch_sha256"})
+
+                tomorrow = T + timedelta(days=1)
+                clock.return_value = tomorrow
+                publish_step17_queue(config, {**report, "as_of": stamp(tomorrow), "settlement_queue": {}})
+                self.assertEqual(send.call_count, 2)
+                empty = json.loads(send.call_args.kwargs["input"])
+                self.assertEqual((empty["day"], empty["fixtures"]), (tomorrow.date().isoformat(), []))
+
+
 FIT={"schema":"kb3-p2-native-retro-fit-v1","owner_policy":"2026-12-03",
      "source":"PITCHAPI_NATIVE_COUNTS","research_only":True,"retrospective_only":True,
      "bookmaker_compatibility_proven":False,"historical_pit_proven":False,

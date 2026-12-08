@@ -6,25 +6,97 @@
 - Ostatni odczytany rzeczywisty Step17 rozpoczął się 7 grudnia o 20:08 UTC, mimo zaplanowanej 06:41 UTC. Wykonał 31 logicznych wywołań, wybrał siedem par do badania xG i zweryfikował sześć nowych obserwacji xG. Oba joby przeszły. Artifact 16098969960 jest dostępny, host 20:08:35 UTC, SHA-256 `2aa6e30423ba2dabc1fe97ef77d968bec38ea6617c1a3a9c56fa7ba41046044b`. Nie było jeszcze receipt z 8 grudnia w chwili odczytu. Opóźnienie wcześniejszego źródła i ograniczony wybór wyjaśniają, dlaczego świeży cykl lokalny może nie znać wyników. [Run 47907769029](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/47907769029) · [Receipt](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/3c404139c8a0c396ee1f15b7f641b1b1d045841b)
 - Step17 pobierał co najwyżej jedną parę strzały/statystyki na ligę, wybierając poprzedników nadchodzących drużyn na potrzeby xG. A8/A9 korzysta z dokładnej tożsamości zamrożonego meczu oraz poświadczonych statystyk. Dodatkowo brak dowolnego z czterech pól blokował wszystkie rynki z danej obserwacji. Teraz każdy rynek wymaga własnych zweryfikowanych danych All i obu połów. Strzały i strzały celne są sprawdzane wzajemnie, gdy oba są dostępne, a sprzeczności są odrzucane.
 - #207 dostarczył istniejący cykl, #209 i #210 przenośną weryfikację A7 i zamrożeń. Ten PR kontynuuje dokładny panel z #208. Watchdog #211 i retry #212 pozostają w oddzielnych draftach. #211 przeszedł CI w trybie offline i wykrywa brak źródła bez wywołań dostawcy. #212 obsługuje przejściowe 404 metadanych w ścieżkach Step16 i V3. W A8/A9 odpytywanie workflow zatwierdzeń ponawia odczyt przejściowego 404 metadanych w istniejącym ograniczonym oknie i może odebrać już uruchomiony workflow po restarcie. Uchwycony osobno startup_failure 47900488708 nie ma ustalonej przyczyny. [#208](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/208) · [#211](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/211) · [#212](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/212)
+- Odbiór właściciela z 8 grudnia o 11:50 CET jest zapisany w aktywnym rejestrze. W #211 filtr klasyfikacji nadal dopuszcza `push`. Po wprowadzeniu offline-only dla `push` taki przebieg nie jest próbą pobrania źródła, więc filtr wymaga korekty w #211 przed odbiorem watchdog. W #212 oba zadania offline przeszły, a walidacja produkcyjna wymaga naturalnego cyklu po osobnym wdrożeniu. [Rejestr KB3](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md)
 
 ## Budżet źródła i opcjonalne pierwszeństwo
 
 Step17 zachowuje 33 jako twardą górną granicę. Katalog i sezony zużywają do 17 połączeń, następnie pierwszeństwo mają zweryfikowane zakończone mecze z kolejki, a pozostałe wywołania obsługują dotychczasowe badanie xG. Statystyki tego samego meczu można wykorzystać także w badaniu xG bez drugiego pobrania. SDK PitchAPI 0.1.6 domyślnie może wykonać do dwóch dodatkowych prób na wywołanie metody. Step17 wyłącza retry SDK, przerywa pobieranie po 429 i zapisuje próbę w szyfrowanym archiwum. Lokalne ponowienia oceny poświadczonego archiwum mają backoff 2, 4, 8, 16 i do 24 godzin. Nowy artifact kwalifikuje się do natychmiastowej oceny. Po pobraniu z kolejki ponowna kwalifikacja meczu następuje po 30, 48, maksymalnie 72 godzinach albo po wskazanym przez PitchAPI dłuższym Retry-After.
 
-GitHub potwierdza inne aktywne zaplanowane workflow z dostępem do PitchAPI, w tym Step16 osiem lig, M0 postmatch, V3 Native, V3R, Step14 C, three-league daily, UCL i historyczny backfill. Wspólny limit planu, wszystkie procesy poza repozytorium i rzeczywista liczba żądań po retry SDK nie są widoczne w receipts. Limit 33 jest limitem jednego Step17, nie saldem konta. Wobec braku wiarygodnego salda opcja P0 w Step17 wymaga jawnego przydziału w zmiennej repozytorium `KB3_STEP17_SETTLEMENT_CALL_BUDGET` (17–33, obejmuje cały przebieg) i sekretu Actions `KB3_STEP17_SETTLEMENT_BATCH`. Przydział 17 może zużyć się w całości na katalog i terminarze. Ustaw przydział dopiero po uzgodnieniu limitu aktualnego planu z pozostałymi aktywnymi procesami. Żadna część wdrożenia poniżej nie potrzebuje płatnego API.
+GitHub potwierdza inne zaplanowane workflow z dostępem do PitchAPI, w tym Step16 osiem lig, M0 postmatch, V3 Native, V3R, Step14 C, three-league daily, UCL i historyczny backfill. Odczyt receipt z 7 grudnia daje 31 użytych wywołań Step17 z technicznego pułapu 33. Do ustalenia dostępnego budżetu potrzebny jest odczyt limitu lub zasad fair use, zużycia i okresu odnowienia dla używanego konta oraz uwzględnienie pozostałych procesów, także spoza repozytorium. Receipt opisuje jeden cykl i nie pokazuje tego salda.
 
-Przy włączaniu transportu przekaż wyłącznie minimalne tożsamości meczów jako sekret Actions. Każda partia działa w naturalnym uruchomieniu Step17 przez jedną datę UTC. Step17 ponownie sprawdza ligę, ID, drużyny, kickoff i status. W publicznym receipt pojawiają się tylko agregaty. Proces zachowuje istniejące szyfrowanie oryginalnych odpowiedzi dla właściciela. Wykonaj polecenie z UserLAnd dopiero po ustawieniu zweryfikowanego przydziału i wdrożeniu workflow z PR na main:
+## Jednorazowe włączenie automatycznego transportu
+
+Po scaleniu #213 i potwierdzeniu przydziału wykonaj w terminalu z dostępem do zmiennych Actions repozytorium:
 
 ```bash
-set -o pipefail
-"$KB3_PY" -m scripts.kb3_p2_native_owner_cycle --config "$KB3_CONFIG" \
-  --export-step17 "$(date -u -d tomorrow +%F)" \
-  | gh secret set KB3_STEP17_SETTLEMENT_BATCH --repo karolbarankiewicz1984-ui/kb-score-3
+KB3_REPO=karolbarankiewicz1984-ui/kb-score-3
+read -r -p 'Potwierdzony całkowity przydział na jeden cykl Step17 (18–33): ' KB3_BUDGET
+[[ "$KB3_BUDGET" =~ ^(1[89]|2[0-9]|3[0-3])$ ]] &&
+  gh variable set KB3_STEP17_SETTLEMENT_CALL_BUDGET --body "$KB3_BUDGET" --repo "$KB3_REPO"
 ```
 
-Mechanizm nie ponawia płatnych runów przy push ani przez rerun Actions. Watchdog #211 można odebrać osobno po scaleniu. Opóźniony lub nieudany schedule oznacza oczekiwanie na kolejny potwierdzony cykl i odnowienie partii, jeżeli jest nadal potrzebna.
+Przydział obejmuje katalog, terminarze, rozliczenia i pozostałe obserwacje xG, również przy pustej kolejce. Do 17 wywołań zużywają katalog i terminarze. Dlatego przydział 17 wystarcza do zebrania podstawowych źródeł, a przy pełnych ośmiu ligach zeruje miejsce na priorytetowe statystyki. Zmienna `KB3_STEP17_SETTLEMENT_ENABLED` włącza stosowanie przydziału. Ustaw ją po odebraniu publikacji z telefonu.
 
-## Aktualizacja Androida w istniejącym UserLAnd
+Na istniejącym UserLAnd przygotuj token GitHub ograniczony do `kb-score-3` z uprawnieniem repozytorium **Secrets: Read and write**. Zapisz go w prywatnym pliku poza checkoutem. Ten token obsługuje wyłącznie publikację partii. Główny cykl używa dotychczasowego logowania `gh`.
+
+```bash
+KB3_REPO=karolbarankiewicz1984-ui/kb-score-3
+KB3_CODE=$(tmux display-message -p -t kb3-p0 '#{pane_current_path}')
+tmux display-message -p -t kb3-p0 '#{pane_start_command}'
+read -r -p 'Ścieżka używanego Pythona: ' KB3_PY
+read -r -p 'Ścieżka używanego config JSON: ' KB3_OLD_CONFIG
+KB3_SHA=$(gh pr view 213 --repo "$KB3_REPO" --json state,mergeCommit \
+  --jq 'select(.state == "MERGED") | .mergeCommit.oid')
+KB3_CONFIG="$HOME/kb3-step17-queue-${KB3_SHA:0:12}.json"
+KB3_QUEUE_TOKEN_FILE="$HOME/.config/kb3/step17-queue-token"
+(
+  set -e -o noclobber
+  umask 077
+  mkdir -p "$(dirname "$KB3_QUEUE_TOKEN_FILE")"
+  read -rs -p 'Token GitHub do publikacji sekretu: ' KB3_QUEUE_TOKEN
+  printf '\n'
+  test -n "$KB3_QUEUE_TOKEN"
+  printf '%s\n' "$KB3_QUEUE_TOKEN" > "$KB3_QUEUE_TOKEN_FILE"
+)
+```
+
+Poczekaj na `IDLE` w `worker/heartbeat.json` w katalogu `state` i zatrzymaj writer przez Ctrl+C w `tmux attach -t kb3-p0`. Działający panel może pozostać otwarty. Poniższe polecenia wykorzystują istniejący checkout i dotychczasowy stan, w tym A7. Użyj ich po zapisaniu tokenu.
+
+```bash
+(
+  set -e
+  [[ "$KB3_SHA" =~ ^[0-9a-f]{40}$ ]]
+  test -x "$KB3_PY" && test -f "$KB3_OLD_CONFIG" && test -s "$KB3_QUEUE_TOKEN_FILE" || exit 1
+  if tmux has-session -t '=kb3-p0' 2>/dev/null; then
+    printf '%s\n' 'Najpierw zatrzymaj istniejący writer.' >&2
+    exit 1
+  fi
+  test -z "$(git -C "$KB3_CODE" status --porcelain)"
+  git -C "$KB3_CODE" fetch --filter=blob:none --depth=1 origin "$KB3_SHA"
+  git -C "$KB3_CODE" checkout --detach "$KB3_SHA"
+  umask 077
+  "$KB3_PY" - "$KB3_OLD_CONFIG" "$KB3_CONFIG" "$KB3_SHA" "$KB3_QUEUE_TOKEN_FILE" <<'PYTHON'
+import json
+import sys
+from pathlib import Path
+
+old, new, sha, token_file = sys.argv[1:]
+config = json.loads(Path(old).read_text())
+config.update(code_sha=sha, step17_secret_token_file=token_file)
+with Path(new).open("x") as stream:
+    json.dump(config, stream)
+PYTHON
+  tmux new-session -d -s kb3-p0 -c "$KB3_CODE" \
+    "$KB3_PY" -m scripts.kb3_p2_native_owner_cycle --config "$KB3_CONFIG" --follow
+)
+tmux capture-pane -p -t kb3-p0
+```
+
+Po `STEP17_QUEUE_PUBLISHED` w aktualnym dniu UTC włącz wykorzystanie kolejki w Actions:
+
+```bash
+gh variable set KB3_STEP17_SETTLEMENT_ENABLED --body true --repo "$KB3_REPO"
+gh run list --repo "$KB3_REPO" --workflow kb3-step17-native-xg-eight-daily.yml \
+  --branch main --event schedule --limit 3
+```
+
+Writer publikuje odświeżoną partię po udanym pełnym cyklu, zwykle raz na godzinę. Powtórzenie tej samej partii pomija zapis, a następny pełny cykl ponawia nieudaną publikację. Obudzenie przez panel nadal obsługuje lokalny backfill. Partia zawiera tylko minimalne tożsamości potwierdzonych, dojrzałych meczów i wygasa z końcem dnia UTC. Świeżą partię GitHub odczytuje przy kolejkowaniu naturalnego uruchomienia. Działający UserLAnd musi opublikować ją przed zaplanowanym runem około 06:41 UTC. Push, rerun i manualny dispatch nie odtwarzają partii rozliczeń. Publiczny receipt zawiera agregaty `requested`, `attempted`, `outcomes` i `run_call_budget`. Po naturalnym cyklu sprawdź te pola oraz `settlement_backlog` w `--diagnose` na telefonie po odebraniu archiwum.
+
+Wyłączenie priorytetu w Actions `gh variable set KB3_STEP17_SETTLEMENT_ENABLED --body false --repo "$KB3_REPO"`. Aby zatrzymać także transmisję, usuń `step17_secret_token_file` z używanego configu i wznów tego samego writera. Następnie można usunąć partię poleceniem `gh secret delete KB3_STEP17_SETTLEMENT_BATCH --repo "$KB3_REPO"` z konta mającego dostęp do sekretów.
+
+## Procedura pierwotnej aktualizacji P0 na Androidzie
+
+Właściciel zakończył tę procedurę 8 grudnia. Do włączenia kolejki w działającym UserLAnd służy powyższa procedura jednorazowa.
 
 Pracuj w istniejącej instancji Debian. Użyj tego samego interpretera i pliku `--config`, z którymi działa sesja `kb3`. Ścieżki lokalne zależą od instalacji. Polecenia poniżej tworzą odrębny katalog kodu i kopię konfiguracji wskazującą na ten sam stan. Stary kod, konfiguracja i A7 pozostają dostępne do powrotu.
 
