@@ -4,14 +4,16 @@ No PitchAPI requests, no private keys or plaintext provider records sent to GitH
 Only SHA-256 commitments are published by the dedicated host workflow.
 """
 from __future__ import annotations
+from collections import defaultdict
 from dataclasses import asdict
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 import hashlib, io, json, os, re, subprocess, time, zipfile
+from urllib.error import HTTPError
 
 from src.kb3_pit_ledger import as_utc, canonical
-from src.kb3_p2_count_research import Observation, digest, require, checked_fixture
+from src.kb3_p2_count_research import Observation, digest, fixture_identity, require, checked_fixture
 from src.kb3_p2_source_contract import Fixture, HostProof, Source, SCOPES
 from src.kb3_pitch_uefa_evidence import restore
 from src.kb3_step16_m0_720_calibration import REPO, _gh_json
@@ -35,13 +37,25 @@ def stamp(t=None):
 
 
 def write_once(path, body):
-    path.parent.mkdir(parents=True,exist_ok=True)
-    raw=canonical(body)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    raw = canonical(body)
     if path.exists():
-        require(path.read_bytes()==raw,"LOCAL_EVIDENCE_CHANGED")
-    else:
-        with path.open("xb") as f:
-            f.write(raw)
+        require(path.read_bytes() == raw, "LOCAL_EVIDENCE_CHANGED")
+        return
+    with NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False) as stream:
+        temporary = Path(stream.name)
+    try:
+        with temporary.open("wb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        # Publish completed bytes atomically without replacing an immutable receipt.
+        try:
+            os.link(temporary, path)
+        except FileExistsError:
+            require(path.read_bytes() == raw, "LOCAL_EVIDENCE_CHANGED")
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 class ProofStore:
@@ -93,6 +107,26 @@ def artifact_id(token,run,name):
     return matches[0] if matches else None
 
 
+def cached_source(cache, aid):
+    meta = json.loads((cache / (str(aid) + ".json")).read_bytes())
+    raw = (cache / (str(aid) + ".zip")).read_bytes()
+    require(meta["artifact_id"] == aid
+            and as_utc(meta["host_created_at_utc"]) <= now()
+            and hashlib.sha256(raw).hexdigest() == meta["artifact_sha256"],
+            "SOURCE_CACHE_DIGEST_OR_CLOCK_DRIFT")
+    return raw, meta
+
+
+def latest_cached_source(_token, cache):
+    entries = []
+    for path in cache.glob("*.json"):
+        if path.stem.isdecimal() and path.with_suffix(".zip").is_file():
+            meta = json.loads(path.read_bytes())
+            entries.append((as_utc(meta["host_created_at_utc"]), int(path.stem)))
+    require(bool(entries), "NO_VERIFIED_STEP17_SOURCE_IN_CACHE")
+    return cached_source(cache, max(entries)[1])
+
+
 def latest_source(token,cache):
     for run in sorted(runs(token,SOURCE_WORKFLOW),key=lambda r:as_utc(r["created_at"]),reverse=True):
         if run.get("conclusion")!="success":
@@ -103,10 +137,7 @@ def latest_source(token,cache):
         path=cache/(str(aid)+".zip")
         meta_path=cache/(str(aid)+".json")
         if path.exists() and meta_path.exists():
-            meta=json.loads(meta_path.read_bytes())
-            raw=path.read_bytes()
-            require(meta["artifact_id"]==aid and hashlib.sha256(raw).hexdigest()==meta["artifact_sha256"],
-                    "SOURCE_CACHE_DIGEST_DRIFT")
+            raw, meta = cached_source(cache, aid)
         else:
             t=now()
             raw,meta=_read_host_archive(aid,token,now=t,deadline=t+timedelta(seconds=1),
@@ -131,25 +162,35 @@ def publish(token,pins,store,*,timeout=180):
         return existing
     nonce=digest(missing)
     title="KB3 native commitments "+nonce
-    started=now()
-    env={**os.environ,"GH_TOKEN":token}
-    subprocess.run(["gh","workflow","run",HOST_WORKFLOW,"--repo",REPO,"--ref","main","--json"],
-                   input=json.dumps({"pins":",".join(missing),"nonce":nonce}),
-                   text=True,env=env,capture_output=True,check=True)
+    def matching():
+        return [r for r in runs(token, HOST_WORKFLOW) if r.get("display_title") == title
+                and r.get("event") == "workflow_dispatch"
+                and (r.get("status") != "completed" or r.get("conclusion") == "success")]
+
+    found = matching()
+    recent = now() - timedelta(minutes=3)
+    if not any(r.get("status") != "completed" or as_utc(r["created_at"]) >= recent
+               or artifact_id(token, r, HOST_ARTIFACT) is not None for r in found):
+        env={**os.environ,"GH_TOKEN":token}
+        subprocess.run(["gh","workflow","run",HOST_WORKFLOW,"--repo",REPO,"--ref","main","--json"],
+                       input=json.dumps({"pins":",".join(missing),"nonce":nonce}),
+                       text=True,env=env,capture_output=True,check=True)
     until=time.monotonic()+timeout
     while time.monotonic()<until:
-        found=[r for r in runs(token,HOST_WORKFLOW) if r.get("display_title")==title
-               and r.get("event")=="workflow_dispatch"
-               and as_utc(r["created_at"])>=started-timedelta(seconds=5)]
-        for run in found:
+        for run in matching():
             if run.get("status")=="completed":
-                require(run.get("conclusion")=="success","NATIVE_HOST_WORKFLOW_FAILED")
                 aid=artifact_id(token,run,HOST_ARTIFACT)
                 if aid is None:
                     continue
                 t=now()
-                raw,meta=_read_host_archive(aid,token,now=t,deadline=t+timedelta(seconds=1),
-                                            name=HOST_ARTIFACT,limit=128*1024)
+                try:
+                    raw,meta=_read_host_archive(aid,token,now=t,deadline=t+timedelta(seconds=1),
+                                                name=HOST_ARTIFACT,limit=128*1024)
+                except HTTPError as exc:
+                    expected = f"{API}/actions/artifacts/{aid}"
+                    if exc.code == 404 and exc.url == expected:
+                        continue
+                    raise
                 with zipfile.ZipFile(io.BytesIO(raw)) as z:
                     require(z.namelist()==["commitments.json"] and
                             z.read("commitments.json")==canonical(missing),
@@ -162,7 +203,7 @@ def publish(token,pins,store,*,timeout=180):
     raise ValueError("NATIVE_HOST_WORKFLOW_TIMEOUT")
 
 
-def source_records(raw,meta,key,store,*,from_day):
+def source_records(raw,meta,key,store,*,from_day,coverage=None):
     """Restore only the original eight-league capture members; never return raw to host.
 
     All normalized proofs inherit the *actual* archive upload timestamp, never
@@ -171,6 +212,8 @@ def source_records(raw,meta,key,store,*,from_day):
     host=as_utc(meta["host_created_at_utc"])
     schedules={}
     results=[]
+    if coverage is not None:
+        coverage.update(fixtures={}, attempts=defaultdict(list))
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         names=z.namelist()
         require(len(names)==len(set(names)),"SOURCE_ZIP_DUPLICATE_MEMBERS")
@@ -203,13 +246,16 @@ def source_records(raw,meta,key,store,*,from_day):
                 require(observed<=host,"SOURCE_AFTER_HOST")
                 for m in rec["payload"]["matches"]:
                     status=m["status"]
-                    if status not in ("finished","scheduled","not_started","upcoming"):
+                    schedulable = status in ("scheduled", "not_started", "upcoming")
+                    if not schedulable and status != "finished" and coverage is None:
                         continue
                     f=Fixture(scope,m["id"],m["home_team"]["id"],m["away_team"]["id"],
-                              m["time_utc"],"finished" if status=="finished" else "scheduled")
+                              m["time_utc"],"scheduled" if schedulable else status)
                     checked_fixture(f)
                     require(f.match_id not in fixtures,"SOURCE_FIXTURE_ID_COLLISION")
                     fixtures[f.match_id]=f
+                    if coverage is not None and latest:
+                        coverage["fixtures"][f.scope, f.match_id] = f
                     if (latest and season=="2026/2027" and f.status=="scheduled"
                             and host-observed<=timedelta(days=2)
                             and host < as_utc(f.kickoff_utc)<=host+timedelta(days=4)):
@@ -222,9 +268,23 @@ def source_records(raw,meta,key,store,*,from_day):
                         schedules[(f.scope,f.match_id)]=(f,proof)
             for rec in receipts:
                 parts=rec["resource"].split(":")
-                if len(parts)!=4 or parts[:3]!=["pitchapi","step17xg","stats"]:
+                if len(parts)!=4 or parts[:2]!=["pitchapi","step17xg"]:
                     continue
                 f=fixtures.get(parts[3])
+                if parts[2] == "settlement-attempt" and coverage is not None:
+                    attempt = rec["payload"]
+                    require(f is not None and f.status == "finished"
+                            and attempt.get("status") in ("FETCHED", "SOURCE_ERROR", "RATE_LIMIT")
+                            and as_utc(rec["completed_at_utc"]) <= host,
+                            "SOURCE_SETTLEMENT_ATTEMPT_INVALID")
+                    delay = attempt.get("retry_after_seconds")
+                    require(delay is None or (type(delay) is int and delay >= 0),
+                            "SOURCE_SETTLEMENT_RETRY_INVALID")
+                    coverage["attempts"][digest(fixture_identity(f))].append(
+                        {"at": rec["completed_at_utc"], "status": attempt["status"],
+                         "retry_after_seconds": delay})
+                if parts[2] != "stats":
+                    continue
                 if f is None or f.status!="finished":
                     continue
                 pin=rec["payload_sha256"]
