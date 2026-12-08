@@ -94,13 +94,8 @@ def project(state):
                 for v in scores.values():
                     need(set(v) == {"brier","log_loss"} and all(type(a) in (float,int) and math.isfinite(a) and a >= 0 for a in v.values()) and v["brier"] <= 2)
                 settlement_hashes.append(s["settlement_sha256"])
-                correctness = {}
-                for model, p_model in p.items():
-                    if p_model["p_win"] == p_model["p_loss"]:
-                        correctness[model] = None
-                    else:
-                        correctness[model] = ("WIN" if p_model["p_win"] > p_model["p_loss"]
-                                              else "LOSS") == s["outcome"]
+                correctness = {model: ("WIN" if v["p_win"] >= v["p_loss"] else "LOSS") == s["outcome"]
+                               for model, v in p.items()}
                 row.update(outcome=s["outcome"], count=s["count"], settled_at=s["settled_at_utc"],
                            scores=scores, model_correct=correctness)
             else:

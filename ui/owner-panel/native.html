@@ -88,7 +88,7 @@ function render(){const target=$("content");target.replaceChildren();if(!data){t
  for(const r of group){const item=node("section",undefined,"market-row");item.append(node("strong",names[r.market]+" · "+r.line.replace(".",",")));
  const table=node("table"),head=node("tr");for(const h of ["Model","Powyżej","Poniżej",...(r.outcome===null?[]:["Trafność"])])head.append(node("th",h));table.append(head);
  for(const m of selectedModels){const p=r.probabilities[m];if(Math.max(p.p_win,p.p_loss)<threshold)continue;const tr=node("tr");tr.append(node("td",shortModels[m]),node("td",pct(p.p_win)),node("td",pct(p.p_loss)));
- if(r.outcome!==null){const hit=r.model_correct?.[m];tr.append(node("td",hit===true?"Trafiona":hit===false?"Nietrafiona":"Remis P"))}
+ if(r.outcome!==null){const hit=r.model_correct?.[m];tr.append(node("td",hit===true?"Trafiona":hit===false?"Nietrafiona":"Brak oceny"))}
  table.append(tr)}
  item.append(table);
  if(r.outcome===null){

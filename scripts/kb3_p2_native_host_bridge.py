@@ -8,7 +8,7 @@ from collections import defaultdict
 from dataclasses import asdict
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 import hashlib, io, json, os, re, subprocess, time, zipfile
 from urllib.error import HTTPError
 
@@ -37,13 +37,25 @@ def stamp(t=None):
 
 
 def write_once(path, body):
-    path.parent.mkdir(parents=True,exist_ok=True)
-    raw=canonical(body)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    raw = canonical(body)
     if path.exists():
-        require(path.read_bytes()==raw,"LOCAL_EVIDENCE_CHANGED")
-    else:
-        with path.open("xb") as f:
-            f.write(raw)
+        require(path.read_bytes() == raw, "LOCAL_EVIDENCE_CHANGED")
+        return
+    with NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False) as stream:
+        temporary = Path(stream.name)
+    try:
+        with temporary.open("wb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        # Publish completed bytes atomically without replacing an immutable receipt.
+        try:
+            os.link(temporary, path)
+        except FileExistsError:
+            require(path.read_bytes() == raw, "LOCAL_EVIDENCE_CHANGED")
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 class ProofStore:

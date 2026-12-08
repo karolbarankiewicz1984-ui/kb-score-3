@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import io,json,sqlite3,unittest,zipfile
 
-from scripts.kb3_p2_native_host_bridge import ProofStore,source_records,stamp,publish
+from scripts.kb3_p2_native_host_bridge import ProofStore,source_records,stamp,publish,write_once
 from scripts.kb3_p2_native_owner_cycle import atomic, cycle, run, reviews, a7_fits_match
 from scripts.kb3_p2_native_settlement import priority_fixtures
 from src.kb3_p2_count_research import Observation,digest
@@ -134,6 +134,19 @@ class OwnerCycleTests(unittest.TestCase):
             bad=json.loads(original)["probabilities"]
             del bad["poisson"]["p_push"]
             self.assertFalse(ledger.probabilities_match(bad,expected))
+
+    def test_interrupted_immutable_write_retries_without_partial_receipt(self):
+        with TemporaryDirectory() as td:
+            path = Path(td) / "proof.json"
+            with patch("scripts.kb3_p2_native_host_bridge.os.link", side_effect=OSError("interrupted")):
+                with self.assertRaises(OSError):
+                    write_once(path, {"value":1})
+            self.assertFalse(path.exists())
+            write_once(path, {"value":1})
+            write_once(path, {"value":1})
+            with self.assertRaisesRegex(ValueError, "LOCAL_EVIDENCE_CHANGED"):
+                write_once(path, {"value":2})
+            self.assertEqual(json.loads(path.read_bytes()), {"value":1})
 
     def test_waiting_missing_key_no_github(self):
         with TemporaryDirectory() as td,patch("scripts.kb3_p2_native_owner_cycle.gh_token") as token:
