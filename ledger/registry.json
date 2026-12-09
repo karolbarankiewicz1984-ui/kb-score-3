@@ -508,6 +508,15 @@
             "host_created_at_utc": "2026-12-06T15:50:30.000000Z"
           }
         },
+        "ab2b8e2a23dd0bbd60d0824d4bb9cbe0dd75898384c9eb56083391c14f1cb3ab": {
+          "at": "2026-12-09T21:23:18.035593Z",
+          "pin": "4c7d134a5ce5725f0e5601593466cc4e00d5aacfbc93b9fe7158b24749e6883c",
+          "proof": {
+            "artifact_id": 16336579763,
+            "artifact_sha256": "5b9acb1a9df577a040cab7b95c32757cef8a18bde42f18979967f0fa62f5904f",
+            "host_created_at_utc": "2026-12-09T21:23:19.000000Z"
+          }
+        },
         "acccc6341ddd57aee9e15a5e5d1d3c4aa1edf5b57397007547939c5a76dcaade": {
           "at": "2026-12-08T07:45:19.858561Z",
           "pin": "52177c4523c8f7ed01feab167041c82502e7b5ac3b48d3468160dd48dde36230",
