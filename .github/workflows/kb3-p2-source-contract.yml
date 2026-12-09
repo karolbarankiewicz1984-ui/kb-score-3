@@ -12,6 +12,8 @@ on:
       - scripts/kb3_p2_native_retro_train.py
       - scripts/kb3_p2_native_host_bridge.py
       - scripts/kb3_p2_native_owner_cycle.py
+      - scripts/kb3_p2_native_settlement.py
+      - src/kb3_p2_settlement_priority.py
       - scripts/install_kb3_native_cycle.ps1
       - .github/workflows/kb3-p2-native-commitments.yml
       - tests/test_kb3_p2_source_*.py
@@ -31,6 +33,8 @@ on:
       - scripts/kb3_p2_native_retro_train.py
       - scripts/kb3_p2_native_host_bridge.py
       - scripts/kb3_p2_native_owner_cycle.py
+      - scripts/kb3_p2_native_settlement.py
+      - src/kb3_p2_settlement_priority.py
       - scripts/install_kb3_native_cycle.ps1
       - .github/workflows/kb3-p2-native-commitments.yml
       - tests/test_kb3_p2_source_*.py

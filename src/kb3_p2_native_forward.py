@@ -123,17 +123,30 @@ class NativeResearch(Research):
         if sorted(p["period"] for p in periods)!=["All","FirstHalf","SecondHalf"]:
             return Count("UNKNOWN",None,"NATIVE_RESULT_PERIODS_NOT_EXACT")
         by_label={p["period"]:p for p in periods}
-        counts={}
-        for field in FIELDS:
-            a,b,c=(pair(by_label[label],field) for label in ("All","FirstHalf","SecondHalf"))
-            if any(x[0] is None for x in (a,b,c)) or a[2]!=b[2] or a[2]!=c[2]:
-                return Count("UNKNOWN",None,"NATIVE_RESULT_FIELD_OR_FORMAT_UNAVAILABLE")
-            if a[0]!=tuple(b[0][i]+c[0][i] for i in range(2)):
-                return Count("QUARANTINE",None,"NATIVE_RESULT_HALVES_DISAGREE")
-            counts[field]=a[0]
-        if any(s>t for s,t in zip(counts["ShotsOnTarget"],counts["total_shots"])):
-            return Count("QUARANTINE",None,"NATIVE_RESULT_SHOTS_INCONSISTENT")
-        value=sum(counts[market.target])
+        def exact_halves(field):
+            all_count, first, second = (pair(by_label[label], field)
+                                        for label in ("All", "FirstHalf", "SecondHalf"))
+            if (any(item[0] is None for item in (all_count, first, second))
+                    or all_count[2] != first[2] or all_count[2] != second[2]):
+                return Count("UNKNOWN", None, "NATIVE_RESULT_FIELD_OR_FORMAT_UNAVAILABLE")
+            if all_count[0] != tuple(x + y for x, y in zip(first[0], second[0])):
+                return Count("QUARANTINE", None, "NATIVE_RESULT_HALVES_DISAGREE")
+            return Count("PASS", all_count[0], "NATIVE_STATISTIC_ONLY")
+
+        count = exact_halves(market.target)
+        if count.status != "PASS":
+            return count
+        if market.target in ("ShotsOnTarget", "total_shots"):
+            other_field = "total_shots" if market.target == "ShotsOnTarget" else "ShotsOnTarget"
+            other = exact_halves(other_field)
+            if other.status == "QUARANTINE":
+                return other
+            if other.status == "PASS":
+                shots, on_target = ((count.value, other.value) if market.target == "total_shots"
+                                    else (other.value, count.value))
+                if any(on > total for on, total in zip(on_target, shots)):
+                    return Count("QUARANTINE", None, "NATIVE_RESULT_SHOTS_INCONSISTENT")
+        value = sum(count.value)
         if value>999_999_999:
             return Count("QUARANTINE",None,"NATIVE_RESULT_COUNT_BOUND")
         return Count("PASS",value,"NATIVE_STATISTIC_ONLY")

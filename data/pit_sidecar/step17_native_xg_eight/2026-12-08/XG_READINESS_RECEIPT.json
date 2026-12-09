@@ -1,0 +1,1291 @@
+{
+  "auto_promotion": false,
+  "cumulative_verified_xg_matches": 184,
+  "current_2026_capture_is_NOT_historic_2023_25_PIT": true,
+  "encrypted_source_sha256": "d5403def6584d8830b34162276bf0e9eac193eb4daa4f38ad04b506b61e82789",
+  "future_form5_coverage": {
+    "complete_last5_both_team_xg": 0,
+    "future_targets_scanned": 29,
+    "missing_by_country": {
+      "BEL": 3,
+      "ESP": 5,
+      "FRA": 2,
+      "GER": 6,
+      "ITA": 3,
+      "NED": 2,
+      "POL": 4,
+      "TUR": 4
+    },
+    "research_only_no_fitted_xg_model": true
+  },
+  "gate17": "PENDING",
+  "hard_limit_calls": 33,
+  "last5_priority_shadow_comparison": {
+    "additional_api_calls": 0,
+    "baseline_selected_count": 8,
+    "observed_baseline_complete_last5_after_real_capture": 0,
+    "overlap_exact_native_pairs": 1,
+    "priority_different_native_pairs": 7,
+    "priority_live_activated": false,
+    "priority_meta": {
+      "activated_in_live": false,
+      "candidates": 132,
+      "max_provider_calls": 33,
+      "no_network": true,
+      "score_missing_last5": 2.4667044897126313,
+      "selected_pairs": 8,
+      "training_allowed": false
+    },
+    "priority_real_outcome_verified": false,
+    "priority_selected_count": 8,
+    "research_not_training": true,
+    "source": "IDENTICAL_REAL_FIXTURES_SAME_OBSERVATION_CUTOFF",
+    "theoretical_if_all_success": {
+      "additional_provider_calls": 0,
+      "baseline_if_all_selected_xg_pairs_validate": 0,
+      "counterfactual_gain_if_all_valid": 0,
+      "current_verified_last5": 0,
+      "experimental_if_all_selected_xg_pairs_validate": 0,
+      "model_fit_or_promotion": false,
+      "only_a_theoretical_ceiling_not_observed_gain": true,
+      "targets": 29
+    }
+  },
+  "leagues": [
+    "ESP",
+    "ITA",
+    "GER",
+    "FRA",
+    "NED",
+    "BEL",
+    "TUR",
+    "POL"
+  ],
+  "missing_catalog_leagues": [],
+  "missing_id_inventory_source": "SAME_AUTHENTIC_FIXTURE_GROUPS_NO_EXTRA_API",
+  "network_calls": 33,
+  "new_shots_stats_xg_verified": 8,
+  "observed_at_utc": "2026-12-08T18:59:27.090817Z",
+  "original_catboost_noxg_modified": false,
+  "original_m0_modified": false,
+  "original_provider_published_at_not_known": true,
+  "partial_source_coverage_research_only": false,
+  "prior_matches_selected": 8,
+  "protected_premier_league_TEST_2026_27_requested": false,
+  "provider_error_types": {},
+  "real_missing_last5_predecessor_ids": [
+    {
+      "both_teams_last5_verified": false,
+      "country": "BEL",
+      "kickoff_utc": "2026-12-11T19:45:00Z",
+      "target_provider_match_id": "m_0gX3Nz",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_3DtXWR",
+            "m_2SxIxt",
+            "m_2mTlRY",
+            "m_3bo24D",
+            "m_0Zyf5p"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_3DtXWR",
+            "m_0Zyf5p"
+          ],
+          "native_team_id": "t_3rAYPk"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_3B1YkJ",
+            "m_47zSbe",
+            "m_4Avmz7",
+            "m_1X9Ter",
+            "m_38393v"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_47zSbe",
+            "m_38393v"
+          ],
+          "native_team_id": "t_3o2Gex"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "BEL",
+      "kickoff_utc": "2026-12-12T15:00:00Z",
+      "target_provider_match_id": "m_1QPjLB",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_0lEnns",
+            "m_10jYg0",
+            "m_23nahk",
+            "m_4CxQAt",
+            "m_0Zyf5p"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_0lEnns",
+            "m_0Zyf5p"
+          ],
+          "native_team_id": "t_2Ylrj9"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_3DtXWR",
+            "m_0pIsi0",
+            "m_1IihxY",
+            "m_4JyHOG",
+            "m_16NpKG"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_3DtXWR"
+          ],
+          "native_team_id": "t_3F5Qx8"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "BEL",
+      "kickoff_utc": "2026-12-12T17:15:00Z",
+      "target_provider_match_id": "m_2Hy6xo",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_2vgOAX",
+            "m_1fI6f1",
+            "m_23nahk",
+            "m_0A4Iq5",
+            "m_1hmK9X"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_1fI6f1",
+            "m_0A4Iq5",
+            "m_1hmK9X"
+          ],
+          "native_team_id": "t_0E5vxj"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_2rCZIv",
+            "m_47zSbe",
+            "m_15S8J5",
+            "m_20rWJL",
+            "m_0FU6Yt"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_2rCZIv",
+            "m_47zSbe",
+            "m_15S8J5",
+            "m_0FU6Yt"
+          ],
+          "native_team_id": "t_1vesUg"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "ESP",
+      "kickoff_utc": "2026-12-09T19:00:00Z",
+      "target_provider_match_id": "m_19qggZ",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_01uOvF",
+            "m_29RFV7",
+            "m_0iaTdE",
+            "m_2s2FJD",
+            "m_34Q5mN"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_29RFV7",
+            "m_0iaTdE",
+            "m_2s2FJD",
+            "m_34Q5mN"
+          ],
+          "native_team_id": "t_3kZPrE"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_28uqzt",
+            "m_08z59s",
+            "m_3JKUH6",
+            "m_3pLoZ3",
+            "m_4KvglU"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_28uqzt",
+            "m_08z59s",
+            "m_3JKUH6",
+            "m_4KvglU"
+          ],
+          "native_team_id": "t_17aOG3"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "ESP",
+      "kickoff_utc": "2026-12-11T20:00:00Z",
+      "target_provider_match_id": "m_2431vy",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_4ZGP6b",
+            "m_2Yqjou",
+            "m_4DeisY",
+            "m_3apOTP",
+            "m_3CY7K4"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_4DeisY",
+            "m_3apOTP"
+          ],
+          "native_team_id": "t_4XayA9"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_4Vrs6K",
+            "m_0Ug8cm",
+            "m_3jVoFq",
+            "m_47KsEj",
+            "m_4fAP3c"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_4Vrs6K",
+            "m_0Ug8cm",
+            "m_4fAP3c"
+          ],
+          "native_team_id": "t_2PLTQW"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "ESP",
+      "kickoff_utc": "2026-12-12T13:00:00Z",
+      "target_provider_match_id": "m_4DCoM4",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_3lOups",
+            "m_3rnAZg",
+            "m_1MrgIP",
+            "m_3apOTP",
+            "m_4b9xEU"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_3lOups",
+            "m_1MrgIP",
+            "m_3apOTP",
+            "m_4b9xEU"
+          ],
+          "native_team_id": "t_1cpTpB"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_28uqzt",
+            "m_3N7OsF",
+            "m_3jVoFq",
+            "m_1wSi73",
+            "m_0LxVGC"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_28uqzt",
+            "m_3N7OsF",
+            "m_0LxVGC"
+          ],
+          "native_team_id": "t_0NnBSa"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "ESP",
+      "kickoff_utc": "2026-12-12T15:15:00Z",
+      "target_provider_match_id": "m_03ixj1",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_28uqzt",
+            "m_08z59s",
+            "m_3JKUH6",
+            "m_3pLoZ3",
+            "m_4KvglU"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_28uqzt",
+            "m_08z59s",
+            "m_3JKUH6",
+            "m_4KvglU"
+          ],
+          "native_team_id": "t_17aOG3"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_1Phfld",
+            "m_3WXB3J",
+            "m_2xAkEu",
+            "m_4ChvE9",
+            "m_0i0ZRd"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_1Phfld",
+            "m_0i0ZRd"
+          ],
+          "native_team_id": "t_4SV4jg"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "ESP",
+      "kickoff_utc": "2026-12-12T17:30:00Z",
+      "target_provider_match_id": "m_4JNDaw",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_0ntmar",
+            "m_0fuQ35",
+            "m_4fVjJA",
+            "m_2xAkEu",
+            "m_1FwCGv"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_0ntmar",
+            "m_4fVjJA"
+          ],
+          "native_team_id": "t_32jSEF"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_4ZGP6b",
+            "m_29RFV7",
+            "m_25yFU8",
+            "m_0cvasI",
+            "m_0c2nEn"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_29RFV7",
+            "m_0cvasI",
+            "m_0c2nEn"
+          ],
+          "native_team_id": "t_2DcXQn"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "FRA",
+      "kickoff_utc": "2026-12-11T19:45:00Z",
+      "target_provider_match_id": "m_2CxXPa",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_3MY6tQ",
+            "m_2M85c1",
+            "m_39zXtJ",
+            "m_2vsKSO",
+            "m_22n8XS"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_3MY6tQ",
+            "m_39zXtJ",
+            "m_2vsKSO"
+          ],
+          "native_team_id": "t_3t6spd"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_3v8yI3",
+            "m_4g4g9c",
+            "m_3vBvLr",
+            "m_1ronn6",
+            "m_0h9fte"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_1ronn6"
+          ],
+          "native_team_id": "t_2Vc7mg"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "FRA",
+      "kickoff_utc": "2026-12-12T16:15:00Z",
+      "target_provider_match_id": "m_3IWMkY",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_4BiPXT",
+            "m_1oxRzF",
+            "m_11vVyC",
+            "m_1ronn6",
+            "m_18Uw0k"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_1oxRzF",
+            "m_11vVyC",
+            "m_1ronn6"
+          ],
+          "native_team_id": "t_0LMnwp"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_3MY6tQ",
+            "m_1LWSAq",
+            "m_3qap9x",
+            "m_264TKg",
+            "m_49qvGz"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_3MY6tQ",
+            "m_1LWSAq",
+            "m_3qap9x",
+            "m_264TKg",
+            "m_49qvGz"
+          ],
+          "native_team_id": "t_41iFW3"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "GER",
+      "kickoff_utc": "2026-12-11T19:30:00Z",
+      "target_provider_match_id": "m_20Jxs2",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_4eAZc9",
+            "m_17iYnz",
+            "m_38aXX1",
+            "m_1yCXSs",
+            "m_2PFsh5"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_4eAZc9",
+            "m_17iYnz",
+            "m_38aXX1",
+            "m_2PFsh5"
+          ],
+          "native_team_id": "t_2yQXrt"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_1rTgKX",
+            "m_3Hzh67",
+            "m_1FnTzR",
+            "m_2DSeYr",
+            "m_0ryKWG"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_1rTgKX"
+          ],
+          "native_team_id": "t_1pQZDX"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "GER",
+      "kickoff_utc": "2026-12-12T14:30:00Z",
+      "target_provider_match_id": "m_0CBLpo",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_1rTgKX",
+            "m_3VtobK",
+            "m_0vvP0O",
+            "m_3tJQt1",
+            "m_1cglVW"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_1rTgKX",
+            "m_3VtobK",
+            "m_0vvP0O"
+          ],
+          "native_team_id": "t_1VWvPZ"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_2R6XdR",
+            "m_3PhJyQ",
+            "m_38aXX1",
+            "m_01qGwO",
+            "m_3nK1ag"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_38aXX1",
+            "m_3nK1ag"
+          ],
+          "native_team_id": "t_0iJNOA"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "GER",
+      "kickoff_utc": "2026-12-12T14:30:00Z",
+      "target_provider_match_id": "m_11hdwS",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_2edqUA",
+            "m_0MD4hY",
+            "m_34jUwH",
+            "m_4RiOkV",
+            "m_2nNBty"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_2edqUA",
+            "m_34jUwH",
+            "m_4RiOkV"
+          ],
+          "native_team_id": "t_14USF9"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_4eAZc9",
+            "m_2EPZPi",
+            "m_0k03w6",
+            "m_2zGfLM",
+            "m_4BXbtD"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_4eAZc9",
+            "m_0k03w6",
+            "m_2zGfLM",
+            "m_4BXbtD"
+          ],
+          "native_team_id": "t_386iz1"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "GER",
+      "kickoff_utc": "2026-12-12T14:30:00Z",
+      "target_provider_match_id": "m_1JOwlv",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_2R6XdR",
+            "m_2u1O22",
+            "m_2mXps3",
+            "m_2zGfLM",
+            "m_09f2sq"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_2mXps3",
+            "m_2zGfLM",
+            "m_09f2sq"
+          ],
+          "native_team_id": "t_0qsY4J"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_3UYsVM",
+            "m_17iYnz",
+            "m_3vFZhn",
+            "m_0j8R2e",
+            "m_1njTAO"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_3UYsVM",
+            "m_17iYnz",
+            "m_0j8R2e",
+            "m_1njTAO"
+          ],
+          "native_team_id": "t_3j2hQL"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "GER",
+      "kickoff_utc": "2026-12-12T14:30:00Z",
+      "target_provider_match_id": "m_39cjIA",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_1zayCA",
+            "m_4WDuqr",
+            "m_0vvP0O",
+            "m_4RiOkV",
+            "m_2PFsh5"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_1zayCA",
+            "m_0vvP0O",
+            "m_4RiOkV",
+            "m_2PFsh5"
+          ],
+          "native_team_id": "t_0oqUbb"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_2edqUA",
+            "m_2u1O22",
+            "m_4McNx8",
+            "m_4Ksfe4",
+            "m_1cglVW"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_2edqUA",
+            "m_4McNx8"
+          ],
+          "native_team_id": "t_0x6Gji"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "GER",
+      "kickoff_utc": "2026-12-12T17:30:00Z",
+      "target_provider_match_id": "m_1EwoK6",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_2VD3se",
+            "m_3PhJyQ",
+            "m_0aFyPg",
+            "m_0j8R2e",
+            "m_0ryKWG"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_2VD3se",
+            "m_0aFyPg",
+            "m_0j8R2e"
+          ],
+          "native_team_id": "t_0acTGj"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_1mnJ79",
+            "m_0toF5d",
+            "m_0k03w6",
+            "m_2DSeYr",
+            "m_1njTAO"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_1mnJ79",
+            "m_0toF5d",
+            "m_0k03w6",
+            "m_1njTAO"
+          ],
+          "native_team_id": "t_2g37DO"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "ITA",
+      "kickoff_utc": "2026-12-11T19:45:00Z",
+      "target_provider_match_id": "m_4P6LBN",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_46PtPd",
+            "m_1Kxps6",
+            "m_40elPe",
+            "m_4Qe0mW",
+            "m_2mVrHa"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_46PtPd",
+            "m_1Kxps6",
+            "m_2mVrHa"
+          ],
+          "native_team_id": "t_1YXpHZ"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_3h0vxe",
+            "m_1HNA3N",
+            "m_1PKq2V",
+            "m_3A4n8A",
+            "m_0zvm5Y"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_3A4n8A",
+            "m_0zvm5Y"
+          ],
+          "native_team_id": "t_2ur07g"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "ITA",
+      "kickoff_utc": "2026-12-12T14:00:00Z",
+      "target_provider_match_id": "m_24Iqg9",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_301fHR",
+            "m_398Ugm",
+            "m_0M5Pz1",
+            "m_3A4n8A",
+            "m_3MjGnF"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_301fHR",
+            "m_398Ugm",
+            "m_3A4n8A"
+          ],
+          "native_team_id": "t_3TALFY"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_3gFHXh",
+            "m_2TYAqN",
+            "m_01qIw5",
+            "m_4Qe0mW",
+            "m_1PHYqG"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_01qIw5"
+          ],
+          "native_team_id": "t_3V0mmv"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "ITA",
+      "kickoff_utc": "2026-12-12T17:00:00Z",
+      "target_provider_match_id": "m_0Q8rfJ",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_301fHR",
+            "m_2PpCtR",
+            "m_4TXXCg",
+            "m_4eXnUR",
+            "m_32m5m0"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_301fHR",
+            "m_4eXnUR"
+          ],
+          "native_team_id": "t_20vMky"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_3C2i4b",
+            "m_0fP1BP",
+            "m_4MACO8",
+            "m_4L3dqh",
+            "m_1Z3qMe"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_3C2i4b",
+            "m_4MACO8",
+            "m_4L3dqh"
+          ],
+          "native_team_id": "t_35suku"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "NED",
+      "kickoff_utc": "2026-12-12T15:30:00Z",
+      "target_provider_match_id": "m_2kgTAr",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_3HP8Vz",
+            "m_068FZj",
+            "m_1Sosat",
+            "m_0gM11h",
+            "m_2dR2ia"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_3HP8Vz",
+            "m_0gM11h",
+            "m_2dR2ia"
+          ],
+          "native_team_id": "t_4CovDc"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_1mFoZk",
+            "m_17Fghi",
+            "m_1AYLxx",
+            "m_1coZrO",
+            "m_4OH4hE"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_1AYLxx"
+          ],
+          "native_team_id": "t_0oYO4I"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "NED",
+      "kickoff_utc": "2026-12-12T17:45:00Z",
+      "target_provider_match_id": "m_3TYMvY",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_0xx6US",
+            "m_0uMAMN",
+            "m_1Sosat",
+            "m_3sUZnn",
+            "m_041XzQ"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_0xx6US",
+            "m_0uMAMN",
+            "m_3sUZnn"
+          ],
+          "native_team_id": "t_0maIeN"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_0PkbYM",
+            "m_068FZj",
+            "m_42n8w2",
+            "m_4Uu1Th",
+            "m_4EY4Xg"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_0PkbYM",
+            "m_4EY4Xg"
+          ],
+          "native_team_id": "t_4OA2eZ"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "POL",
+      "kickoff_utc": "2026-12-11T17:00:00Z",
+      "target_provider_match_id": "m_1oxpOe",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_1AoTNX",
+            "m_4PlDeR",
+            "m_42XRoo",
+            "m_0QVmvs",
+            "m_0JOsqP"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_1AoTNX",
+            "m_4PlDeR"
+          ],
+          "native_team_id": "t_0vT0AW"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_0eerTb",
+            "m_2ZM1Gc",
+            "m_1qi8rv",
+            "m_4euj53",
+            "m_4WVSrE"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_4euj53",
+            "m_4WVSrE"
+          ],
+          "native_team_id": "t_4B94wa"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "POL",
+      "kickoff_utc": "2026-12-11T19:30:00Z",
+      "target_provider_match_id": "m_1ZrqGA",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_4RlX6i",
+            "m_0YP0G5",
+            "m_18gP2q",
+            "m_3evwZJ",
+            "m_0JOsqP"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_18gP2q"
+          ],
+          "native_team_id": "t_0yrnps"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_0zd0ML",
+            "m_2zoWHf",
+            "m_1qi8rv",
+            "m_0QVmvs",
+            "m_4KBARG"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_0zd0ML"
+          ],
+          "native_team_id": "t_22Fh25"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "POL",
+      "kickoff_utc": "2026-12-12T13:45:00Z",
+      "target_provider_match_id": "m_2FdBPy",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_1AoTNX",
+            "m_22L4gC",
+            "m_4dpQ5H",
+            "m_1qCH0w",
+            "m_48fN3e"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_1AoTNX",
+            "m_1qCH0w"
+          ],
+          "native_team_id": "t_3XLIIP"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_0bA7xo",
+            "m_2zoWHf",
+            "m_1P2k40",
+            "m_1gzaFl",
+            "m_4JdNH8"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_0bA7xo",
+            "m_1gzaFl",
+            "m_4JdNH8"
+          ],
+          "native_team_id": "t_16SEN3"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "POL",
+      "kickoff_utc": "2026-12-12T16:30:00Z",
+      "target_provider_match_id": "m_13dY79",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_0H7Zgf",
+            "m_2oSpFv",
+            "m_42XRoo",
+            "m_3evwZJ",
+            "m_2RpP60"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_0H7Zgf",
+            "m_2oSpFv"
+          ],
+          "native_team_id": "t_406F4a"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_22ZbQO",
+            "m_0aSFep",
+            "m_1P2k40",
+            "m_4euj53",
+            "m_3wPhxn"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_22ZbQO",
+            "m_0aSFep",
+            "m_4euj53",
+            "m_3wPhxn"
+          ],
+          "native_team_id": "t_3A21S1"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "TUR",
+      "kickoff_utc": "2026-12-11T17:00:00Z",
+      "target_provider_match_id": "m_1Wekof",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_3cVse5",
+            "m_4KfdZ9",
+            "m_1J9qAA",
+            "m_2br6kp",
+            "m_1JeJOl"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_3cVse5",
+            "m_4KfdZ9",
+            "m_1J9qAA",
+            "m_2br6kp"
+          ],
+          "native_team_id": "t_2T2HF1"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_3Y7C3t",
+            "m_19ZMIB",
+            "m_3tsGl4",
+            "m_2d7YyQ",
+            "m_0Yscow"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_0Yscow"
+          ],
+          "native_team_id": "t_2SLZgT"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "TUR",
+      "kickoff_utc": "2026-12-12T10:30:00Z",
+      "target_provider_match_id": "m_454omF",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_303qJY",
+            "m_3uX5Mk",
+            "m_0d0c1o",
+            "m_12G6QF",
+            "m_0obrfR"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_0d0c1o",
+            "m_12G6QF"
+          ],
+          "native_team_id": "t_0Re9DV"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_081Z7p",
+            "m_4NcmMr",
+            "m_42ahTy",
+            "m_4eZj2n",
+            "m_0Yscow"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_081Z7p",
+            "m_42ahTy",
+            "m_0Yscow"
+          ],
+          "native_team_id": "t_2xuoCT"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "TUR",
+      "kickoff_utc": "2026-12-12T13:00:00Z",
+      "target_provider_match_id": "m_0c92oi",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_4YjLL6",
+            "m_0sliPh",
+            "m_2Nqkzr",
+            "m_3PC9J0",
+            "m_4FEuOy"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_4YjLL6",
+            "m_0sliPh",
+            "m_2Nqkzr",
+            "m_3PC9J0"
+          ],
+          "native_team_id": "t_3ecBqd"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_3cVse5",
+            "m_16k6dO",
+            "m_0d0c1o",
+            "m_4KgMsz",
+            "m_0ILNZ3"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_3cVse5",
+            "m_16k6dO",
+            "m_0d0c1o"
+          ],
+          "native_team_id": "t_0UHTp8"
+        }
+      }
+    },
+    {
+      "both_teams_last5_verified": false,
+      "country": "TUR",
+      "kickoff_utc": "2026-12-12T16:00:00Z",
+      "target_provider_match_id": "m_4AphVc",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_3Z3A2K",
+            "m_18i8cZ",
+            "m_2Nqkzr",
+            "m_2br6kp",
+            "m_46IsSa"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_3Z3A2K",
+            "m_2Nqkzr",
+            "m_2br6kp",
+            "m_46IsSa"
+          ],
+          "native_team_id": "t_15TWxO"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_0dxUwX",
+            "m_4Bhb3d",
+            "m_053xJU",
+            "m_1ZfVht",
+            "m_1JeJOl"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_0dxUwX",
+            "m_1ZfVht"
+          ],
+          "native_team_id": "t_2KgWmI"
+        }
+      }
+    }
+  ],
+  "report_sha256": "90cf0c33589944da4ee03194c105fe2e3ebb7b730ffea375cd5601dc653c9c84",
+  "schema": "kb3-step17-native-xg-eight-asof-shadow-v1",
+  "settlement_priority": {
+    "attempted": 0,
+    "outcomes": {},
+    "requested": 0,
+    "run_call_budget": 33
+  },
+  "source_chain_sha256": "b8d30b512ff0eb6593f6e8a6eeb0088b7bf92d47e03cd9ea29a12f3ee51a3c57",
+  "trained_xg_catboost_exists": false,
+  "training_ready": false,
+  "xg_semantic_errors": {}
+}

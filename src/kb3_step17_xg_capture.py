@@ -15,6 +15,7 @@ from scripts.step14_three_league_pitchapi_actual_audit import PREVIOUS,CURRENT
 from src.kb3_step16_m0_720_eight_forward import (
     ROOT,EIGHT,EIGHT_COUNTRIES,select_eight,validate_season,stamp,hashobj,require,LEAD)
 from src.kb3_pit_ledger import utc_now,as_utc
+from src.kb3_p2_settlement_priority import due_batch
 from src.kb3_pitch_uefa_evidence import add_observation,seal
 from src.kb3_step14_pitchapi_xg_semantics import (
     parse_native_shots,parse_native_team_stats,SemanticAuditError)
@@ -230,24 +231,56 @@ def missing_last5_predecessor_ids(db_path,groups,at):
             output.append(item)
     return output
 
-def run(*,client,db_path=DB,archive=ARCHIVE,now=None,public_key=None):
+def settlement_picks(priority, groups):
+    """Match owner-supplied identities against today's authentic finished fixture list."""
+    wanted = {(row["scope"], row["match_id"]): row for row in priority}
+    matched = []
+    for scope, part in groups.items():
+        for match in part["history"]:
+            expected = wanted.get((scope, match["id"]))
+            if (expected is not None
+                    and match["home_team"]["id"] == expected["home_id"]
+                    and match["away_team"]["id"] == expected["away_id"]
+                    and match["time_utc"] == expected["kickoff_utc"]):
+                matched.append((scope, match))
+    return sorted(matched, key=lambda row: (as_utc(row[1]["time_utc"]), row[0], row[1]["id"]))
+
+
+def run(*,client,db_path=DB,archive=ARCHIVE,now=None,public_key=None,
+        settlement_batch="", settlement_budget=None):
     now=now or datetime.now(timezone.utc)
     require(now.utcoffset()==timedelta(0),"XG_RUN_UTC_REQUIRED")
     day=now.date().isoformat();dest=Path(archive)/day
     require(not dest.exists(),"XG_DAILY_RUN_ALREADY_SAVED")
+    priority = due_batch(settlement_batch, now)
+    if priority or settlement_budget is not None:
+        require(type(settlement_budget) is int and 17 <= settlement_budget <= MAX_CALLS,
+                "SETTLEMENT_REQUIRES_APPROVED_STEP17_BUDGET")
+    limit = MAX_CALLS if settlement_budget is None else settlement_budget
     known=set()
     if Path(db_path).exists():
         with connect(db_path) as db:
             known={(x[0],x[1]) for x in db.execute(
                 "SELECT country,provider_match_id FROM observed_native_xg")}
     receipts=[];errors=Counter();calls=0
+    rate_limited = False
+    retry_after = None
+
     def call(resource,method,*args,**kwargs):
-        nonlocal calls
-        require(calls<MAX_CALLS,"XG_PITCHAPI_BUDGET_EXCEEDED")
+        nonlocal calls, rate_limited, retry_after
+        require(not rate_limited and calls < limit,"XG_PITCHAPI_BUDGET_EXCEEDED")
         calls+=1;start=utc_now()
         try:data=to_plain(method(*args,**kwargs))
         except Exception as e:
-            errors[type(e).__name__]+=1
+            error_type = type(e).__name__
+            errors[error_type] += 1
+            rate_limited = (getattr(e, "status_code", None) == 429
+                            or getattr(e, "code", None) == 429
+                            or getattr(getattr(e, "response", None), "status_code", None) == 429
+                            or "ratelimit" in error_type.lower().replace("_", ""))
+            delay = getattr(e, "retry_after", None)
+            if rate_limited and type(delay) is int and delay >= 0:
+                retry_after = delay
             return None
         end=utc_now()
         if not isinstance(data,dict):
@@ -266,9 +299,8 @@ def run(*,client,db_path=DB,archive=ARCHIVE,now=None,public_key=None):
     cutoff=datetime.now(timezone.utc)
     grouped=fixture_groups(receipts)
     picks,groups=rank_sources(grouped,known,cutoff)
-    # Actual paid API selection remains the unmodified baseline selector.
-    # Side-by-side hypothetical shadow is computed from SAME authentic fixtures;
-    # it does not obtain extra data or claim observed experimental results.
+    # The existing xG shadow keeps its independent counterfactual selector.
+    # P0 can consume its remaining slots before the baseline xG pairs.
     from src.kb3_step17_xg_priority_research import (
         ranked_eight,compare_counterfactual_selection)
     priority_picks,priority_meta=ranked_eight(
@@ -280,19 +312,45 @@ def run(*,client,db_path=DB,archive=ARCHIVE,now=None,public_key=None):
     baseline_ids={(c,m["id"]) for c,m in picks}
     alternative_ids={(c,m["id"]) for c,m in priority_picks}
     candidates=[];semantic_errors=Counter()
+    priority_attempted = {}
+    settlement_status = Counter()
+    for _, match in settlement_picks(priority, groups):
+        if rate_limited or calls >= limit:
+            break
+        mid = match["id"]
+        stat = call("pitchapi:step17xg:stats:"+mid, client.matches.stats, mid)
+        priority_attempted[mid] = receipts[-1] if stat is not None else None
+        status = "RATE_LIMIT" if rate_limited else ("FETCHED" if stat is not None else "SOURCE_ERROR")
+        recorded = utc_now()
+        add_observation(receipts, resource="pitchapi:step17xg:settlement-attempt:"+mid,
+                        payload={"status": status, "retry_after_seconds": retry_after},
+                        started=recorded, completed=recorded)
+        settlement_status[status] += 1
+    xg_attempts = 0
     for c,m in picks:
         mid=m["id"]
+        reused = mid in priority_attempted
+        statreceipt = priority_attempted.get(mid)
+        if reused and statreceipt is None:
+            continue
+        if rate_limited or calls + (1 if reused else 2) > limit:
+            break
+        xg_attempts += 1
         shot=call("pitchapi:step17xg:shots:"+mid,client.matches.shots,mid)
         shotreceipt=receipts[-1] if shot is not None else None
-        stat=call("pitchapi:step17xg:stats:"+mid,client.matches.stats,mid)
-        statreceipt=receipts[-1] if stat is not None else None
-        if shot is None or stat is None:continue
+        if rate_limited:
+            break
+        if not reused:
+            stat=call("pitchapi:step17xg:stats:"+mid,client.matches.stats,mid)
+            statreceipt=receipts[-1] if stat is not None else None
+        if shotreceipt is None or statreceipt is None:
+            continue
         try:
-            candidates.append(parse_pair(shot,stat,match=m,country=c,
+            candidates.append(parse_pair(shot,statreceipt["payload"],match=m,country=c,
                   shot_receipt=shotreceipt,stat_receipt=statreceipt))
         except (SemanticAuditError,ValueError) as e:
             semantic_errors[type(e).__name__+":"+str(e)[:60]]+=1
-    require(calls<=MAX_CALLS and len(candidates)<=8,"XG_PROVIDER_CALLS_EXCEEDED")
+    require(calls<=limit<=MAX_CALLS and len(candidates)<=8,"XG_PROVIDER_CALLS_EXCEEDED")
     dest.mkdir(parents=True,exist_ok=False)
     staged=dest/"STAGED_XG.sqlite"
     if Path(db_path).exists():shutil.copy2(db_path,staged)
@@ -313,7 +371,9 @@ def run(*,client,db_path=DB,archive=ARCHIVE,now=None,public_key=None):
          "leagues":list(c for c,_,_ in selected),
          "missing_catalog_leagues":sorted(EIGHT_COUNTRIES-{c for c,_,_ in selected}),
          "partial_source_coverage_research_only":len(selected)<8,
-         "prior_matches_selected":len(picks),
+         "prior_matches_selected":xg_attempts,
+         "settlement_priority": {"requested": len(priority), "attempted": len(priority_attempted),
+                                 "outcomes": dict(settlement_status), "run_call_budget": limit},
          "new_shots_stats_xg_verified":len(candidates),
          "cumulative_verified_xg_matches":count,
          "xg_semantic_errors":dict(semantic_errors),
@@ -328,7 +388,7 @@ def run(*,client,db_path=DB,archive=ARCHIVE,now=None,public_key=None):
              "theoretical_if_all_success":theoretical,
              "priority_meta":priority_meta,
              "observed_baseline_complete_last5_after_real_capture":
-                  coverage["complete_last5_both_team_xg"],
+                  coverage["complete_last5_both_team_xg"] if not priority_attempted else None,
              "priority_real_outcome_verified":False,
              "priority_live_activated":False,
              "additional_api_calls":0,

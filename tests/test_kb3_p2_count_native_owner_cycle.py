@@ -4,16 +4,61 @@ from datetime import datetime,timezone,timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-import io,json,unittest,zipfile
+import io,json,sqlite3,subprocess,unittest,zipfile
 
-from scripts.kb3_p2_native_host_bridge import ProofStore,source_records,stamp,publish
-from scripts.kb3_p2_native_owner_cycle import cycle,run,reviews,a7_fits_match
+from scripts.kb3_p2_native_host_bridge import ProofStore,source_records,stamp,publish,write_once
+from scripts.kb3_p2_native_owner_cycle import atomic, cycle, publish_step17_queue, run, reviews, a7_fits_match
+from scripts.kb3_p2_native_settlement import priority_fixtures
 from src.kb3_p2_count_research import Observation,digest
 from src.kb3_p2_source_contract import Fixture,HostProof,Source
 from src.kb3_p2_native_forward import FIELDS
 from src.kb3_pit_ledger import canonical
 
 T=datetime(2026,12,10,13,tzinfo=timezone.utc)
+
+
+class Step17QueuePublisherTests(unittest.TestCase):
+    def test_failed_publication_retries_and_success_is_deduplicated_until_next_day(self):
+        with TemporaryDirectory() as td:
+            path = Path(td)
+            token = path / "token"
+            token.touch(mode=0o600)
+            token.write_text("synthetic-token", encoding="utf-8")
+            config = {"state": td, "step17_secret_token_file": str(token)}
+            fixture = {"scope": "POL", "match_id": "m_example", "home_id": "t_home",
+                       "away_id": "t_away", "kickoff_utc": stamp(T - timedelta(days=2))}
+            report = {"status": "COMPLETE", "as_of": stamp(T), "source_host_utc": stamp(T),
+                      "settlement_queue": {"example": {"fixture": fixture, "verified_finish": True,
+                          "markets": {"freeze": "FINISHED_STATS_UNAVAILABLE"}, "last_fetch": None}}}
+            marker = path / "step17-queue-published.json"
+            target = "scripts.kb3_p2_native_owner_cycle"
+            with patch(f"{target}.now", return_value=T) as clock, patch("builtins.print"), \
+                    patch(f"{target}.subprocess.run") as send:
+                publish_step17_queue({"state": td}, report)
+                with self.assertRaisesRegex(ValueError, "FRESH_COMPLETE_SOURCE"):
+                    publish_step17_queue(config, {**report, "archive_only": True})
+                send.assert_not_called()
+                send.side_effect = subprocess.CalledProcessError(1, "gh")
+                with self.assertRaises(subprocess.CalledProcessError):
+                    publish_step17_queue(config, report)
+                self.assertFalse(marker.exists())
+                send.reset_mock(side_effect=True)
+                publish_step17_queue(config, report)
+                publish_step17_queue(config, report)
+                send.assert_called_once()
+                command = send.call_args.args[0]
+                self.assertEqual(command[:4], ["gh", "secret", "set", "KB3_STEP17_SETTLEMENT_BATCH"])
+                self.assertEqual(json.loads(send.call_args.kwargs["input"])["fixtures"], [fixture])
+                self.assertEqual(set(json.loads(marker.read_text())), {"day", "batch_sha256"})
+
+                tomorrow = T + timedelta(days=1)
+                clock.return_value = tomorrow
+                publish_step17_queue(config, {**report, "as_of": stamp(tomorrow), "settlement_queue": {}})
+                self.assertEqual(send.call_count, 2)
+                empty = json.loads(send.call_args.kwargs["input"])
+                self.assertEqual((empty["day"], empty["fixtures"]), (tomorrow.date().isoformat(), []))
+
+
 FIT={"schema":"kb3-p2-native-retro-fit-v1","owner_policy":"2026-12-03",
      "source":"PITCHAPI_NATIVE_COUNTS","research_only":True,"retrospective_only":True,
      "bookmaker_compatibility_proven":False,"historical_pit_proven":False,
@@ -134,6 +179,19 @@ class OwnerCycleTests(unittest.TestCase):
             del bad["poisson"]["p_push"]
             self.assertFalse(ledger.probabilities_match(bad,expected))
 
+    def test_interrupted_immutable_write_retries_without_partial_receipt(self):
+        with TemporaryDirectory() as td:
+            path = Path(td) / "proof.json"
+            with patch("scripts.kb3_p2_native_host_bridge.os.link", side_effect=OSError("interrupted")):
+                with self.assertRaises(OSError):
+                    write_once(path, {"value":1})
+            self.assertFalse(path.exists())
+            write_once(path, {"value":1})
+            write_once(path, {"value":1})
+            with self.assertRaisesRegex(ValueError, "LOCAL_EVIDENCE_CHANGED"):
+                write_once(path, {"value":2})
+            self.assertEqual(json.loads(path.read_bytes()), {"value":1})
+
     def test_waiting_missing_key_no_github(self):
         with TemporaryDirectory() as td,patch("scripts.kb3_p2_native_owner_cycle.gh_token") as token:
             root=Path(td)
@@ -178,7 +236,7 @@ class OwnerCycleTests(unittest.TestCase):
             r={"display_title":title,"event":"workflow_dispatch","status":"completed",
                "conclusion":"success","created_at":stamp(T)}
             with patch("scripts.kb3_p2_native_host_bridge.now",return_value=T), \
-                 patch("scripts.kb3_p2_native_host_bridge.runs",return_value=[r]), \
+                 patch("scripts.kb3_p2_native_host_bridge.runs",side_effect=[[], [r]]), \
                  patch("scripts.kb3_p2_native_host_bridge.artifact_id",return_value=9), \
                  patch("scripts.kb3_p2_native_host_bridge.subprocess.run") as dispatch, \
                  patch("scripts.kb3_p2_native_host_bridge._read_host_archive",
@@ -193,46 +251,91 @@ class OwnerCycleTests(unittest.TestCase):
 
     def test_full_cycle_retry_and_result(self):
         with TemporaryDirectory() as td:
-            root=Path(td)
-            t=[T]
+            root = Path(td)
+            at = [T]
+            artifact = [99]
+            match = ("POL", FIX.match_id)
+            finished = replace(FIX, status="finished")
+
             def clock():
-                t[0]+=timedelta(seconds=1)
-                return t[0]
-            def loader(token,cache):
-                return b"",{"artifact_id":99,"host_created_at_utc":stamp(t[0]-timedelta(hours=1))}
-            def publisher(token,pins,store):
-                return {p:store.for_pin(p,"github-native-commitment:") or store.add(
-                    HostProof("github-native-commitment:1:"+p,stamp(t[0]-timedelta(seconds=1)),p)) for p in pins}
-            def reader(raw,meta,key,store,*,from_day):
-                pin=digest(asdict(FIX))
-                proof=store.add(HostProof("schedule:"+pin,"2026-12-10T12:00:00Z",pin))
-                results=[]
-                if t[0].hour>=22:
-                    f=replace(FIX,status="finished")
-                    p=digest(stats(f))
-                    host=store.add(HostProof("result:"+p,"2026-12-10T22:00:00Z",p))
-                    results=[Observation(f,Source(stats(f),"2026-12-10T21:30:00Z",p,host=host))]
-                return {("POL",FIX.match_id):(FIX,proof)},results
-            # Host commitment must not predate capture: advance clock for publishing.
-            def publish_later(token,pins,store):
-                t[0]+=timedelta(seconds=5)
-                return publisher(token,pins,store)
-            kwargs={"source_loader":loader,"source_reader":reader,"publisher":publish_later,"clock":clock}
-            split={"RETRO_TRAIN":[]}
-            args=(root,FIT,split,root/"key","a"*40,"synthetic-token")
-            first=cycle(*args,**kwargs)
-            self.assertEqual(first["frozen"],4)
-            self.assertEqual(first["pending"],4)
-            second=cycle(*args,**kwargs)
-            self.assertEqual(second["frozen"],4)
-            self.assertEqual(second["counters"].get("frozen_new",0),0)
-            t[0]=datetime(2026,12,10,23,tzinfo=timezone.utc)
-            third=cycle(*args,**kwargs)
-            self.assertEqual(third["settled"],4)
-            self.assertEqual(third["pending"],0)
-            self.assertEqual(third["provider_api_calls"],0)
-            self.assertFalse(third["auto_activation"])
-            self.assertEqual(len(third["reviews"]),4)
+                at[0] += timedelta(seconds=1)
+                return at[0]
+
+            def loader(token, cache):
+                return b"", {"artifact_id": artifact[0],
+                             "host_created_at_utc": stamp(at[0] - timedelta(minutes=5))}
+
+            def publisher(token, pins, store):
+                at[0] += timedelta(seconds=5)
+                return {p: store.add(HostProof("github-native-commitment:1:" + p, stamp(at[0]), p))
+                        for p in pins}
+
+            def reader(raw, meta, key, store, *, from_day, coverage):
+                pin = digest(asdict(FIX))
+                proof = store.add(HostProof("schedule:" + pin, "2026-12-10T12:00:00Z", pin))
+                coverage["fixtures"][match] = finished if artifact[0] >= 100 else FIX
+                if artifact[0] < 101:
+                    return {match: (FIX, proof)}, []
+                data = stats(finished)
+                if artifact[0] == 101:
+                    for part in data["periods"]:
+                        part["groups"][0]["items"] = [item for item in part["groups"][0]["items"]
+                                                       if item["key"] != "fouls"]
+                pin = digest(data)
+                host = store.add(HostProof("result:" + pin, "2026-12-10T22:00:00Z", pin))
+                return {}, [Observation(finished, Source(data, "2026-12-10T21:30:00Z", pin, host=host))]
+
+            def step(**kwargs):
+                report = cycle(root, FIT, {"RETRO_TRAIN": []}, root / "key", "a" * 40, "token",
+                               source_loader=loader, source_reader=reader, publisher=publisher,
+                               clock=clock, **kwargs)
+                atomic(root / "latest-report.json", report)
+                return report
+
+            first = step()
+            self.assertEqual((first["frozen"], first["pending"]), (4, 4))
+            db_path = root / "models" / digest(FIT) / "native.sqlite"
+            with sqlite3.connect(db_path) as db:
+                original = db.execute("SELECT * FROM freezes ORDER BY sha256").fetchall()
+            self.assertEqual(step()["counters"].get("frozen_new", 0), 0)
+
+            at[0] = datetime(2026, 12, 10, 23, tzinfo=timezone.utc)
+            artifact[0] = 100
+            waiting = step(backfill=True)
+            self.assertEqual(waiting["settlement_backlog"]["by_category"], {"finished_without_stats": 4})
+            self.assertEqual(len(priority_fixtures(waiting["settlement_queue"], at[0])), 1)
+            at[0] += timedelta(minutes=30)
+            self.assertEqual(step(backfill=True)["settlement_queue"], waiting["settlement_queue"])
+
+            artifact[0] = 101
+            partial = step(backfill=True)
+            self.assertEqual((partial["settled"], partial["pending"]), (3, 1))
+            self.assertEqual(partial["settlement_backlog"]["by_reason"],
+                             {"NATIVE_RESULT_FIELD_OR_FORMAT_UNAVAILABLE": 1})
+            self.assertEqual(len(partial["reviews"]), 3)
+
+            artifact[0] = 102
+            final = step(backfill=True)
+            self.assertEqual((final["frozen"], final["settled"], final["pending"]), (4, 4, 0))
+            self.assertEqual(final["provider_api_calls"], 0)
+            self.assertFalse(final["auto_activation"])
+            self.assertEqual(len(final["reviews"]), 4)
+            self.assertEqual(step()["counters"].get("settled_new", 0), 0)
+            with sqlite3.connect(db_path) as db:
+                self.assertEqual(db.execute("SELECT * FROM freezes ORDER BY sha256").fetchall(), original)
+
+    def test_queue_backoff_is_per_match_and_honors_retry_after(self):
+        from src.kb3_p2_count_research import fixture_identity
+        first = fixture_identity(FIX)
+        second = fixture_identity(replace(FIX, match_id="m_123458", kickoff_utc="2026-12-11T18:00:00Z"))
+        date = T + timedelta(days=4)
+        def entry(identity, fetch):
+            return {"fixture": identity, "markets": {"one": "FINISHED_STATS_UNAVAILABLE"},
+                    "verified_finish": True, "last_fetch": fetch, "fetch_attempts": int(fetch is not None)}
+        queue = {"first": entry(first, {"at": stamp(date), "retry_after_seconds": 200000}),
+                 "second": entry(second, None)}
+        self.assertEqual(priority_fixtures(queue, date + timedelta(hours=31)), [second])
+        self.assertEqual(priority_fixtures(queue, date + timedelta(days=3)), [first, second])
 
     def test_refit_candidate_uses_first_thirty_and_later_captured_review_only(self):
         from types import SimpleNamespace
