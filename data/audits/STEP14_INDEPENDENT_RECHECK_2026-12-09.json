@@ -1,0 +1,59 @@
+{
+  "schema": "kb3-step14-independent-recheck-v1",
+  "checked_at_utc": "2026-12-09",
+  "mode": "EVIDENCE_ONLY_NO_ORIGINAL_M1_NO_TEST",
+  "contract": {
+    "features": 121,
+    "flags": 38,
+    "train": 760,
+    "validation": 380
+  },
+  "prior_native_fixture_identity_verified": 1140,
+  "original_historical_pit_train_certified": 0,
+  "original_historical_pit_validation_certified": 0,
+  "original_pitchapi_team_xg_first_publication_proven": false,
+  "independent_159_field_no_leakage_pass": false,
+  "observed_actions": [
+    {
+      "id": 48349357494,
+      "conclusion": "success",
+      "scope": "historical research backfill"
+    },
+    {
+      "id": 48373877100,
+      "conclusion": "success",
+      "scope": "observed-at archive"
+    },
+    {
+      "id": 48113673587,
+      "conclusion": "success",
+      "scope": "public schedule sidecar"
+    },
+    {
+      "id": 48227635787,
+      "conclusion": "success",
+      "scope": "research ablation"
+    }
+  ],
+  "backfill": {
+    "report": "data/pit_sidecar/historical_multistat/2026-12-09/run-48349357494-1-summary/ACCELERATED_CAPTURE_REPORT.json",
+    "blob_sha": "0d5fc16c03717d7bfb10f7e34389b7e5d6db2ffc",
+    "cumulative_match_stats": 7664,
+    "effective_xg_verified": 6818,
+    "delta_since_dec2": {
+      "match_stats": 48,
+      "verified_xg": 44
+    },
+    "new_match_stats": 24,
+    "new_verified_xg": 21,
+    "xg_disagreements_persist": 3,
+    "yellow_cards_event_confirmed": 6,
+    "provider_original_pit_certified": false
+  },
+  "limitations": "Read original reconstruction document, December 2 audit, actual Actions metadata and December 9 backfill report. No independent new historical publication witness or raw encrypted payload verification. Prior identity and certification counts carried forward, not recomputed. Research observations do not prove original publication time.",
+  "gate14": "PENDING",
+  "original_m1_fit_allowed": false,
+  "original_m1_fit_performed": false,
+  "test_accessed_by_this_audit": false,
+  "full_independent_audit_pass": false
+}
