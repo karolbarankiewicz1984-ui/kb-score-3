@@ -381,8 +381,23 @@ def _gh_json(url,token,*,timeout=15):
         "Accept":"application/vnd.github+json",
         "X-GitHub-Api-Version":"2022-11-28",
         "User-Agent":"KB3-Step16-M0-artifact-auditor"})
-    with urllib.request.urlopen(req,timeout=timeout) as reply:
-        return json.load(reply)
+    # Only the exact artifact metadata endpoint may be temporarily invisible
+    # immediately after a successful upload. Do not retry other API paths,
+    # auth/rate-limit failures, or relax any downstream host-time/digest gate.
+    import re,time
+    metadata = isinstance(url,str) and re.fullmatch(
+        r"https://api\.github\.com/repos/"+re.escape(REPO)+r"/actions/artifacts/[1-9][0-9]*",
+        url) is not None
+    delays=(2,5,10,20) if metadata else ()
+    for attempt in range(len(delays)+1):
+        try:
+            with urllib.request.urlopen(req,timeout=timeout) as reply:
+                return json.load(reply)
+        except urllib.error.HTTPError as exc:
+            if exc.code!=404 or attempt==len(delays):
+                raise
+            exc.close()
+            time.sleep(delays[attempt])
 
 def _gh_artifact_zip(url,token,*,limit=30*1024*1024):
     from urllib.parse import urlparse
