@@ -2,7 +2,7 @@
 import argparse
 import hashlib
 import json
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from pathlib import Path
 import re
 import subprocess
@@ -19,6 +19,12 @@ def utc(value):
         raise ValueError("CLOCK_WITHOUT_OFFSET")
     return dt.astimezone(timezone.utc)
 
+def source_runs_today(now, runs):
+    return [run for run in runs if run.get("head_branch") == "main"
+            and run.get("event") in ("schedule", "workflow_dispatch")
+            and utc(run["created_at"]).date() == now.date()
+            and utc(run["created_at"]) <= now]
+
 def check(now, workflow_state, runs, artifacts, directory):
     day=now.date()
     def result(status, **extra):
@@ -29,9 +35,7 @@ def check(now, workflow_state, runs, artifacts, directory):
         return result("WORKFLOW_NOT_ACTIVE")
     if len(runs)>=100:
         return result("RUN_LIST_TRUNCATED")
-    today=[r for r in runs if r.get("head_branch")=="main"
-           and r.get("event") in ("schedule","workflow_dispatch","push")
-           and utc(r["created_at"]).date()==day and utc(r["created_at"])<=now]
+    today=source_runs_today(now, runs)
     active=[r for r in today if r["status"]!="completed"]
     completed=[r for r in today if r["status"]=="completed" and r["conclusion"]=="success"]
     if not today:
@@ -58,6 +62,8 @@ def check(now, workflow_state, runs, artifacts, directory):
     except (OSError,ValueError,TypeError,KeyError):
         return result("RECEIPT_MISSING_OR_INVALID")
     for run in sorted(completed,key=lambda r:r["created_at"],reverse=True):
+        if utc(run["created_at"]) > observed:
+            continue
         candidates=artifacts.get(run["id"],[])
         if len(candidates)>=100:
             return result("ARTIFACT_LIST_TRUNCATED")
@@ -89,7 +95,7 @@ def main():
         if obj["total_count"]>len(runs):
             raise ValueError("RUN_LIST_TRUNCATED")
         arts={}
-        for r in runs:
+        for r in source_runs_today(now, runs):
             if r["status"]=="completed" and r["conclusion"]=="success":
                 a=api(prefix+"runs/"+str(r["id"])+"/artifacts?per_page=100")
                 if a["total_count"]>len(a["artifacts"]):

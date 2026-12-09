@@ -12,7 +12,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: kb3-step17-readonly-watchdog
+  group: kb3-step17-readonly-watchdog-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   offline:
@@ -34,6 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:

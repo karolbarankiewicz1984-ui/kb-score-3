@@ -39,6 +39,16 @@ class Step17WatchdogTest(unittest.TestCase):
     def test_missing_and_disabled(self):
         self.assertEqual(self.status(runs=[]),"MISSING_RUN")
         self.assertEqual(self.status(state="disabled_manually"),"WORKFLOW_NOT_ACTIVE")
+    def test_code_push_is_not_a_source_run(self):
+        push = {**self.run, "id": 8, "event": "push"}
+        self.assertEqual(self.status(runs=[push], arts={8: [self.art]}), "MISSING_RUN")
+        self.run.update(status="in_progress", conclusion=None)
+        self.assertEqual(self.status(runs=[push, self.run]), "RUN_ACTIVE")
+    def test_later_manual_run_cannot_attest_an_earlier_capture(self):
+        manual = {**self.run, "id": 8, "event": "workflow_dispatch",
+                  "created_at": "2026-12-06T07:15:00Z"}
+        artifact = {**self.art, "created_at": "2026-12-06T07:16:00Z"}
+        self.assertEqual(self.status(runs=[manual], arts={8: [artifact]}), "NO_FRESH_SUCCESS_ARTIFACT")
     def test_active_failed_previous_day(self):
         self.run["status"]="in_progress"
         self.assertEqual(self.status(),"RUN_ACTIVE")
