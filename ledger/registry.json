@@ -828,21 +828,21 @@
         "candidate": "5679952ddf2233ed0e6522e2d49967a68da85693abb8a7f4df3060bf3eea5ec1",
         "compared_to": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1",
         "coverage": 1.0,
-        "eligible_settled_parents": 14,
+        "eligible_settled_parents": 15,
         "horizon": "EARLY_90MIN_OR_MORE",
         "market": "1X2_90MIN",
-        "matched_sha256": "30b238c855a6186781a98ac641cb786c4cf003a2f6acb2539f160fcf9fd1d1c4",
-        "paired": 14,
+        "matched_sha256": "45f03838bc029c438d2daaf418dce71de13ca67baa3e58c7e1ecd38e39a1df4f",
+        "paired": 15,
         "paired_ci": {
           "brier_sum3": {
             "ci95": null,
-            "n": 14,
+            "n": 15,
             "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
             "week_blocks": 2
           },
           "log_loss": {
             "ci95": null,
-            "n": 14,
+            "n": 15,
             "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
             "week_blocks": 2
           }
@@ -850,9 +850,9 @@
         "recommendation": "KEEP_ACTIVE",
         "scores": {
           "active": {
-            "brier_sum3": 0.5106901689444501,
-            "log_loss": 0.8757222794852397,
-            "n": 14,
+            "brier_sum3": 0.524434855656645,
+            "log_loss": 0.8934669675565554,
+            "n": 15,
             "reliability_top1": [
               {
                 "bin": 3,
@@ -862,9 +862,9 @@
               },
               {
                 "bin": 4,
-                "count": 8,
-                "mean_confidence": 0.4388100714099866,
-                "observed_top1_accuracy": 0.5
+                "count": 9,
+                "mean_confidence": 0.43943698190127667,
+                "observed_top1_accuracy": 0.4444444444444444
               },
               {
                 "bin": 5,
@@ -873,19 +873,19 @@
                 "observed_top1_accuracy": 1.0
               }
             ],
-            "top1_accuracy": 0.6428571428571429,
-            "top1_ece_10bins": 0.1777383107390731
+            "top1_accuracy": 0.6,
+            "top1_ece_10bins": 0.13625893896769506
           },
           "candidate": {
-            "brier_sum3": 0.46709133120468455,
-            "log_loss": 0.8113729592431197,
-            "n": 14,
+            "brier_sum3": 0.4868120985953644,
+            "log_loss": 0.8359688902574877,
+            "n": 15,
             "reliability_top1": [
               {
                 "bin": 4,
-                "count": 7,
-                "mean_confidence": 0.44568052641450284,
-                "observed_top1_accuracy": 0.42857142857142855
+                "count": 8,
+                "mean_confidence": 0.45158084037586943,
+                "observed_top1_accuracy": 0.375
               },
               {
                 "bin": 5,
@@ -900,8 +900,8 @@
                 "observed_top1_accuracy": 1.0
               }
             ],
-            "top1_accuracy": 0.6428571428571429,
-            "top1_ece_10bins": 0.139150188606172
+            "top1_accuracy": 0.6,
+            "top1_ece_10bins": 0.16273237857278955
           }
         }
       },
@@ -959,6 +959,12 @@
           "outcome_pin": "abd143f66caa4b5e35cff4c822adba6d4e3c9bad8715e14cbd8eb8df7d637f8c",
           "parent_proof": "32d23ab57c200cee54a804c1cfe922c89980f33c44528133e81564c2d0f6b0da",
           "settlement": "d4cc94f9c6b5eeaed5c437653d684d2ed6725ddef2a9398b7906e37a9c91c712"
+        },
+        "86dc1a1d935808674e52fff6cd9ee42ece259ee316696bb2a6c5493cc96602f1": {
+          "forecast_pin": "e9009bc38bb8e2ac534d7edb78f5dd6fd559ce3abb5d9a66dac6e70ece4ab4f1",
+          "outcome_pin": "c8f8ec7dd3e803f6d05176dec199b2efdb2f2cf05130b92bd66c08e71a156d88",
+          "parent_proof": "9a6429463ba3dd6d9aad43bd47481b3a6af15f8dc06eae2c9707af9cfaedd615",
+          "settlement": "593000c9dd4371a76e220f4a3a7636b12eb6108ae01fe32467f6102ba7babbde"
         },
         "8f8591ca34f40e7f59762940f783a62d282c64d39f8a0d7a84d43c14b16468ea": {
           "forecast_pin": "0a82d54d2f55f21932cf67ef59873e79e119abf85d50b4c13c85e892b53f3aae",
