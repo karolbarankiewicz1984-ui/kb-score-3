@@ -328,7 +328,8 @@ def step17_batch(report, day, at):
 def publish_step17_queue(config, report):
     """Publish the current UTC batch from the existing scheduled local worker."""
     token_file = config.get("step17_secret_token_file")
-    if not token_file or report["status"] != "COMPLETE":
+    use_gh_session = config.get("step17_publish_with_gh") is True
+    if not (use_gh_session or token_file) or report["status"] != "COMPLETE":
         return
     at = now()
     batch = step17_batch(report, at.date(), at)
@@ -337,15 +338,21 @@ def publish_step17_queue(config, report):
     receipt = {"day": batch["day"], "batch_sha256": digest(batch)}
     if marker.is_file() and read(marker) == receipt:
         return
-    token_path = Path(token_file).expanduser().resolve()
-    require(not token_path.is_relative_to(ROOT.resolve()) and token_path.is_file()
-            and (os.name == "nt" or not token_path.stat().st_mode & 0o077),
-            "STEP17_QUEUE_REQUIRES_PRIVATE_TOKEN_FILE")
-    token = token_path.read_text(encoding="utf-8").strip()
-    require(bool(token) and not any(c.isspace() for c in token), "STEP17_QUEUE_TOKEN_INVALID")
+    env = os.environ.copy()
+    # Prefer the stored gh session over inherited token overrides in session mode.
+    env.pop("GH_TOKEN", None)
+    env.pop("GITHUB_TOKEN", None)
+    if token_file:
+        token_path = Path(token_file).expanduser().resolve()
+        require(not token_path.is_relative_to(ROOT.resolve()) and token_path.is_file()
+                and (os.name == "nt" or not token_path.stat().st_mode & 0o077),
+                "STEP17_QUEUE_REQUIRES_PRIVATE_TOKEN_FILE")
+        token = token_path.read_text(encoding="utf-8").strip()
+        require(bool(token) and not any(c.isspace() for c in token), "STEP17_QUEUE_TOKEN_INVALID")
+        env["GH_TOKEN"] = token
     # gh encrypts stdin for the repository. Neither the batch nor token is logged.
     subprocess.run(["gh", "secret", "set", "KB3_STEP17_SETTLEMENT_BATCH", "--repo", REPO],
-                   input=canonical(batch), env={**os.environ, "GH_TOKEN": token},
+                   input=canonical(batch), env=env,
                    capture_output=True, check=True, timeout=30)
     atomic(marker, receipt)
     print(json.dumps({"status": "STEP17_QUEUE_PUBLISHED", "day": batch["day"],

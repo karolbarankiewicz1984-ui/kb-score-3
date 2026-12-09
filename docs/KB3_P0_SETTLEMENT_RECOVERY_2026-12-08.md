@@ -14,85 +14,116 @@ Step17 zachowuje 33 jako twardą górną granicę. Katalog i sezony zużywają d
 
 GitHub potwierdza inne zaplanowane workflow z dostępem do PitchAPI, w tym Step16 osiem lig, M0 postmatch, V3 Native, V3R, Step14 C, three-league daily, UCL i historyczny backfill. Odczyt receipt z 7 grudnia daje 31 użytych wywołań Step17 z technicznego pułapu 33. Do ustalenia dostępnego budżetu potrzebny jest odczyt limitu lub zasad fair use, zużycia i okresu odnowienia dla używanego konta oraz uwzględnienie pozostałych procesów, także spoza repozytorium. Receipt opisuje jeden cykl i nie pokazuje tego salda.
 
-## Jednorazowe włączenie automatycznego transportu
+## Jednorazowa aktualizacja i aktywacja przez istniejące logowanie gh
 
-Po scaleniu #213 i potwierdzeniu przydziału wykonaj w terminalu z dostępem do zmiennych Actions repozytorium:
+9 grudnia 2026 o 18:41 CET właściciel potwierdził na UserLAnd utworzenie i usunięcie sekretu testowego Actions przez swoją sesję `gh` (wynik `KB3_AUTH_OK`). Dodatkowy token zwracał HTTP 401. Właściciel ustawił `KB3_STEP17_SETTLEMENT_CALL_BUDGET=33` i potwierdził, że aktywny PitchAPI Pro Legacy nie wykazuje dziennego limitu. Przydział Step17 nadal obejmuje cały przebieg, także przy pustej kolejce.
 
-```bash
-KB3_REPO=karolbarankiewicz1984-ui/kb-score-3
-read -r -p 'Potwierdzony całkowity przydział na jeden cykl Step17 (18–33): ' KB3_BUDGET
-[[ "$KB3_BUDGET" =~ ^(1[89]|2[0-9]|3[0-3])$ ]] &&
-  gh variable set KB3_STEP17_SETTLEMENT_CALL_BUDGET --body "$KB3_BUDGET" --repo "$KB3_REPO"
-```
-
-Przydział obejmuje katalog, terminarze, rozliczenia i pozostałe obserwacje xG, również przy pustej kolejce. Do 17 wywołań zużywają katalog i terminarze. Dlatego przydział 17 wystarcza do zebrania podstawowych źródeł, a przy pełnych ośmiu ligach zeruje miejsce na priorytetowe statystyki. Zmienna `KB3_STEP17_SETTLEMENT_ENABLED` włącza stosowanie przydziału. Ustaw ją po odebraniu publikacji z telefonu.
-
-Na istniejącym UserLAnd przygotuj token GitHub ograniczony do `kb-score-3` z uprawnieniem repozytorium **Secrets: Read and write**. Zapisz go w prywatnym pliku poza checkoutem. Ten token obsługuje wyłącznie publikację partii. Główny cykl używa dotychczasowego logowania `gh`.
-
-```bash
-KB3_REPO=karolbarankiewicz1984-ui/kb-score-3
-KB3_CODE=$(tmux display-message -p -t kb3-p0 '#{pane_current_path}')
-tmux display-message -p -t kb3-p0 '#{pane_start_command}'
-read -r -p 'Ścieżka używanego Pythona: ' KB3_PY
-read -r -p 'Ścieżka używanego config JSON: ' KB3_OLD_CONFIG
-KB3_SHA=$(gh pr view 213 --repo "$KB3_REPO" --json state,mergeCommit \
-  --jq 'select(.state == "MERGED") | .mergeCommit.oid')
-KB3_CONFIG="$HOME/kb3-step17-queue-${KB3_SHA:0:12}.json"
-KB3_QUEUE_TOKEN_FILE="$HOME/.config/kb3/step17-queue-token"
-(
-  set -e -o noclobber
-  umask 077
-  mkdir -p "$(dirname "$KB3_QUEUE_TOKEN_FILE")"
-  read -rs -p 'Token GitHub do publikacji sekretu: ' KB3_QUEUE_TOKEN
-  printf '\n'
-  test -n "$KB3_QUEUE_TOKEN"
-  printf '%s\n' "$KB3_QUEUE_TOKEN" > "$KB3_QUEUE_TOKEN_FILE"
-)
-```
-
-Poczekaj na `IDLE` w `worker/heartbeat.json` w katalogu `state` i zatrzymaj writer przez Ctrl+C w `tmux attach -t kb3-p0`. Działający panel może pozostać otwarty. Poniższe polecenia wykorzystują istniejący checkout i dotychczasowy stan, w tym A7. Użyj ich po zapisaniu tokenu.
+Ustawienie `step17_publish_with_gh: true` w lokalnej konfiguracji włącza publikację przez zapisane logowanie `gh`. Dotychczasowy `step17_secret_token_file` pozostaje opcjonalny i ma pierwszeństwo, jeśli podano jego ścieżkę. Następujący blok używa istniejącego kodu, interpretera, pliku konfiguracji i stanu. Po sprawdzeniu budżetu zatrzymuje dotychczasowy writer w fazie `IDLE` i uruchamia jeden writer z kodem scalonym do `main`.
 
 ```bash
 (
-  set -e
-  [[ "$KB3_SHA" =~ ^[0-9a-f]{40}$ ]]
-  test -x "$KB3_PY" && test -f "$KB3_OLD_CONFIG" && test -s "$KB3_QUEUE_TOKEN_FILE" || exit 1
-  if tmux has-session -t '=kb3-p0' 2>/dev/null; then
-    printf '%s\n' 'Najpierw zatrzymaj istniejący writer.' >&2
-    exit 1
-  fi
-  test -z "$(git -C "$KB3_CODE" status --porcelain)"
-  git -C "$KB3_CODE" fetch --filter=blob:none --depth=1 origin "$KB3_SHA"
-  git -C "$KB3_CODE" checkout --detach "$KB3_SHA"
-  umask 077
-  "$KB3_PY" - "$KB3_OLD_CONFIG" "$KB3_CONFIG" "$KB3_SHA" "$KB3_QUEUE_TOKEN_FILE" <<'PYTHON'
+  set -euo pipefail
+  unset GH_TOKEN GITHUB_TOKEN
+  repo=karolbarankiewicz1984-ui/kb-score-3
+  py="$HOME/KB3/venv/bin/python"
+  code="$HOME/KB3/code/settlement-p0"
+  config="$HOME/KB3/private/A89_P0_CONFIG.json"
+  state="$HOME/KB3/native-cycle"
+  sha=$(gh pr list --repo "$repo" --base main --state merged \
+    --head fix/kb3-step17-gh-session --limit 1 --json mergeCommit \
+    --jq '.[0].mergeCommit.oid // empty')
+  [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+  test -x "$py" && test -f "$config" && test -d "$state" || exit 1
+  [[ "$(gh api "repos/$repo/actions/variables/KB3_STEP17_SETTLEMENT_CALL_BUDGET" --jq .value)" == 33 ]]
+  test -z "$(git -C "$code" status --porcelain --untracked-files=no)"
+  git -C "$code" fetch --filter=blob:none --depth=1 origin "$sha"
+
+  "$py" - "$config" "$state" <<'PYTHON'
 import json
+import subprocess
 import sys
+import time
 from pathlib import Path
 
-old, new, sha, token_file = sys.argv[1:]
-config = json.loads(Path(old).read_text())
-config.update(code_sha=sha, step17_secret_token_file=token_file)
-with Path(new).open("x") as stream:
-    json.dump(config, stream)
+state = Path(sys.argv[2]).resolve()
+config = json.loads(Path(sys.argv[1]).read_text())
+if Path(config["state"]).resolve() != state:
+    raise SystemExit("Config wskazuje inny katalog stanu.")
+
+def writer_running():
+    return subprocess.run(["tmux", "has-session", "-t", "=kb3-p0"],
+                          capture_output=True).returncode == 0
+
+heartbeat = state / "worker" / "heartbeat.json"
+deadline = time.monotonic() + 300
+while writer_running():
+    if heartbeat.is_file() and json.loads(heartbeat.read_text()).get("phase") == "IDLE":
+        panes = subprocess.check_output(["tmux", "list-panes", "-s", "-t", "=kb3-p0",
+                                         "-F", "#{pane_id}"], text=True).splitlines()
+        if len(panes) != 1:
+            raise SystemExit("Oczekiwano jednego panelu writera w sesji kb3-p0.")
+        subprocess.run(["tmux", "send-keys", "-t", panes[0], "C-c"], check=True)
+        for _ in range(30):
+            if not writer_running():
+                break
+            time.sleep(1)
+        if writer_running():
+            raise SystemExit("Sesja kb3-p0 nadal działa.")
+        break
+    if time.monotonic() >= deadline:
+        raise SystemExit("Writer kb3-p0 nie przeszedł do IDLE w ciągu 5 minut.")
+    time.sleep(2)
 PYTHON
-  tmux new-session -d -s kb3-p0 -c "$KB3_CODE" \
-    "$KB3_PY" -m scripts.kb3_p2_native_owner_cycle --config "$KB3_CONFIG" --follow
+
+  git -C "$code" checkout --detach "$sha"
+  "$py" - "$config" "$sha" <<'PYTHON'
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+path = Path(sys.argv[1])
+config = json.loads(path.read_text())
+config.pop("step17_secret_token_file", None)
+config.update(code_sha=sys.argv[2], step17_publish_with_gh=True)
+with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as stream:
+    temporary = Path(stream.name)
+    json.dump(config, stream, indent=2)
+    stream.write("\n")
+os.replace(temporary, path)
+PYTHON
+
+  tmux new-session -d -s kb3-p0 -c "$code" env -u GH_TOKEN -u GITHUB_TOKEN \
+    "$py" -m scripts.kb3_p2_native_owner_cycle --config "$config" --follow
+  if ! tmux has-session -t '=kb3-ui-p0' 2>/dev/null; then
+    tmux new-session -d -s kb3-ui-p0 -c "$code" \
+      "$py" -m scripts.kb3_owner_ui_server --native-state "$state" --port 8767
+  fi
+
+  marker="$state/step17-queue-published.json"
+  for ((attempt=0; attempt<60; attempt++)); do
+    if "$py" -c 'import json,sys; from pathlib import Path; p=Path(sys.argv[1]); sys.exit(not (p.is_file() and json.loads(p.read_text()).get("day") == sys.argv[2]))' \
+        "$marker" "$(date -u +%F)" &&
+        gh api "repos/$repo/actions/secrets/KB3_STEP17_SETTLEMENT_BATCH" --jq .name >/dev/null; then
+      gh variable set KB3_STEP17_SETTLEMENT_ENABLED --body true --repo "$repo"
+      tmux capture-pane -pt kb3-p0
+      gh run list --repo "$repo" --workflow kb3-step17-native-xg-eight-daily.yml \
+        --branch main --event schedule --limit 3
+      printf '%s\n' 'Panel: http://127.0.0.1:8767/native.html'
+      exit 0
+    fi
+    sleep 5
+  done
+  tmux capture-pane -pt kb3-p0
+  printf '%s\n' 'Brak potwierdzenia publikacji kolejki w bieżącym dniu UTC.' >&2
+  exit 1
 )
-tmux capture-pane -p -t kb3-p0
 ```
 
-Po `STEP17_QUEUE_PUBLISHED` w aktualnym dniu UTC włącz wykorzystanie kolejki w Actions:
+Writer publikuje odświeżoną partię po udanym pełnym cyklu, zwykle raz na godzinę. Powtórzenie tej samej partii pomija zapis, a następny pełny cykl ponawia nieudaną publikację. Partia zaszyfrowana przez `gh` zawiera minimalne tożsamości potwierdzonych, dojrzałych meczów i wygasa z końcem dnia UTC. GitHub odczytuje sekret przy kolejkowaniu naturalnego uruchomienia. Działający UserLAnd musi opublikować partię przed zaplanowanym runem około 06:41 UTC (07:41 CET zimą, 08:41 CEST latem). Po naturalnym cyklu sprawdź agregaty `settlement_priority` w receipt Step17 oraz `settlement_backlog` w lokalnym `--diagnose` po odebraniu archiwum.
 
-```bash
-gh variable set KB3_STEP17_SETTLEMENT_ENABLED --body true --repo "$KB3_REPO"
-gh run list --repo "$KB3_REPO" --workflow kb3-step17-native-xg-eight-daily.yml \
-  --branch main --event schedule --limit 3
-```
-
-Writer publikuje odświeżoną partię po udanym pełnym cyklu, zwykle raz na godzinę. Powtórzenie tej samej partii pomija zapis, a następny pełny cykl ponawia nieudaną publikację. Obudzenie przez panel nadal obsługuje lokalny backfill. Partia zawiera tylko minimalne tożsamości potwierdzonych, dojrzałych meczów i wygasa z końcem dnia UTC. Świeżą partię GitHub odczytuje przy kolejkowaniu naturalnego uruchomienia. Działający UserLAnd musi opublikować ją przed zaplanowanym runem około 06:41 UTC. Push, rerun i manualny dispatch nie odtwarzają partii rozliczeń. Publiczny receipt zawiera agregaty `requested`, `attempted`, `outcomes` i `run_call_budget`. Po naturalnym cyklu sprawdź te pola oraz `settlement_backlog` w `--diagnose` na telefonie po odebraniu archiwum.
-
-Wyłączenie priorytetu w Actions `gh variable set KB3_STEP17_SETTLEMENT_ENABLED --body false --repo "$KB3_REPO"`. Aby zatrzymać także transmisję, usuń `step17_secret_token_file` z używanego configu i wznów tego samego writera. Następnie można usunąć partię poleceniem `gh secret delete KB3_STEP17_SETTLEMENT_BATCH --repo "$KB3_REPO"` z konta mającego dostęp do sekretów.
+Wyłączenie priorytetu w Actions umożliwia ustawienie `KB3_STEP17_SETTLEMENT_ENABLED=false`. Aby zatrzymać także transmisję z telefonu, ustaw `step17_publish_with_gh` na `false`, usuń ewentualny wpis `step17_secret_token_file` z konfiguracji i wznów istniejący writer.
 
 ## Procedura pierwotnej aktualizacji P0 na Androidzie
 
