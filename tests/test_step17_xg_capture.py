@@ -3,6 +3,7 @@
 Tests use real project RSA public key (never a private key) and zero network/API.
 """
 import copy,json,sqlite3,tempfile,unittest
+from unittest.mock import Mock
 from pathlib import Path
 from datetime import datetime,timezone,timedelta
 from test_step16_m0_720_eight_forward import season,NOW
@@ -41,6 +42,18 @@ class FakeClient:
         self.rows[(c,term)]=season(c,year)
     self.lookup={m["id"]:m for seq in self.rows.values() for m in seq}
     self.leagues=FakeLeagues(self);self.matches=FakeMatches(self)
+def native_priority_client():
+    fake = FakeClient()
+    current = fake.rows[("POL", "2026/2027")]
+    for index, match in enumerate(current):
+        match["id"] = f"m_{index:06d}"
+        for side in ("home_team", "away_team"):
+            team_number = int(match[side]["id"].rsplit("_", 1)[1])
+            match[side]["id"] = f"t_{team_number:06d}"
+        fake.lookup[match["id"]] = match
+    return fake
+
+
 class EightXgTests(unittest.TestCase):
  def test_real_shape_8_league_33_calls_and_encrypted_source(self):
     fake=FakeClient()
@@ -102,6 +115,68 @@ class EightXgTests(unittest.TestCase):
         with connect(root/"xg.sqlite") as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM observed_native_xg").fetchone()[0],7)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM observed_native_xg WHERE country='TUR'").fetchone()[0],0)
+
+ def test_settlement_uses_oldest_exact_identity_within_reserved_calls(self):
+    fake=native_priority_client()
+    current=fake.rows[("POL","2026/2027")]
+    finished=sorted((m for m in current if m["status"]=="finished"),
+                    key=lambda match:match["time_utc"])
+    older, newer, mismatch = finished[:3]
+
+    def identity(m):
+        return {"scope":"POL", "match_id":m["id"], "home_id":m["home_team"]["id"],
+                "away_id":m["away_team"]["id"], "kickoff_utc":m["time_utc"]}
+
+    wrong=identity(mismatch)
+    wrong["away_id"]=wrong["home_id"][:-1]+"Q"
+    batch=json.dumps({"schema":"kb3-step17-settlement-priority-v1","day":NOW.date().isoformat(),
+                      "fixtures":[identity(newer),wrong,identity(older)]})
+    proceedings=[]
+    original=fake.matches.stats
+    def stats(mid):
+        proceedings.append(mid)
+        return original(mid)
+    fake.matches.stats=stats
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td)
+        report=run(client=fake,db_path=root/"xg.sqlite",archive=root/"evidence",now=NOW,
+                   settlement_batch=batch,settlement_budget=19)
+    self.assertEqual(proceedings,[older["id"],newer["id"]])
+    self.assertEqual(report["network_calls"],19)
+    self.assertEqual(report["settlement_priority"]["outcomes"],{"FETCHED":2})
+    self.assertEqual(report["new_shots_stats_xg_verified"],0)
+
+ def test_approved_budget_applies_with_no_priority_batch(self):
+    fake = native_priority_client()
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        report = run(client=fake, db_path=root/"xg.sqlite", archive=root/"evidence",
+                     now=NOW, settlement_budget=17)
+    self.assertEqual(report["network_calls"], 17)
+    self.assertEqual(report["settlement_priority"]["run_call_budget"], 17)
+
+ def test_rate_limit_stops_priority_and_remaining_calls(self):
+    fake=native_priority_client()
+    matches=[m for m in fake.rows[("POL","2026/2027")] if m["status"]=="finished"][:2]
+    batch=json.dumps({"schema":"kb3-step17-settlement-priority-v1","day":NOW.date().isoformat(),
+                      "fixtures":[{"scope":"POL","match_id":m["id"],"home_id":m["home_team"]["id"],
+                                   "away_id":m["away_team"]["id"],"kickoff_utc":m["time_utc"]}
+                                  for m in matches]})
+    class ProviderRateLimit(Exception):
+        status_code=429
+    fake.matches.stats=Mock(side_effect=ProviderRateLimit())
+    fake.matches.shots=Mock(side_effect=AssertionError("unexpected provider call"))
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td)
+        with self.assertRaisesRegex(Research720Error,"APPROVED_STEP17_BUDGET"):
+            run(client=fake,db_path=root/"xg.sqlite",archive=root/"evidence",now=NOW,
+                settlement_batch=batch,settlement_budget=34)
+        report=run(client=fake,db_path=root/"xg.sqlite",archive=root/"evidence",now=NOW,
+                   settlement_batch=batch,settlement_budget=33)
+    self.assertEqual(report["network_calls"],18)
+    self.assertEqual(report["settlement_priority"]["outcomes"],{"RATE_LIMIT":1})
+    fake.matches.stats.assert_called_once()
+    fake.matches.shots.assert_not_called()
 
  def test_native_semantic_mismatch_blocks_as_predecessor(self):
     fake=FakeClient();m=next(v for v in fake.lookup.values() if v["status"]=="finished")

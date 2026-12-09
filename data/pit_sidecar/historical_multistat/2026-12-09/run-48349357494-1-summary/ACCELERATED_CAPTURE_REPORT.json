@@ -1,0 +1,67 @@
+{
+  "calibration_unchanged": true,
+  "completed_batches": 1,
+  "cumulative_match_stats": 7664,
+  "effective_core5_pair_complete": 5566,
+  "effective_xg10_pair_complete": 680,
+  "effective_xg15_pair_complete": 223,
+  "effective_xg5_pair_complete": 2113,
+  "effective_xg_verified": 6818,
+  "gate16_17": "PENDING",
+  "history_batches": [
+    {
+      "batch": 1,
+      "cum": 7664,
+      "new": 24,
+      "requests": 83,
+      "sha256": "87d14fffcb1072d92989bd0d9a0a1056cdf70613a2ad124c960d551b2228d35d",
+      "token": "48349357494-1-b1",
+      "verified_xg": 21
+    }
+  ],
+  "issue_status": "OBSERVED_RECHECK",
+  "issues": {
+    "card_issues_selected": 6,
+    "cards_reviewed": 6,
+    "cards_selected_by_scope": {
+      "GER": 2,
+      "ITA": 4
+    },
+    "cumulative_issue_rows": 2292,
+    "error_types": {},
+    "observed_at_utc": "2026-12-09T16:30:47.189051Z",
+    "official_training_allowed": false,
+    "original_historical_pit_certified": false,
+    "original_rows_modified": false,
+    "production_approved": false,
+    "provider_requests": 12,
+    "schema": "kb3-historical-issue-recheck-v1-20261103",
+    "selection": "CORE5_AND_XG5_RESEARCH_TARGET_IMPACT_RANKED",
+    "source_chain_sha256": "83322fa5280f96e63b1b952742d6906b36fb6e65d12aed0ac43360dd758e5a5b",
+    "source_cipher_sha256": "8a095b236673f2d91d80796821ee44d5a7464cce1ca8200d3fd3dd2a94f5d251",
+    "source_receipts": 12,
+    "status": "OBSERVED_RECHECK",
+    "status_counts": {
+      "XG:XG_DISAGREEMENT_PERSISTS": 3,
+      "YELLOW_CARDS:EVENT_YELLOW_CONFIRMED": 6
+    },
+    "xg_issues_selected": 3,
+    "xg_reverified": 0,
+    "xg_reviewed": 3,
+    "xg_selected_by_scope": {
+      "ESP": 2,
+      "GER": 1
+    },
+    "yellow_from_events": 6
+  },
+  "new_match_stats": 24,
+  "new_verified_xg": 21,
+  "original_m0_unchanged": true,
+  "production_approved": false,
+  "protected_english_test_untouched": true,
+  "provider_original_pit_certified": false,
+  "provider_requests_history": 83,
+  "research_only": true,
+  "run_token": "48349357494-1",
+  "schema": "kb3-accelerated-history-240-and-recheck-v1"
+}

@@ -1,0 +1,46 @@
+{
+  "catalog_status": "UCL_SOURCE_CAPTURED_PREMATCH_RESEARCH_ONLY",
+  "current_count": 144,
+  "current_status_counts": {
+    "finished": 99,
+    "not_started": 45
+  },
+  "existing_m0_databases_modified": false,
+  "forecasts_created": 0,
+  "historical_coverage_available": true,
+  "league_id": "l_0bfbkO",
+  "league_is_free_flag": true,
+  "max_pitchapi_calls": 7,
+  "model_fit_performed": false,
+  "model_gate": "PENDING_UCL_QUALITY_AND_INDEPENDENT_DECISION",
+  "native_shots_xg_complete": 2,
+  "native_shots_xg_missing_or_invalid": 0,
+  "observed_completed_utc": "2026-12-09T07:43:56.783030Z",
+  "observed_first_publication_proven": false,
+  "observed_started_utc": "2026-12-09T07:43:55.556885Z",
+  "original_2026_27_premier_league_test_accessed": false,
+  "original_historic_pit_certified": false,
+  "previous_count": 189,
+  "previous_season": "2025/2026",
+  "previous_status_counts": {
+    "finished": 189
+  },
+  "production_approved": false,
+  "provider": "PitchAPI",
+  "provider_calls": 7,
+  "raw_source_encrypted": true,
+  "sampled_finished_games": 2,
+  "sampled_stat_key_counts": [
+    37,
+    37
+  ],
+  "schema": "kb3-ucl-pitchapi-independent-observed-20261103-v1",
+  "season": "2026/2027",
+  "source_chain_sha256": "141745e54d70a4d698487045f6e4de4f1a4e99374d7ff82f82235217a2e38bf1",
+  "source_ciphertext_sha256": "a879135dc11eb888bd4d9aa93add057534c90b46adece918bed4c2ce6101a539",
+  "target_earliest_kickoff_utc": "2026-12-09T17:45:00Z",
+  "target_latest_kickoff_utc": "2026-12-09T20:00:00Z",
+  "training_allowed": false,
+  "upcoming_prematch_targets": 9,
+  "upcoming_target_ids_sha256": "567edaf6b2f1a49ecb8c13d1424fe9dc0403375ee90c0e842b9cabfab33fbbc7"
+}
