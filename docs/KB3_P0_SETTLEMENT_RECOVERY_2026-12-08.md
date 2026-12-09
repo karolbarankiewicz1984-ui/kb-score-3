@@ -47,7 +47,7 @@ from pathlib import Path
 
 state = Path(sys.argv[2]).resolve()
 config = json.loads(Path(sys.argv[1]).read_text())
-if Path(config["state"]).expanduser().resolve() != state:
+if Path(config["state"]).resolve() != state:
     raise SystemExit("Config wskazuje inny katalog stanu.")
 
 def writer_running():
@@ -58,7 +58,11 @@ heartbeat = state / "worker" / "heartbeat.json"
 deadline = time.monotonic() + 300
 while writer_running():
     if heartbeat.is_file() and json.loads(heartbeat.read_text()).get("phase") == "IDLE":
-        subprocess.run(["tmux", "send-keys", "-t", "kb3-p0:0.0", "C-c"], check=True)
+        panes = subprocess.check_output(["tmux", "list-panes", "-s", "-t", "=kb3-p0",
+                                         "-F", "#{pane_id}"], text=True).splitlines()
+        if len(panes) != 1:
+            raise SystemExit("Oczekiwano jednego panelu writera w sesji kb3-p0.")
+        subprocess.run(["tmux", "send-keys", "-t", panes[0], "C-c"], check=True)
         for _ in range(30):
             if not writer_running():
                 break

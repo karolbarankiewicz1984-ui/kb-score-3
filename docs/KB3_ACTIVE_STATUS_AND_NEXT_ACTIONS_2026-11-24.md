@@ -4,7 +4,9 @@
 
 **Rzeczywisty test UserLAnd — 09.12.2026, 18:41 CET.** Właściciel potwierdził `KB3_AUTH_OK` po utworzeniu i usunięciu tymczasowego sekretu Actions przez istniejące logowanie `gh` z uprawnieniami `repo` i `workflow`. Dodatkowy token zwracał HTTP 401 `Bad credentials`. Publikację można włączyć ustawieniem `step17_publish_with_gh: true`; nadal można podać prywatny plik ograniczonego tokenu. Właściciel ustawił `KB3_STEP17_SETTLEMENT_CALL_BUDGET=33` i potwierdził aktywny PitchAPI Pro Legacy bez widocznego limitu dziennego. Test telefonu potwierdza uprawnienia do sekretów. Odbiór kolejki produkcyjnej wymaga publikacji z istniejącego writera i naturalnego przebiegu Step17. [Polecenia aktualizacji i aktywacji](KB3_P0_SETTLEMENT_RECOVERY_2026-12-08.md#jednorazowa-aktualizacja-i-aktywacja-przez-istniej%C4%85ce-logowanie-gh)
 
-**Watchdog Step17.** #211 został scalony po poprawce rozpoznawania uruchomień pobierających źródło. Watchdog rozpatruje `schedule` i `workflow_dispatch`, sprawdza czas względem receipt, działa z dostępem tylko do odczytu i sam nie uruchamia pobrań. [PR #211](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/211)
+**Watchdog Step17.** #211 został scalony po poprawce rozpoznawania uruchomień pobierających źródło. Watchdog rozpatruje `schedule` i `workflow_dispatch`, weryfikuje czas względem receipt i działa z dostępem tylko do odczytu. Odczyt GitHub o 18:52 CET zwrócił `MISSING_RUN` dla 09.12.2026 UTC i raportował 0 wywołań PitchAPI. [PR #211](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/211)
+
+**Metadane archiwów.** #212 został scalony po ponownym CI na aktualnym `main`. Wspólny odczyt ponawia przejściowy HTTP 404 dla metadanych artefaktu. Pełny audyt wykonuje teraz także istniejące testy panelu na `127.0.0.1`; połączenia wychodzące pozostają zablokowane. Odbiór produkcyjny dotyczy następnego naturalnego cyklu źródłowego. [PR #212](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/212)
 
 ## P0 · rozliczenia A8/A9, 08.12.2026
 
