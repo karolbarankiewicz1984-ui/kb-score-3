@@ -12,9 +12,27 @@ root = Path.cwd().resolve()
 sys.path[:0] = [str(root), str(root / 'tests')]
 def denied(*args, **kwargs):
     raise RuntimeError('OFFLINE_AUDIT_NETWORK_OR_FIT_BLOCKED')
-socket.socket.connect = denied
-socket.socket.connect_ex = denied
-socket.create_connection = denied
+
+def is_loopback(address):
+    # Owner UI regressions start a synthetic HTTP server on an ephemeral port.
+    return isinstance(address, tuple) and len(address) == 2 and address[0] == '127.0.0.1'
+
+def loopback_socket_call(connect):
+    def checked(sock, address):
+        if sock.family != socket.AF_INET or not is_loopback(address):
+            return denied()
+        return connect(sock, address)
+    return checked
+
+original_create_connection = socket.create_connection
+def create_loopback_connection(address, *args, **kwargs):
+    if not is_loopback(address):
+        return denied()
+    return original_create_connection(address, *args, **kwargs)
+
+socket.socket.connect = loopback_socket_call(socket.socket.connect)
+socket.socket.connect_ex = loopback_socket_call(socket.socket.connect_ex)
+socket.create_connection = create_loopback_connection
 try:
     from catboost import CatBoost, CatBoostClassifier, CatBoostRegressor
     original_classifier_fit = CatBoostClassifier.fit
