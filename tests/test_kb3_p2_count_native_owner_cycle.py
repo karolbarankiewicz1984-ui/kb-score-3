@@ -21,10 +21,7 @@ class Step17QueuePublisherTests(unittest.TestCase):
     def test_failed_publication_retries_and_success_is_deduplicated_until_next_day(self):
         with TemporaryDirectory() as td:
             path = Path(td)
-            token = path / "token"
-            token.touch(mode=0o600)
-            token.write_text("synthetic-token", encoding="utf-8")
-            config = {"state": td, "step17_secret_token_file": str(token)}
+            config = {"state": td, "step17_publish_with_gh": True}
             fixture = {"scope": "POL", "match_id": "m_example", "home_id": "t_home",
                        "away_id": "t_away", "kickoff_utc": stamp(T - timedelta(days=2))}
             report = {"status": "COMPLETE", "as_of": stamp(T), "source_host_utc": stamp(T),
@@ -33,8 +30,10 @@ class Step17QueuePublisherTests(unittest.TestCase):
             marker = path / "step17-queue-published.json"
             target = "scripts.kb3_p2_native_owner_cycle"
             with patch(f"{target}.now", return_value=T) as clock, patch("builtins.print"), \
+                    patch.dict("os.environ", {"GH_TOKEN": "override", "GITHUB_TOKEN": "override"}), \
                     patch(f"{target}.subprocess.run") as send:
                 publish_step17_queue({"state": td}, report)
+                publish_step17_queue({**config, "step17_publish_with_gh": False}, report)
                 with self.assertRaisesRegex(ValueError, "FRESH_COMPLETE_SOURCE"):
                     publish_step17_queue(config, {**report, "archive_only": True})
                 send.assert_not_called()
@@ -48,6 +47,8 @@ class Step17QueuePublisherTests(unittest.TestCase):
                 send.assert_called_once()
                 command = send.call_args.args[0]
                 self.assertEqual(command[:4], ["gh", "secret", "set", "KB3_STEP17_SETTLEMENT_BATCH"])
+                self.assertNotIn("GH_TOKEN", send.call_args.kwargs["env"])
+                self.assertNotIn("GITHUB_TOKEN", send.call_args.kwargs["env"])
                 self.assertEqual(json.loads(send.call_args.kwargs["input"])["fixtures"], [fixture])
                 self.assertEqual(set(json.loads(marker.read_text())), {"day", "batch_sha256"})
 
@@ -57,6 +58,22 @@ class Step17QueuePublisherTests(unittest.TestCase):
                 self.assertEqual(send.call_count, 2)
                 empty = json.loads(send.call_args.kwargs["input"])
                 self.assertEqual((empty["day"], empty["fixtures"]), (tomorrow.date().isoformat(), []))
+
+    def test_existing_optional_token_config_still_overrides_gh_auth(self):
+        with TemporaryDirectory() as td:
+            token = Path(td) / "token"
+            token.touch(mode=0o600)
+            token.write_text("synthetic-token", encoding="utf-8")
+            config = {"state": td, "step17_secret_token_file": str(token)}
+            report = {"status": "COMPLETE", "as_of": stamp(T), "source_host_utc": stamp(T),
+                      "settlement_queue": {}}
+            target = "scripts.kb3_p2_native_owner_cycle"
+            with patch(f"{target}.now", return_value=T), patch("builtins.print"), \
+                    patch(f"{target}.subprocess.run") as send:
+                publish_step17_queue(config, report)
+                send.assert_called_once()
+                self.assertEqual(send.call_args.kwargs["env"]["GH_TOKEN"], "synthetic-token")
+                self.assertNotIn("synthetic-token", send.call_args.args[0])
 
 
 FIT={"schema":"kb3-p2-native-retro-fit-v1","owner_policy":"2026-12-03",

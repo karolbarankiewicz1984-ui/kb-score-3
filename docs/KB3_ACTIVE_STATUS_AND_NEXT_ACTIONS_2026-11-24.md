@@ -1,10 +1,16 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## P0 · autoryzacja kolejki Step17, 09.12.2026
+
+**Rzeczywisty test UserLAnd — 09.12.2026, 18:41 CET.** Właściciel potwierdził `KB3_AUTH_OK` po utworzeniu i usunięciu tymczasowego sekretu Actions przez istniejące logowanie `gh` z uprawnieniami `repo` i `workflow`. Dodatkowy token zwracał HTTP 401 `Bad credentials`. Publikację można włączyć ustawieniem `step17_publish_with_gh: true`; nadal można podać prywatny plik ograniczonego tokenu. Właściciel ustawił `KB3_STEP17_SETTLEMENT_CALL_BUDGET=33` i potwierdził aktywny PitchAPI Pro Legacy bez widocznego limitu dziennego. Test telefonu potwierdza uprawnienia do sekretów. Odbiór kolejki produkcyjnej wymaga publikacji z istniejącego writera i naturalnego przebiegu Step17. [Polecenia aktualizacji i aktywacji](KB3_P0_SETTLEMENT_RECOVERY_2026-12-08.md#jednorazowa-aktualizacja-i-aktywacja-przez-istniej%C4%85ce-logowanie-gh)
+
+**Watchdog Step17.** #211 został scalony po poprawce rozpoznawania uruchomień pobierających źródło. Watchdog rozpatruje `schedule` i `workflow_dispatch`, sprawdza czas względem receipt, działa z dostępem tylko do odczytu i sam nie uruchamia pobrań. [PR #211](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/211)
+
 ## P0 · rozliczenia A8/A9, 08.12.2026
 
 **Rzeczywisty odbiór Android / UserLAnd — 08.12.2026, 11:50 CET.** Właściciel potwierdził wykonanie kopii zapasowej, zgodność hasha historycznych zamrożeń oraz działanie nowego silnika i interfejsu. Ostatni cykl `COMPLETE` o 11:49 CET. Stan to 252 `frozen`, 28 `settled` i 224 `pending`, w tym 176 bez statystyk końcowych, 12 bez potwierdzenia zakończenia i 36 rynków przyszłych. Zaległość powyżej 24 h obejmuje 164 rynki z 41 meczów, a powyżej 48 h 92 rynki z 23 meczów. Odbiór dotyczy lokalnej instalacji P0. Potwierdzenie nowych rozliczeń ze źródła priorytetowego i limitu konta PitchAPI pozostaje otwarte. [PR #213](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/213)
 
-Właściciel nadał rozliczeniom najwyższy priorytet. Zidentyfikowano ograniczenie selekcji Step17 do poprzedników xG, opóźnienie rzeczywistego archiwum i zależność wyników dowolnego rynku od obecności wszystkich czterech pól. [Draft PR #213](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/213) obejmuje trwałą kolejkę w istniejącym cyklu, kontrolowany backfill, priorytet statystyk w ramach 33 wywołań i rozbudowę panelu z #208. 252 zamrożeń, 28 rozliczeń i 224 oczekujące rynki to ostatni potwierdzony stan telefonu. Odbiór rzeczywistego backfillu i obu przykładów wymaga lokalnej diagnostyki. Limit całego konta wymaga potwierdzenia przed włączeniem przekazywania partii do Step17. [Ustalenia i procedura UserLAnd](KB3_P0_SETTLEMENT_RECOVERY_2026-12-08.md)
+Właściciel nadał rozliczeniom najwyższy priorytet. Zidentyfikowano ograniczenie selekcji Step17 do poprzedników xG, opóźnienie rzeczywistego archiwum i zależność wyników dowolnego rynku od obecności wszystkich czterech pól. Scalony [PR #213](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/213) obejmuje trwałą kolejkę w istniejącym cyklu, kontrolowany backfill, priorytet statystyk w ramach 33 wywołań i rozbudowę panelu z #208. Odbiór rzeczywistego backfillu i obu przykładów wymaga lokalnej diagnostyki. [Ustalenia i procedura UserLAnd](KB3_P0_SETTLEMENT_RECOVERY_2026-12-08.md)
 
 ## B/C – integracja mobilna A8/A9, 06.12.2026
 
