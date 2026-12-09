@@ -1,0 +1,47 @@
+name: KB3 Step17 read-only availability watchdog
+on:
+  pull_request:
+    paths:
+      - scripts/kb3_step17_watchdog.py
+      - tests/test_kb3_step17_watchdog.py
+      - .github/workflows/kb3-step17-watchdog.yml
+  schedule:
+    - cron: '15 8 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: kb3-step17-readonly-watchdog-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p 'test_kb3_step17_watchdog.py' -v
+  check-source:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: offline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check current-day successful run, receipt and artifact metadata (no provider calls)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          python -m scripts.kb3_step17_watchdog --repo "${{ github.repository }}" | tee -a "$GITHUB_STEP_SUMMARY"
