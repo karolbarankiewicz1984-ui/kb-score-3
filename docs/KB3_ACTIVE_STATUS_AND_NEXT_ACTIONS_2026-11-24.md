@@ -1,5 +1,13 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## Odbiór rzeczywisty Android / UserLAnd — 10.12.2026, 10:17 CET
+
+Dowód właściciela: zrzuty terminala przed i po aktualizacji w rozmowie projektu KB3. Checkout `a1835fa09332e32ced17ff9e41c21c16a1425bfa` (#216), `KB3_WORKER_STOPPED`, `KB3_UPDATE_OK`. Pierwsza próba zatrzymania sesji przez send-keys -t =kb3-p0 nie powiodła się (nie odnaleziono panelu); ponowienie z rzeczywistym pane_id zakończone sukcesem. Kopia konfiguracji, bez ponownej instalacji i bez zmiany kluczy lub budżetu.
+
+Diagnostyka po wdrożeniu: as_of 09:16:20 UTC, last_attempt COMPLETE, worker active/IDLE o 09:17:21 UTC, synchronization_error=null, archive_only=false. Źródło Step17 artifact 16338980231 z 09.12 21:37:42 UTC. A8/A9: 492 frozen / 120 settled / 372 pending (96 FINISHED_STATS_UNAVAILABLE, 4 FINISH_NOT_CONFIRMED, 272 FUTURE_FIXTURE). 92 rynki z 23 meczów >24 h i >48 h, 88 z 22 meczów >72 h. W porównaniu z 08.12: +240 frozen, +92 settled, -80 braków statystyk; nie przypisywać tych przyrostów wyłącznie #216, wystąpiły przed aktualizacją. Oba hashe inventory zgodne przed/po: freeze 0496f71a7aafe8443117ada9a5426df025cab2b7859caf0364837d04220be5e4, settlement 7f386e03a0e1fbc851948bd21799475ffe5ecc85fcfd7d2d48ef7e42f233715b. Odbiór pierwszego lokalnego cyklu po aktualizacji PASS. Odbiór przeglądarkowy wspólnego panelu i automatycznego recovery Step17 nadal otwarte.
+
+Ciągłość: complete_cycles=1, since=2026-12-10T09:16:21.817398Z, observed_seconds=0, INSUFFICIENT_OBSERVATION. Najwcześniejsza kontrola 48 h po 12.12 10:16 CET, bez restartu i z zachowaniem kryterium maks. 75 minut pomiędzy sukcesami. Nie oznaczać PASS bez diagnostyki. Pozostaje odbiór UI, kolejnego rzeczywistego źródła, dalszych rozliczeń i budżetu całego konta PitchAPI; GATE16/GATE17 bez zmian.
+
 ## Kolejka operacyjna · 10.12.2026
 
 | Stan | Zadanie | Dowód albo następny warunek |
