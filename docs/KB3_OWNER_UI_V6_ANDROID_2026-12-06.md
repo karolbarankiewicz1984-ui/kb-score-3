@@ -1,5 +1,11 @@
 # KB3 UI 0.6 — native fixture grouping and local names
 
+## Kontynuacja #208 · wspólny panel, 10.12.2026
+
+Panel M0 i A8/A9 używa jednego serwera loopback. Na urządzeniu z istniejącymi prywatnymi plikami można przekazać razem `--report`, `--native-state`, `--audit` i `--teams`. Czytnik M0 bierze przyczyny oczekujących rozliczeń, gotowość FIT/HOLDOUT oraz metryki z dokładnego, wcześniej zweryfikowanego receipt. Widok A8/A9 liczy opisowe ECE z poświadczonych rozliczeń tej samej ligi, rynku i modelu. Nazwy drużyn pochodzą ze zweryfikowanego słownika lokalnego. Brak przypisania pozostawia identyfikator źródłowy.
+
+Przeglądarka pobiera najnowszy dostępny raport M0 po wejściu do widoku. Przycisk odświeżenia obu widoków odbiera lokalne migawki, a przycisk rozliczenia A8/A9 zgłasza żądanie do istniejącego writera. Pamięć offline zawiera wyłącznie statyczne pliki panelu. Odbiór fizycznego Androida i jego prywatnej kolejki odbywa się oddzielnie od testu Chromium.
+
 06.12.2026; continuation of PR #208, not deployed.
 
 Native screen: one card per exact league / fixture / home / away / kickoff identity; all selected markets in that card. Two explicit models, maximum of the two opposite-side probabilities is used for the minimum-probability filter (never averages models or invents a consensus). Name map keyed by league + exact native ID; absent/unresolved names stay as IDs. Manual local import or optional server --teams file. Independent source freshness warning after 24 h; cycle age warning after 2 h. Source time is archive host time, not provider publication time. A8 remains league-level research, not a bookmaker offer. No changes to writer, history, model, protected TEST, schedules or paid API.

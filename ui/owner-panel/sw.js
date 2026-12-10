@@ -1,7 +1,7 @@
 /* Static application shell only. Never cache or intercept private reports. */
-const CACHE = "kb3-owner-panel-shell-v05";
+const CACHE = "kb3-owner-panel-shell-v07";
 const ROOT = new URL("./", self.location.href);
-const FILES = ["index.html","manifest.webmanifest","icon.svg"];
+const FILES = ["index.html","native.html","panel-common.js","manifest.webmanifest","icon.svg"];
 const urls = FILES.map(name => new URL(name,ROOT).href);
 self.addEventListener("install", event => {
  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(urls.map(url=>new Request(url,{cache:"reload"})))));
