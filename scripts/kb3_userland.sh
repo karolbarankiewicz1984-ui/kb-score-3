@@ -22,19 +22,27 @@ print(state)
 PYTHON
 )
 
-if ! tmux has-session -t '=kb3-p0' 2>/dev/null; then
-    tmux new-session -d -s kb3-p0 -c "$code" env -u GH_TOKEN -u GITHUB_TOKEN \
-        "$py" -m scripts.kb3_p2_native_owner_cycle --config "$config" --follow
-fi
+ensure_session() {
+    local name=$1 pane
+    shift
+    if tmux has-session -t "=$name" 2>/dev/null; then
+        pane=$(tmux list-panes -s -t "=$name" -F '#{pane_id} #{pane_dead}')
+        # A session configured with remain-on-exit can outlive its process.
+        if [[ $pane =~ ^(%[0-9]+)\ 1$ ]]; then
+            tmux respawn-pane -t "${BASH_REMATCH[1]}" -c "$code" "$@"
+        fi
+    else
+        tmux new-session -d -s "$name" -c "$code" "$@" || tmux has-session -t "=$name"
+    fi
+}
 
-if ! tmux has-session -t '=kb3-ui-p0' 2>/dev/null; then
-    args=(--native-state "$state" --port 8767)
-    if [[ -n ${KB3_M0_REPORT:-} ]]; then args+=(--report "$KB3_M0_REPORT"); fi
-    if [[ -n ${KB3_M0_AUDIT:-} ]]; then args+=(--audit "$KB3_M0_AUDIT"); fi
-    if [[ -n ${KB3_TEAM_MAP:-} ]]; then args+=(--teams "$KB3_TEAM_MAP"); fi
-    tmux new-session -d -s kb3-ui-p0 -c "$code" \
-        "$py" -m scripts.kb3_owner_ui_server "${args[@]}"
-fi
+ensure_session kb3-p0 env -u GH_TOKEN -u GITHUB_TOKEN \
+    "$py" -m scripts.kb3_p2_native_owner_cycle --config "$config" --follow
+args=(--native-state "$state" --port 8767)
+if [[ -n ${KB3_M0_REPORT:-} ]]; then args+=(--report "$KB3_M0_REPORT"); fi
+if [[ -n ${KB3_M0_AUDIT:-} ]]; then args+=(--audit "$KB3_M0_AUDIT"); fi
+if [[ -n ${KB3_TEAM_MAP:-} ]]; then args+=(--teams "$KB3_TEAM_MAP"); fi
+ensure_session kb3-ui-p0 "$py" -m scripts.kb3_owner_ui_server "${args[@]}"
 
 tmux list-panes -t '=kb3-p0' -F '#{session_name} #{pane_current_command}'
 printf '%s\n' 'Panel: http://127.0.0.1:8767/native.html'

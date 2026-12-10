@@ -54,7 +54,7 @@ Ustawienie `step17_publish_with_gh: true` w lokalnej konfiguracji włącza publi
   config="$HOME/KB3/private/A89_P0_CONFIG.json"
   state="$HOME/KB3/native-cycle"
   sha=$(gh pr list --repo "$repo" --base main --state merged \
-    --head fix/kb3-step17-gh-session --limit 1 --json mergeCommit \
+    --head fix/kb3-operational-stability-20261210 --limit 1 --json mergeCommit \
     --jq '.[0].mergeCommit.oid // empty')
   [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
   test -x "$py" && test -f "$config" && test -d "$state" || exit 1

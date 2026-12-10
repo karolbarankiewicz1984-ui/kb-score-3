@@ -27,7 +27,7 @@ def main():
         # Let the capture's accounting and the durable queue govern retries.
         with PitchAPI(api_key=secret, max_retries=0) as client:
             result = run(client=client, now=now, settlement_batch=batch,
-                         settlement_budget=budget)
+                         settlement_budget=budget, reservation_day=admitted)
     except Research720Error as exc:
         print('STEP17_NATIVE_XG_FAILED',json.dumps({
             'error_code':str(exc)[:160],
