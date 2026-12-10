@@ -1,5 +1,6 @@
 """Materialize the latest private report from the two KB3 branches on an owner's machine."""
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -11,7 +12,7 @@ import time
 
 from scripts.kb3_operational_cycle import ROOT, evidence, stamp
 from scripts.kb3_operational_inputs import snapshot
-from scripts.kb3_owner_history import history
+from scripts.kb3_owner_history import history, pending_history, settlement_review
 from scripts.kb3_operational_markets import packet, run as run_markets
 from scripts.kb3_operational_publication import add_markets, apply_reviewed_quotes, report
 from scripts.kb3_settle_snapshot import need
@@ -56,6 +57,12 @@ def publish(destination, market_inbox=None, market_state=None):
             value = report(directory, state, forecasts, observed, proofs, provenance, at, targets, xg, p2)
             value["registry_revision"] = registry
             value["history"] = history(forecasts, observed, proofs, provenance, at)
+            source_receipt = git("show", provenance["settle_revision"] + ":" + provenance["receipt_path"])
+            need(hashlib.sha256(source_receipt).hexdigest() == provenance["receipt_file_sha256"],
+                 "OWNER_SETTLEMENT_RECEIPT_DRIFT")
+            receipt = json.loads(source_receipt)
+            value["pending_history"] = pending_history(forecasts, observed, receipt)
+            value["m0_settlement_audit"] = settlement_review(receipt)
             approvals = json.loads(git("show", main + ":config/kb3_operational_market_pins.json"))
             add_markets(value, run_markets(approvals["entries"], market_inbox, market_state, targets, xg,
                                            code=git("rev-parse", "HEAD").decode().strip(), token=os.getenv("GH_TOKEN")))

@@ -1,6 +1,6 @@
 """Offline regression tests for the owner-only display projection."""
 import unittest
-from scripts.kb3_owner_history import history
+from scripts.kb3_owner_history import history, pending_history
 from scripts.kb3_settle_snapshot import MODEL, sha
 
 class OwnerHistoryTest(unittest.TestCase):
@@ -44,3 +44,14 @@ class OwnerHistoryTest(unittest.TestCase):
     def test_empty(self):
         self.assertEqual(history({}, {}, {}, {"receipt_path":"synthetic"},
                                "2026-12-04T10:00:00Z")["rows"], [])
+    def test_pending_requires_original_fixture_identity(self):
+        decision = {"forecast_id": self.fid, "native_match_id": self.f["provider_match_id"],
+                    "league": self.f["league_country"], "reason": "KICKOFF_CHANGED_REVIEW_REQUIRED"}
+        receipt = {"run_utc": "2026-12-04T10:00:00Z", "not_yet_settled": 1,
+                   "settlement_decisions": [decision]}
+        forecasts = {self.fid: self.f}
+        self.assertEqual(pending_history(forecasts, {}, receipt)["rows"][0]["reason"], decision["reason"])
+        self.assertEqual(pending_history(forecasts, {self.fid: self.o}, receipt)["rows"], [])
+        decision["native_match_id"] = "different"
+        with self.assertRaisesRegex(ValueError, "PENDING_IDENTITY_DRIFT"):
+            pending_history(forecasts, {}, receipt)

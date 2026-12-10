@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self'"><meta name="color-scheme" content="light dark"><title>KB Score 3.0 • Panel właściciela</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#116b63">
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self'"><meta name="color-scheme" content="light dark"><title>KB Score 3.0 • Panel właściciela</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#116b63">
 <style>
 :root{color-scheme:light;--bg:#f4f7f6;--surface:#fff;--ink:#20343b;--muted:#526970;--line:#dce7e5;--accent:#116b63;--soft:#e1f1ec;--shadow:0 6px 24px #20343b09;font-family:"Segoe UI",Roboto,system-ui,sans-serif;font-size:16px}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#142027;--surface:#1d2c34;--ink:#e7f2ef;--muted:#abc0c5;--line:#354b52;--accent:#8adbc9;--soft:#24463f;--shadow:none}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5}main{max-width:1120px;margin:auto;padding:28px 20px 60px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}.brand{display:flex;align-items:center;gap:14px}.logo{background:var(--accent);color:var(--bg);border-radius:16px;display:grid;place-items:center;width:50px;height:50px;font-weight:800;letter-spacing:-.08em}h1{font-size:clamp(23px,4vw,32px);letter-spacing:-.045em;line-height:1.15;margin:0}h2{font-size:19px;letter-spacing:-.025em;margin:0 0 7px}p{margin:6px 0}.muted,small{color:var(--muted);font-size:.86rem}small{display:block;overflow-wrap:anywhere}.eyebrow{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}.import{display:inline-flex;align-items:center;min-height:44px;background:var(--accent);color:var(--bg);padding:11px 18px;border-radius:12px;font-weight:650;cursor:pointer}.import input{position:absolute;width:1px;height:1px;opacity:0}.import:focus-within,:focus-visible{outline:3px solid #d5a755;outline-offset:3px}.status{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:13px 16px;margin-bottom:20px;overflow-wrap:anywhere}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}.stat,.match{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);overflow-wrap:anywhere}.stat strong{font-size:clamp(23px,4vw,33px);font-variant-numeric:tabular-nums;display:block;letter-spacing:-.04em}.tabs{display:flex;gap:6px;padding:5px;border:1px solid var(--line);background:var(--surface);border-radius:14px;margin:20px 0}.tabs button{flex:1;background:transparent;color:var(--muted);border:0;border-radius:10px;font:inherit;font-weight:600;min-height:44px;cursor:pointer}.tabs button[aria-selected=true]{background:var(--soft);color:var(--accent)}.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;background:var(--surface);padding:18px;border:1px solid var(--line);border-radius:16px;margin:14px 0}.filters[hidden]{display:none}label{font-size:.84rem;color:var(--muted);font-weight:600}select,input[type=search]{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;min-height:44px}input[type=range],input[type=checkbox]{accent-color:var(--accent)}input[type=range]{display:block;width:100%;min-height:28px}.check{display:flex;align-items:center;gap:9px;min-height:44px}.match{margin:12px 0}.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(84px,auto);gap:14px;border-top:1px solid var(--line);padding:13px 0}.pick:last-child{padding-bottom:0}.right{text-align:right}.prob{color:var(--accent);font-size:1.25rem;font-variant-numeric:tabular-nums}.empty{padding:24px;background:var(--surface);border:1px dashed var(--line);border-radius:14px;color:var(--muted)}.track{height:10px;background:var(--soft);border-radius:10px;overflow:hidden}.fill{height:100%;background:var(--accent)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem}footer{margin-top:26px;color:var(--muted);font-size:.8rem}@media(max-width:640px){main{padding:16px 13px 35px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat,.match{padding:14px}.filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:10px}.tabs button{font-size:.85rem}.brand{gap:10px}.logo{width:44px;height:44px}.import{width:100%;justify-content:center}.pick{gap:8px}.right{max-width:115px}}
 .imports{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.secondary{background:var(--surface);color:var(--accent);border:1px solid var(--line);font-size:.87rem}.tabs{flex-wrap:wrap}.tabs button{min-width:100px}.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.metric-grid>div{background:var(--bg);border-radius:10px;padding:12px}.metric-grid strong{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}.chart{width:100%;max-width:480px;display:block;margin:10px auto}.chart text{fill:var(--muted);font:10px system-ui}.chart .gridline{stroke:var(--line);stroke-width:1}.chart .diagonal{stroke:var(--muted);stroke-dasharray:4 4}.chart .point{fill:var(--accent);stroke:var(--surface);stroke-width:1.5}.cohort{border-left:3px solid var(--accent)}@media(max-width:640px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.imports .import{flex:1;min-width:140px;width:auto}.tabs button{min-width:44%}}.hit{color:var(--accent);font-weight:700}.miss{color:var(--ink);font-weight:700}.imports{align-items:center}.import[hidden]{display:none}button.import{border:0;font:inherit;cursor:pointer}button.import:disabled{opacity:.6;cursor:wait}</style></head>
-<body><main><header><div class="brand"><div class="logo" aria-hidden="true">KB</div><div><h1>KB Score 3.0</h1><p class="muted">Panel właściciela · wersja 0.5</p></div></div><label class="import">Wczytaj / aktualizuj raport<input id="import" type="file" accept=".json,application/json"></label></header>
+<body><main><header><div class="brand"><div class="logo" aria-hidden="true">KB</div><div><h1>KB Score 3.0</h1><p class="muted">Panel właściciela · M0</p></div></div><label class="import">Wczytaj / aktualizuj raport<input id="import" type="file" accept=".json,application/json"></label></header>
 <div class="imports"><a class="import secondary" href="./native.html">Rynki pozabramkowe A8/A9</a><button id="refresh-local" class="import" hidden>Pobierz aktualne dane</button><label class="import secondary">Wczytaj audyt KB3<input id="audit-import" type="file" accept=".json,application/json"></label><label class="import secondary">Wczytaj nazwy drużyn<input id="teams-import" type="file" accept=".json,application/json"></label></div>
 <p class="muted">Możesz również wczytać jeden prywatny pakiet zawierający raport, historię, audyt i słownik.</p>
 <p id="aux-notice" class="muted" role="status">Audyt i słownik drużyn: nie wczytano</p>
 <section class="status" aria-live="polite"><strong id="fresh">Brak wczytanych danych</strong><p id="date" class="muted">Raport: —</p><p id="notice">Tryb lokalny · bez wysyłania danych</p></section>
 <section class="stats" aria-label="Stan raportu"><div class="stat"><span class="muted">Przyszłe mecze</span><strong id="future">—</strong></div><div class="stat"><span class="muted">Zamrożone</span><strong id="frozen">—</strong></div><div class="stat"><span class="muted">Poświadczone</span><strong id="proof">—</strong></div><div class="stat"><span class="muted">Rozliczone</span><strong id="settled">—</strong></div></section>
 <nav class="tabs" aria-label="Widoki"><button data-tab="forecast" aria-selected="true">Prognozy</button><button data-tab="history" aria-selected="false">Historia</button><button data-tab="audit" aria-selected="false">Audyt</button><button data-tab="calibration" aria-selected="false">Kalibracja</button><button data-tab="system" aria-selected="false">System</button></nav>
-<section id="filters" class="filters" aria-label="Filtry"><label>Data<select id="day"><option value="">Wszystkie</option></select></label><label>Liga<select id="league"><option value="">Wszystkie</option></select></label><label>Rynek<select id="market"><option value="">Wszystkie</option></select></label><label>Identyfikator / liga<input type="search" id="search" placeholder="Szukaj"></label><label>Minimum P(model): <span id="minval">0%</span><input id="minimum" type="range" min="0" max="100" value="0"></label><label class="check"><input id="verified" type="checkbox" checked> Tylko poświadczone</label></section>
+<section id="filters" class="filters" aria-label="Filtry"><label>Data<select id="day"><option value="">Wszystkie</option></select></label><label>Liga<select id="league"><option value="">Wszystkie</option></select></label><label>Rynek<select id="market"><option value="">Wszystkie</option></select></label><label>Model<select id="model"><option value="">Wszystkie</option></select></label><label>Identyfikator / liga<input type="search" id="search" placeholder="Szukaj"></label><label>Minimum P(model): <span id="minval">0%</span><input id="minimum" type="range" min="0" max="100" value="0"></label><label class="check"><input id="verified" type="checkbox" checked> Tylko poświadczone</label></section>
 <section id="content" aria-label="Dane raportu"></section><footer>Europe/Warsaw · Prawdopodobieństwa pochodzą z raportu, nie z przeliczeń panelu. Brak kursu nie oznacza ceny zero. Dane nie są przechowywane po zamknięciu karty.</footer></main>
-<script>function validateReport(d){
+<script src="./panel-common.js"></script><script>function validateReport(d){
   const validDate=x=>typeof x==="string"&&/T.*(?:Z|[+-]\d\d:\d\d)$/.test(x)&&Number.isFinite(Date.parse(x));
   const num=x=>typeof x==="number"&&Number.isFinite(x);
   const prob=x=>num(x)&&x>=0&&x<=1;
@@ -30,12 +30,31 @@
   const fixtureCount=new Set(d.rows.map(r=>JSON.stringify([r.league,r.fixture]))).size;
   if(fixtureCount!==d.future_fixtures)throw Error("Niezgodna liczba spotkań.");
   if(d.history!==undefined)validateHistory(d.history,d);
+  const m0=d.m0_settlement_audit;
+  if(m0!=null){
+    const metric=m=>m&&count(m.n)&&m.n>0&&prob(m.top1_accuracy)&&prob(m.top1_ece_10bins)&&
+      num(m.brier_sum3)&&m.brier_sum3>=0&&m.brier_sum3<=2&&num(m.log_loss)&&m.log_loss>=0&&
+      Array.isArray(m.reliability_top1)&&m.reliability_top1.every(b=>b&&count(b.count)&&
+        prob(b.mean_confidence)&&prob(b.observed_top1_accuracy))&&m.reliability_top1.reduce((n,b)=>n+b.count,0)===m.n;
+    const r=m0.readiness;
+    if(!validDate(m0.as_of)||Date.parse(m0.as_of)>Date.parse(d.updated)||!str(m0.model)||!r||
+       !["fit_minimum","holdout_minimum","missing_to_fit","missing_post_fit_holdout","post_fit_newly_created_settled_verified"].every(k=>count(r[k]))||
+       !str(r.gate16)||!metric(m0.overall)||m0.overall.n!==d.source_counts.settled_verified||
+       !m0.leagues||Object.values(m0.leagues).some(m=>!metric(m)))throw Error("Niezgodny audyt źródłowy M0.");
+  }
+  if(d.pending_history!==undefined){
+    const pending=d.pending_history;
+    if(!pending||!validDate(pending.as_of)||Date.parse(pending.as_of)>Date.parse(d.updated)||
+       !count(pending.count)||!Array.isArray(pending.rows)||pending.rows.length>pending.count||
+       pending.rows.some(r=>!r||!["fixture","home","away"].every(k=>id(r[k]))||!str(r.league)||
+       !validDate(r.kickoff)||!/^[A-Z0-9_]{1,100}$/.test(r.reason)))throw Error("Niezgodne przyczyny zaległości M0.");
+  }
   return d;
 }
 function filterRows(rows,opts,now){
   const day=x=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(x));
   const term=opts.search.trim().toLocaleLowerCase("pl");
-  return rows.filter(r=>Date.parse(r.kickoff)>now&&(!opts.day||day(r.kickoff)===opts.day)&&(!opts.league||r.league===opts.league)&&(!opts.market||r.market===opts.market)&&(!opts.verified||r.evidence==="HOST_VERIFIED")&&r.probability>=opts.min/100&&(!term||[r.home,r.away,r.fixture,r.league,teamName(opts.teams||new Map(),r.league,r.home),teamName(opts.teams||new Map(),r.league,r.away)].some(v=>String(v).toLocaleLowerCase("pl").includes(term)))).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff)||b.probability-a.probability);
+  return rows.filter(r=>Date.parse(r.kickoff)>now&&(!opts.day||day(r.kickoff)===opts.day)&&(!opts.league||r.league===opts.league)&&(!opts.market||r.market===opts.market)&&(!opts.model||r.model===opts.model)&&(!opts.verified||r.evidence==="HOST_VERIFIED")&&r.probability>=opts.min/100&&(!term||[r.home,r.away,r.fixture,r.league,leagueName(r.league),teamName(opts.teams||new Map(),r.league,r.home),teamName(opts.teams||new Map(),r.league,r.away)].some(v=>String(v).toLocaleLowerCase("pl").includes(term)))).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff)||b.probability-a.probability);
 }
 function readTeamMap(d){
  const obj=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
@@ -79,7 +98,8 @@ function validateHistory(d,report){
  need(Date.parse(r.generated_at)<=Date.parse(r.host_at)&&Date.parse(r.host_at)<=Date.parse(r.kickoff)-5400000&&Date.parse(r.settled_at)>=Date.parse(r.kickoff)+10800000&&Date.parse(r.settled_at)<=Date.parse(d.updated),"Niezgodny czas historii.");
  }return d
 }
-function filterHistory(rows,opts){const q=opts.search.trim().toLocaleLowerCase("pl");return rows.filter(r=>(!opts.league||r.league===opts.league)&&(!opts.result||(opts.result==="hit")===r.correct)&&(!q||[r.fixture,r.home,r.away,teamName(opts.teams,r.league,r.home),teamName(opts.teams,r.league,r.away)].some(x=>String(x).toLocaleLowerCase("pl").includes(q)))).sort((a,b)=>Date.parse(b.kickoff)-Date.parse(a.kickoff))}
+function localDay(x){return new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(x))}
+function filterHistory(rows,opts){const q=opts.search.trim().toLocaleLowerCase("pl");return rows.filter(r=>(!opts.league||r.league===opts.league)&&(!opts.day||localDay(r.kickoff)===opts.day)&&(!opts.result||(opts.result==="hit")===r.correct)&&(!q||[r.fixture,r.home,r.away,teamName(opts.teams,r.league,r.home),teamName(opts.teams,r.league,r.away)].some(x=>String(x).toLocaleLowerCase("pl").includes(q)))).sort((a,b)=>Date.parse(b.kickoff)-Date.parse(a.kickoff))}
 function boot(){
  const $=id=>document.getElementById(id);
  const node=(tag,t,cl)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=String(t);if(cl)e.className=cl;return e};
@@ -89,15 +109,15 @@ function boot(){
  const market=x=>labels[x]||x;
  const selection=x=>({OVER:"Powyżej",UNDER:"Poniżej",YES:"Tak",NO:"Nie",HOME:"1",DRAW:"X",AWAY:"2"}[x]||x);
  let report=null,audit=null,teams=new Map(),tab="forecast";
- let historyOptions={league:"",result:"",search:""};
- function resetList(id,items,formatter){const e=$(id);e.replaceChildren(new Option("Wszystkie",""));for(const i of items)e.add(new Option(formatter(i),i))}
+ let historyOptions={league:"",day:"",result:"",search:""};
+ function resetList(id,items,formatter){const e=$(id),prev=e.value;e.replaceChildren(new Option("Wszystkie",""));for(const i of items)e.add(new Option(formatter(i),i));if(items.includes(prev))e.value=prev}
  function empty(target,msg){target.replaceChildren(node("p",msg,"empty"))}
  function render(){
   const target=$("content");target.replaceChildren();
   if(report){
   const age=Date.now()-Date.parse(report.updated);
   $("fresh").textContent=age<0?"Sprawdź zegar — raport ma datę z przyszłości":age>86400000?"Migawka starsza niż 24 godziny":"Datowana migawka • nie oferta na żywo";
-  $("date").textContent="Raport: "+when(report.updated);
+  $("date").textContent="Raport: "+when(report.updated)+(Number.isFinite(Date.parse(report.source?.as_of_utc))?" · Źródło M0: "+when(report.source.as_of_utc):"");
   $("frozen").textContent=report.source_counts.frozen;
   $("settled").textContent=report.source_counts.settled_verified;
   $("proof").textContent=report.source_counts.host_verified;
@@ -106,10 +126,11 @@ function boot(){
   }
   if(tab==="calibration"){renderCalibration(target);return}
   if(tab==="audit"&&audit){renderAudit(target);return}
+  if(tab==="audit"&&report?.m0_settlement_audit){renderCurrentM0Audit(target);return}
   if(!report){empty(target,"Wczytaj prywatny plik owner-report.json, aby zobaczyć rzeczywiste dane KB3. Nie wyświetlamy przykładowych prognoz.");return}
   if(tab==="history"){renderHistory(target);return}
   if(tab==="forecast"){
-   const rows=filterRows(report.rows,{day:$("day").value,league:$("league").value,market:$("market").value,verified:$("verified").checked,min:Number($("minimum").value),search:$("search").value,teams},Date.now());
+   const rows=filterRows(report.rows,{day:$("day").value,league:$("league").value,market:$("market").value,model:$("model").value,verified:$("verified").checked,min:Number($("minimum").value),search:$("search").value,teams},Date.now());
    $("minval").textContent=$("minimum").value+"%";
    target.append(node("p",rows.length+" prognoz po filtrach • nazwy z lokalnego słownika: "+teams.size+" wpisów","muted"));
    if(!rows.length){target.append(node("p","Brak przyszłych prognoz zgodnych z filtrami. Wczytaj nowszą migawkę lub zmień filtry.","empty"));return}
@@ -117,7 +138,7 @@ function boot(){
    for(const r of rows){const key=JSON.stringify([r.league,r.fixture,r.kickoff,r.home,r.away]);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)}
    for(const g of groups.values()){
     const r=g[0],card=node("article",undefined,"match");
-    card.append(node("p",r.league+" · "+when(r.kickoff),"eyebrow"),node("h2",teamName(teams,r.league,r.home)+" – "+teamName(teams,r.league,r.away)),node("p","ID meczu: "+r.fixture+" · ID drużyn: "+r.home+" / "+r.away,"muted"));
+    card.append(node("p",leagueName(r.league)+" · "+when(r.kickoff),"eyebrow"),node("h2",teamName(teams,r.league,r.home)+" – "+teamName(teams,r.league,r.away)),node("p","ID meczu: "+r.fixture+" · ID drużyn: "+r.home+" / "+r.away,"muted"));
     for(const s of g){const item=node("div",undefined,"pick"),details=node("div"),value=node("div",undefined,"right");
      details.append(node("strong",market(s.market)+(s.line==null?"":" "+s.line)+" · "+selection(s.selection)),node("small","Model: "+s.model+" · "+(s.evidence==="HOST_VERIFIED"?"Poświadczenie hosta":"Oczekuje na poświadczenie")),node("small","Zamrożono: "+when(s.generated_at)));
      if(s.freshness)details.append(node("small",s.freshness==="OVER_24H_SINCE_BASE_FREEZE"?"Prognoza bazowa starsza niż 24 h":s.freshness==="WITHIN_24H"?"Prognoza bazowa do 24 h":s.freshness));
@@ -153,12 +174,36 @@ function boot(){
  function renderHistory(target){
   if(!report.history){empty(target,"Ta wersja raportu nie zawiera historii. Wygeneruj raport prywatnym czytnikiem z wersji 0.3.");return}
   const hist=report.history,c=card(target,"Historia rozliczonych prognoz","M0 · osiem lig · 1X2 · wyłącznie poświadczone rozliczenia. Źródło: "+hist.source_receipt);
-  const controls=node("div",undefined,"filters");const fields=[["league","Liga",[["","Wszystkie"],...[...new Set(hist.rows.map(r=>r.league))].sort().map(x=>[x,x])]],["result","Wynik",[["","Wszystkie"],["hit","Trafione"],["miss","Nietrafione"]]]];
+  const controls=node("div",undefined,"filters");const fields=[["league","Liga",[["","Wszystkie"],...[...new Set([...hist.rows,...(report.pending_history?.rows||[])].map(r=>r.league))].sort().map(x=>[x,leagueName(x)])]],["day","Data",[["","Wszystkie"],...[...new Set([...hist.rows,...(report.pending_history?.rows||[])].map(r=>localDay(r.kickoff)))].sort().reverse().map(x=>[x,x])]],["result","Wynik",[["","Wszystkie"],["hit","Trafione"],["miss","Nietrafione"],...(report.pending_history?[["pending","Oczekujące"]]:[])]]];
   for(const [key,label,options] of fields){const l=node("label",label),s=node("select");for(const [v,t] of options)s.add(new Option(t,v));s.value=historyOptions[key];s.addEventListener("change",()=>{historyOptions[key]=s.value;update()});l.append(s);controls.append(l)}
   const l=node("label","Drużyna / ID"),search=node("input");search.type="search";search.value=historyOptions.search;search.addEventListener("input",()=>{historyOptions.search=search.value;update()});l.append(search);controls.append(l);c.append(controls);const results=node("div");c.append(results);
-  function update(){results.replaceChildren();const rows=filterHistory(hist.rows,{...historyOptions,teams});const hits=rows.filter(r=>r.correct).length;results.append(node("p",rows.length+" spotkań · trafione: "+hits+" · trafność: "+(rows.length?pct(hits/rows.length):"—"),"muted"));if(!rows.length){results.append(node("p","Brak dopasowanych rozliczeń.","empty"));return}
-   for(const r of rows){const item=node("article",undefined,"match");item.append(node("p",r.league+" · "+when(r.kickoff),"eyebrow"),node("h2",teamName(teams,r.league,r.home)+" – "+teamName(teams,r.league,r.away)),node("p",r.score_home+" : "+r.score_away+" · "+(r.correct?"Trafiona":"Nietrafiona"),r.correct?"hit":"miss"),node("p","Prognoza: "+r.selection+" · "+pct(r.probability)+" · wynik 1X2: "+r.outcome),node("small","Rozliczenie: "+when(r.settled_at)),node("small","ID: "+r.fixture+" · "+r.home+" / "+r.away));results.append(item)}
+  function update(){
+   results.replaceChildren();
+   const pending=report.pending_history;
+   if(pending&&(!historyOptions.result||historyOptions.result==="pending")){
+    const details=node("details");
+    details.open=historyOptions.result==="pending";
+    const waiting=filterHistory(pending.rows,{...historyOptions,result:"",teams});
+    details.append(node("summary","Oczekujące M0: "+waiting.length+" po filtrach · "+pending.count+" w źródle"));
+    details.append(node("p","Stan rozliczeń: "+when(pending.as_of),"muted"));
+    const reasons={KICKOFF_CHANGED_REVIEW_REQUIRED:"Zmieniony kickoff · kwarantanna",RESULT_MATURITY_3H_NOT_REACHED:"Oczekiwanie na dojrzałość wyniku",PROVIDER_RESULT_MISSING:"Brak wyniku w źródle",RESULT_NOT_FINISHED:"Źródło jeszcze nie potwierdziło zakończenia"};
+    for(const row of waiting)details.append(node("p",teamName(teams,row.league,row.home)+" – "+teamName(teams,row.league,row.away)+" · "+leagueName(row.league)+" · "+(reasons[row.reason]||row.reason)));
+    results.append(details);
+    if(historyOptions.result==="pending")return;
+   }
+   const rows=filterHistory(hist.rows,{...historyOptions,teams});const hits=rows.filter(r=>r.correct).length;results.append(node("p",rows.length+" spotkań · trafione: "+hits+" · trafność: "+(rows.length?pct(hits/rows.length):"—"),"muted"));if(!rows.length){results.append(node("p","Brak dopasowanych rozliczeń.","empty"));return}
+   for(const r of rows){const item=node("article",undefined,"match");item.append(node("p",leagueName(r.league)+" · "+when(r.kickoff),"eyebrow"),node("h2",teamName(teams,r.league,r.home)+" – "+teamName(teams,r.league,r.away)),node("p",r.score_home+" : "+r.score_away+" · "+(r.correct?"Trafiona":"Nietrafiona"),r.correct?"hit":"miss"),node("p","Prognoza: "+r.selection+" · "+pct(r.probability)+" · wynik 1X2: "+r.outcome),node("small","Rozliczenie: "+when(r.settled_at)),node("small","ID: "+r.fixture+" · "+r.home+" / "+r.away));results.append(item)}
   }update()
+ }
+ function renderCurrentM0Audit(target){
+  const review=report.m0_settlement_audit;
+  const pooled={...review.overall,top1_reliability_bins:review.overall.reliability_top1};
+  const overview=card(target,"M0 · audyt źródłowy","Stan: "+when(review.as_of)+" · "+review.model);
+  metrics(overview,pooled);reliability(overview,pooled);
+  const leaguesCard=card(target,"Wyniki według ligi");
+  for(const [code,m] of Object.entries(review.leagues)){
+   const section=node("details");section.append(node("summary",leagueName(code)));metrics(section,m);leaguesCard.append(section)
+  }
  }
  function auditHeading(target){target.append(node("p","Odrębny audyt badawczy 1X2 · źródło: "+audit.source_receipt,"muted"),node("p","Raport lokalny, niepotwierdzony przez panel jako aktualny stan GitHub. Nie łączymy prób prognoz i audytu.","muted"))}
  function renderAudit(target){auditHeading(target);const a=audit,b=a.step17_exact_three_engine_paired;metrics(card(target,"M0 · osiem lig","Wszystkie kwalifikujące się rozliczenia w audycie"),a.m0_overall);
@@ -167,7 +212,17 @@ function boot(){
  for(const [name,m] of Object.entries(b.scores)){c.append(node("h3",name));metrics(c,m)}
  if(report){const extra=card(target,"Pozostałe rynki","Osobna migawka prognoz: "+when(report.updated));for(const a of report.accuracy)extra.append(node("p",market(a.market)+(a.line==null?"":" "+a.line)+" · "+pct(a.top1)+" · n="+a.n+" · "+a.model))}
  }
- function renderCalibration(target){if(!audit){empty(target,"Wczytaj istniejący raport audytu HOLDOUT, aby zobaczyć przebieg kalibracji. Nie wyświetlamy przykładowych metryk.");return}
+ function renderCalibration(target){if(!audit){
+  const m0=report?.m0_settlement_audit;
+  if(!m0){empty(target,"Wczytaj raport M0 lub audyt HOLDOUT.");return}
+  const r=m0.readiness;
+  const status=card(target,"M0 · FIT / HOLDOUT","Stan: "+when(m0.as_of)+" · GATE16: "+r.gate16);
+  status.append(node("p","Minimum FIT: "+r.fit_minimum+" · brakuje: "+r.missing_to_fit),
+   node("p","Minimum późniejszego HOLDOUT: "+r.holdout_minimum+" · brakuje: "+r.missing_post_fit_holdout),
+   node("p","Po FIT rozliczono i poświadczono: "+r.post_fit_newly_created_settled_verified),
+   node("p","Szczegóły niezależnej próby zawiera audyt HOLDOUT.","muted"));
+  return
+ }
  auditHeading(target);const a=audit,h=a.holdout,f=a.post_holdout_forward_followup;
  const status=card(target,"FIT / HOLDOUT","FIT: "+h.fit_n+"/100 · HOLDOUT: "+h.holdout_n+"/50 · temperatura: "+fmt(h.fit_temperature)+" · GATE16: "+String(a.formal_gates.gate16??"brak danych"));
  status.append(node("p","Liczebności nie oznaczają formalnego PASS. Nowe niezależne mecze po przeglądzie: "+f.strictly_new_after_review_n,"muted"));
@@ -177,21 +232,21 @@ function boot(){
  $("audit-import").addEventListener("change",e=>loadAux(e,"audit"));
  $("teams-import").addEventListener("change",e=>loadAux(e,"teams"));
  for(const b of document.querySelectorAll("[data-tab]"))b.addEventListener("click",()=>{tab=b.dataset.tab;for(const x of document.querySelectorAll("[data-tab]"))x.setAttribute("aria-selected",String(x===b));$("filters").hidden=tab!=="forecast";render()});
- for(const id of ["day","league","market","verified","minimum","search"])$(id).addEventListener("input",render);
+ for(const id of ["day","league","market","model","verified","minimum","search"])$(id).addEventListener("input",render);
  function acceptInput(input){
  const bundle=input?.schema==="kb3-owner-bundle-v1";
  const next=validateReport(bundle?input.report:input);
  const newAudit=bundle&&input.audit!=null?readAudit(input.audit):null;
  const newTeams=bundle&&input.team_map!=null?readTeamMap(input.team_map):null;
  if(report&&Date.parse(next.updated)<Date.parse(report.updated))throw Error("Odrzucono starszą migawkę; zachowano nowsze dane.");
- report=next;if(bundle){audit=newAudit;teams=newTeams||new Map()}
- if(bundle)$("aux-notice").textContent="Pakiet wczytany · audyt: "+(audit?"wczytano":"brak")+" · słownik: "+teams.size+" wpisów. Dane pozostają lokalne.";const days=report.rows.map(r=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(r.kickoff)));resetList("day",[...new Set(days)].sort(),s=>s);resetList("league",[...new Set(report.rows.map(r=>r.league))].sort(),s=>s);resetList("market",[...new Set(report.rows.map(r=>r.market))].sort(),market);$("notice").textContent="Wczytano raport. Dane pozostają w pamięci tej karty.";render()}
+ report=next;if(newAudit)audit=newAudit;if(newTeams)teams=newTeams
+ if(bundle)$("aux-notice").textContent="Pakiet wczytany · audyt: "+(audit?"wczytano":"brak")+" · słownik: "+teams.size+" wpisów. Dane pozostają lokalne.";const days=report.rows.map(r=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(r.kickoff)));resetList("day",[...new Set(days)].sort(),s=>s);resetList("league",[...new Set(report.rows.map(r=>r.league))].sort(),leagueName);resetList("model",[...new Set(report.rows.map(r=>r.model))].sort(),s=>s);resetList("market",[...new Set(report.rows.map(r=>r.market))].sort(),market);$("notice").textContent="Wczytano raport. Dane pozostają w pamięci tej karty.";render()}
  $("import").addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>20*1024*1024)throw Error("Plik przekracza 20 MB.");acceptInput(JSON.parse(await file.text()))}catch(err){$("notice").textContent="Nie wczytano pliku: "+err.message+" Poprzedni raport pozostaje bez zmian."}finally{e.target.value=""}});
  const refresh=$("refresh-local");
  const local=location.protocol==="http:"&&["127.0.0.1","localhost"].includes(location.hostname);
  refresh.hidden=!local;
  refresh.addEventListener("click",async()=>{if(!local||refresh.disabled)return;refresh.disabled=true;try{const res=await fetch("./owner-bundle.json",{headers:{"X-KB3-Local":"1"},cache:"no-store",credentials:"same-origin",redirect:"error"});if(!res.ok)throw Error("Brak dostępnej lokalnej migawki (HTTP "+res.status+").");const size=Number(res.headers.get("Content-Length"));if(!Number.isFinite(size)||size<=0||size>20*1024*1024)throw Error("Nieprawidłowy rozmiar pakietu.");const bytes=await res.arrayBuffer();if(bytes.byteLength!==size)throw Error("Niepełny pakiet.");acceptInput(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)));$("notice").textContent="Odczytano najnowszy dostępny raport lokalny."}catch(err){$("notice").textContent="Aktualizacja nieudana: "+err.message+" Zachowano ostatni raport."}finally{refresh.disabled=false}});
- render();setInterval(()=>{if(report)render()},60000);
+ render();if(local)refresh.click();setInterval(()=>{if(report)render()},60000);
 }
 boot();
 if(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1"){if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});}

@@ -5,6 +5,38 @@ from scripts.kb3_settle_snapshot import MODEL, need, sha, utc
 
 LABELS = ("1", "X", "2")
 
+def settlement_review(receipt):
+    readiness = receipt.get("calibration_readiness")
+    if not readiness or not readiness.get("pooled_scores"):
+        return None
+    fields = ("fit_minimum", "holdout_minimum", "missing_to_fit",
+              "missing_post_fit_holdout", "post_fit_newly_created_settled_verified",
+              "calibrator_exists", "holdout_review_exists", "gate16")
+    return {"as_of":receipt["run_utc"], "model":readiness["model"],
+            "readiness":{k:readiness[k] for k in fields},
+            "overall":readiness["pooled_scores"], "leagues":readiness["per_league_scores"]}
+
+def pending_history(forecasts, observed, receipt):
+    """Project explicit pending decisions from the exact selected M0 receipt."""
+    rows = []
+    seen = set()
+    for decision in receipt.get("settlement_decisions", []):
+        pin = decision.get("forecast_id")
+        if pin not in forecasts or pin in observed:
+            continue
+        f = forecasts[pin]
+        reason = decision.get("reason")
+        if not isinstance(reason, str) or reason.startswith("SETTLED"):
+            continue
+        need(pin not in seen and decision.get("native_match_id") == f["provider_match_id"]
+             and decision.get("league") == f["league_country"], "PENDING_IDENTITY_DRIFT")
+        seen.add(pin)
+        rows.append({"fixture":f["provider_match_id"],"league":f["league_country"],
+                     "home":f["home_team_id"],"away":f["away_team_id"],"kickoff":f["kickoff_utc"],
+                     "reason":reason})
+    return {"as_of":receipt["run_utc"],"count":receipt["not_yet_settled"],
+            "rows":sorted(rows,key=lambda row:(row["kickoff"],str(row["fixture"])),reverse=True)}
+
 def history(forecasts, observed, proofs, provenance, at):
     now = utc(at)
     rows = []
