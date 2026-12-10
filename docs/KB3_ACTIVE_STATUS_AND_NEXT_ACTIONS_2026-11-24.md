@@ -1,5 +1,32 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## Odbiór panelu Android i poprawki UI 0.7 — 10.12.2026
+
+**Odbiór fizyczny 10:20 CET (zrzut właściciela):** działający lokalny panel 127.0.0.1:8767/native.html po aktualizacji #216; 123 mecze / 492 zapisy rynku, grupowanie, filtry daty/modelu/rozliczeń, porównanie Poisson i ujemnego dwumianowego, pełna nazwa ligi, wynik, trafność oraz zegary zamrożenia i rozliczenia widoczne. Przykład: strzały 24.5, P over 70.32% / 68.89%, rzeczywista liczba 33, oba wybory trafione. Odbiór wyświetlania A8/A9 PASS częściowy: nie zweryfikowano wszystkich interakcji, M0 ani audytu i kalibracji na fizycznym telefonie. Widoczne ID drużyn zamiast nazw, zbyt mały odstęp między Poniżej i Trafność. Nie powtarzać instalacji #216.
+
+**Słownik nazw — DO ODBIORU:** po aktualizacji panel uruchomiono bez opcjonalnego `--teams`. Istniejący generator `scripts.kb3_owner_native_team_map` odzyskuje nazwy z uwierzytelnionych lokalnych archiwów Step17, nie odpytuje PitchAPI, nie zmienia ledgeru. Poniższe polecenie przekazano właścicielowi; brak potwierdzenia jego wykonania. Nie zgadywać nazw i nie wyświetlać klucza. Wznowienie wyłącznie panelu, bez restartu writera:
+
+```bash
+(
+set -e
+cd "$HOME/KB3/code/settlement-p0"
+py="$HOME/KB3/venv/bin/python"
+config="$HOME/KB3/private/A89_P0_CONFIG.json"
+key=$("$py" -c 'import json,sys; print(json.load(open(sys.argv[1]))["owner_key"])' "$config")
+"$py" -m scripts.kb3_owner_native_team_map --state "$HOME/KB3/native-cycle" --key "$key" --out "$HOME/KB3/private/team-map.json"
+if tmux has-session -t '=kb3-ui-p0' 2>/dev/null; then
+    tmux kill-session -t '=kb3-ui-p0'
+fi
+KB3_TEAM_MAP="$HOME/KB3/private/team-map.json" bash scripts/kb3_userland.sh
+)
+```
+
+Przed uruchomieniem sprawdzić, czy istniejący writer `kb3-p0` nadal aktywny; jeśli nie, odnotować przerwanie ciągłości. Sprawdzić również lokalne źródła M0 (opcjonalne `KB3_M0_REPORT`, `KB3_M0_AUDIT`) przed wznowieniem panelu, aby nie utracić wcześniej skonfigurowanego widoku. Na przyszłość rozważyć trwałe podłączenie słownika w istniejącej procedurze startowej, bez nowego mechanizmu i bez zmian podczas testu writera.
+
+**UI 0.7 — kod i CI PASS, oczekuje na merge:** [PR #217](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/217), head `1b194cc2df374fa49d7285b89384ef9f402696f9`, commit UI `6c07d56614f18bc154cd39713d70df514dec5631`. Zmodyfikowano wyłącznie `ui/owner-panel/native.html` i `tests/kb3_owner_browser_smoke.py`. Jawna geometria tabel, kompaktowe karty, rozdzielenie rynków, zielony/czerwony tekst trafności, podkreślenie większej P (nie rekomendacja), zwijane szczegóły prób rozliczenia, jasny/ciemny motyw. Rozszerzenie browser smoke o 320 px obok 390 i 1280, sprawdzanie klasy trafności, wyróżnienia P, nagłówków i przepełnienia. Zweryfikowane runy [offline 48514191320](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/48514191320) i [acceptance 48514191099](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/48514191099): completed SUCCESS, PR open, mergeable=true w odczycie. Nie oznaczać merge ani instalacji telefonu jako wykonanych. Nie zlecać ponownie programowania tych poprawek. Po scaleniu: wdrożyć UI osobno lub po zakończeniu obserwacji, bez checkoutu kodu pod aktywnym writerem i bez zmiany jego code_sha. Odbiór Android: nazwy drużyn, czytelność wąskich tabel, Historia, Prognozy, Audyt, Kalibracja, nawigacja M0 i A8/A9, aktualność źródeł. Nie przypisywać zmianom wyglądu poprawy jakości modelu.
+
+**48 h — W REALIZACJI:** początek 10.12 10:16 CET, pierwsza kontrola po 12.12 10:16 CET; przypomnienie ustawione na 12.12 około 11:30 (Europe/Warsaw). Wykonać istniejące `--diagnose`, sprawdzić `OBSERVED_48H`, odstępy maks. 75 minut, status cykli, stan rozliczeń i hashe. Nie restartować writera/UserLAnd i nie ponawiać aktualizacji #216 bez przyczyny. Pozostają również odbiór następnego rzeczywistego Step17, budżet całego konta przed aktywacją automatycznego recovery i trzy kwarantanny kickoff M0. GATE16/GATE17 PENDING, formalnie 15/29. Bez nowych zapytań API, zmian modeli, budżetów, harmonogramów i danych.
+
 ## Odbiór rzeczywisty Android / UserLAnd — 10.12.2026, 10:17 CET
 
 Dowód właściciela: zrzuty terminala przed i po aktualizacji w rozmowie projektu KB3. Checkout `a1835fa09332e32ced17ff9e41c21c16a1425bfa` (#216), `KB3_WORKER_STOPPED`, `KB3_UPDATE_OK`. Pierwsza próba zatrzymania sesji przez send-keys -t =kb3-p0 nie powiodła się (nie odnaleziono panelu); ponowienie z rzeczywistym pane_id zakończone sukcesem. Kopia konfiguracji, bez ponownej instalacji i bez zmiany kluczy lub budżetu.
