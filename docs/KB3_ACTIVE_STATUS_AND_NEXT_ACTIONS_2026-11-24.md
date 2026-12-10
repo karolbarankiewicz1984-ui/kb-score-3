@@ -1,5 +1,19 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## Kolejka operacyjna · 10.12.2026
+
+| Stan | Zadanie | Dowód albo następny warunek |
+|---|---|---|
+| WYKONANE | #215, zależność `cryptography` w obu zadaniach UI | Merge [`4f4f463`](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/4f4f46360d255d7cb6266fdf06b55c1c81db5e39), head `4b8d6a7`, [offline](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/48485768185) i [acceptance](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/48485768088) SUCCESS, razem trzy zadania |
+| WYKONANE | Priorytet Step17 i autoryzacja kolejki na GitHub | [Naturalny Run 48411156595](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/48411156595), [receipt 09.12](../data/pit_sidecar/step17_native_xg_eight/2026-12-09/XG_READINESS_RECEIPT.json): 39 zgłoszeń, 16 `FETCHED`, 33 wywołania, zgodny SHA-256 szyfrogramu |
+| WYKONANE | Retry metadanych GitHub, watchdog i publikacja z sesji `gh` | [#211](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/211), [#212](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/212), [#214](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/214) i odbiór `KB3_AUTH_OK` 09.12 |
+| W REALIZACJI | Konsolidacja UI M0 oraz A8/A9 w istniejącym #208 | [#208](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/208); lokalny raport M0, audyt i poświadczony słownik mogą działać w tym samym serwerze |
+| ZBIERA DANE | M0-720 1X2 i niezależne kohorty A8/A9 | [M0 09.12 23:29 UTC](../data/pit_sidecar/m0_720_eight/2026-12-09/settle-232933898034/RECEIPT.json): 437/358/79; GATE16 i GATE17 pozostają PENDING. Potwierdzone A8/A9 na telefonie 8.12: 252/28/224 |
+| DO ODBIORU | Rozliczenia A8/A9 po ostatnim Step17, aktualizacja panelu i restart UserLAnd | Prywatna diagnostyka `--diagnose`, zgodny artefakt i kontrola hashy zamrożeń. Okno 48 h wymaga obserwacji pracującego telefonu |
+| ZABLOKOWANE | Automatyczne odzyskiwanie brakującego dziennego runu | Kod wymaga jednoznacznego przydziału na dany dzień UTC i braku wcześniejszej próby. Limit Step17 to 33. Pełne współdzielone saldo PitchAPI i wszystkie procesy spoza repozytorium pozostają niepotwierdzone |
+| ZABLOKOWANE | Trzy przesunięcia kickoff M0 | [M0 receipt 09.12](../data/pit_sidecar/m0_720_eight/2026-12-09/settle-232933898034/RECEIPT.json): FRA `m_1ronn6` +105 min, FRA `m_264TKg` +20 min, POL `m_4dpQ5H` +30 min, pary ID PitchAPI zgodne, `automatic_settlement_permitted=false`. Powiązanie z oficjalnymi drużynami oraz wynikiem 90 min pozostaje do poświadczenia |
+| DO ZROBIENIA | Ustalenie łącznego budżetu i odbiór następnego naturalnego przebiegu | Uzgodnić wszystkie kolektory w repozytorium i poza nim, zweryfikować nowy receipt oraz licznik rozliczeń na UserLAnd. [Procedura](KB3_P0_SETTLEMENT_RECOVERY_2026-12-08.md#stabilizacja-operacyjna-10122026) |
+
 ## P0 · weryfikacja incydentów CI i kolejki Step17, 10.12.2026
 
 - Po scaleniu #212 pełna regresja M0-720 na main zakończona SUCCESS ([48367670724](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/48367670724)); dwa późniejsze cykle raportów operacyjnych SUCCESS ([48408454510](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/48408454510), [48431026954](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/48431026954)). Three-league capture SUCCESS ([48403346446](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/48403346446)); pierwotna przyczyna startup_failure pozostaje nieustalona, nie ponawiać pobrania tylko dla starego maila.

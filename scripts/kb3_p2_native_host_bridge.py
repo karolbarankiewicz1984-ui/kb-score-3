@@ -266,6 +266,8 @@ def source_records(raw,meta,key,store,*,from_day,coverage=None):
                             f"github-xg-artifact:{meta['artifact_id']}:{cipher_sha}:{pin}",
                             meta["host_created_at_utc"],pin))
                         schedules[(f.scope,f.match_id)]=(f,proof)
+            explicit_attempts = {r["resource"] for r in receipts
+                                 if r["resource"].startswith("pitchapi:step17xg:settlement-attempt:")}
             for rec in receipts:
                 parts=rec["resource"].split(":")
                 if len(parts)!=4 or parts[:2]!=["pitchapi","step17xg"]:
@@ -290,6 +292,12 @@ def source_records(raw,meta,key,store,*,from_day,coverage=None):
                 pin=rec["payload_sha256"]
                 require(pin==digest(rec["payload"]) and as_utc(rec["completed_at_utc"])<=host,
                         "SOURCE_STATS_HASH_OR_CLOCK_DRIFT")
+                if (coverage is not None
+                        and "pitchapi:step17xg:settlement-attempt:" + f.match_id not in explicit_attempts):
+                    # The normal xG selector also fetches stats. Reuse those
+                    # observations and their retry clock for pending markets.
+                    coverage["attempts"][digest(fixture_identity(f))].append(
+                        {"at": rec["completed_at_utc"], "status": "FETCHED", "retry_after_seconds": None})
                 proof=store.add(HostProof(
                     f"github-xg-artifact:{meta['artifact_id']}:{cipher_sha}:{pin}",
                     meta["host_created_at_utc"],pin))

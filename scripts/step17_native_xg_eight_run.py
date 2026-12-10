@@ -5,6 +5,9 @@ from src.kb3_step17_xg_capture import run,ARCHIVE,DB,MAX_CALLS
 from src.kb3_step16_m0_720_eight_forward import Research720Error
 def main():
     now=datetime.now(timezone.utc)
+    admitted = os.getenv("KB3_STEP17_ADMITTED_UTC_DAY")
+    if os.getenv("GITHUB_ACTIONS") == "true" and admitted != now.date().isoformat():
+        raise SystemExit("STEP17_UTC_DAY_NOT_RESERVED")
     if (ARCHIVE/now.date().isoformat()/"XG_READINESS_RECEIPT.json").is_file():
         print("STEP17_XG_RESEARCH_ALREADY_CAPTURED_TODAY")
         return

@@ -252,7 +252,12 @@ def run(*,client,db_path=DB,archive=ARCHIVE,now=None,public_key=None,
     require(now.utcoffset()==timedelta(0),"XG_RUN_UTC_REQUIRED")
     day=now.date().isoformat();dest=Path(archive)/day
     require(not dest.exists(),"XG_DAILY_RUN_ALREADY_SAVED")
-    priority = due_batch(settlement_batch, now)
+    latest_source_observed = None
+    if settlement_batch:
+        recent = sorted(Path(archive).glob("????-??-??/XG_READINESS_RECEIPT.json"))
+        if recent:
+            latest_source_observed = as_utc(json.loads(recent[-1].read_bytes())["observed_at_utc"])
+    priority = due_batch(settlement_batch, now, latest_source_observed=latest_source_observed)
     if priority or settlement_budget is not None:
         require(type(settlement_budget) is int and 17 <= settlement_budget <= MAX_CALLS,
                 "SETTLEMENT_REQUIRES_APPROVED_STEP17_BUDGET")

@@ -1,4 +1,4 @@
-name: KB3 Step17 read-only availability watchdog
+name: KB3 Step17 availability watchdog
 on:
   pull_request:
     paths:
@@ -45,3 +45,22 @@ jobs:
         run: |
           set -o pipefail
           python -m scripts.kb3_step17_watchdog --repo "${{ github.repository }}" | tee -a "$GITHUB_STEP_SUMMARY"
+  recover-missing:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'schedule' && github.run_attempt == 1 && vars.KB3_STEP17_RECOVERY_APPROVAL_UTC != ''
+    needs: offline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Recover only a missing cycle with explicit account budget approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KB3_STEP17_RECOVERY_APPROVAL_UTC: ${{ vars.KB3_STEP17_RECOVERY_APPROVAL_UTC }}
+          KB3_STEP17_SETTLEMENT_CALL_BUDGET: ${{ vars.KB3_STEP17_SETTLEMENT_CALL_BUDGET }}
+        run: python -m scripts.kb3_step17_watchdog --repo "${{ github.repository }}" --recover

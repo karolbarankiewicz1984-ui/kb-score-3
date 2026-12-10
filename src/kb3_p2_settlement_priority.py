@@ -10,17 +10,24 @@ SCHEMA = "kb3-step17-settlement-priority-v1"
 MAX_IDENTITIES = 128
 
 
-def due_batch(raw, at):
+def due_batch(raw, at, *, latest_source_observed=None):
     if not raw:
         return []
     require(len(raw) <= 48000, "SETTLEMENT_PRIORITY_BATCH_TOO_LARGE")
     try:
         batch = json.loads(raw)
-        require(type(batch) is dict and set(batch) == {"schema", "day", "fixtures"}
+        fields = {"schema", "day", "fixtures"}
+        require(type(batch) is dict and set(batch) in (fields, fields | {"source_host_utc"})
                 and batch["schema"] == SCHEMA, "SETTLEMENT_PRIORITY_INVALID")
         day = date.fromisoformat(batch["day"])
         if day != at.date():
             return []
+        if "source_host_utc" in batch:
+            host = as_utc(batch["source_host_utc"])
+            require(host <= at, "SETTLEMENT_PRIORITY_FUTURE_SOURCE")
+            if latest_source_observed is not None and host < latest_source_observed:
+                # The owner has not reconciled the last capture yet.
+                return []
         rows = batch["fixtures"]
         require(type(rows) is list and len(rows) <= MAX_IDENTITIES,
                 "SETTLEMENT_PRIORITY_INVALID")

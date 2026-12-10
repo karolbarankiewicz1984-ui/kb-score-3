@@ -5,10 +5,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import io,json,sqlite3,subprocess,unittest,zipfile
+from urllib.error import URLError
 
-from scripts.kb3_p2_native_host_bridge import ProofStore,source_records,stamp,publish,write_once
-from scripts.kb3_p2_native_owner_cycle import atomic, cycle, publish_step17_queue, run, reviews, a7_fits_match
+from scripts.kb3_p2_native_host_bridge import ProofStore,latest_source,source_records,stamp,publish,write_once
+from scripts.kb3_p2_native_owner_cycle import (atomic, continuity, cycle, locked, publish_step17_queue,
+                                                run, reviews, a7_fits_match)
 from scripts.kb3_p2_native_settlement import priority_fixtures
+from src.kb3_p2_settlement_priority import SCHEMA, due_batch
 from src.kb3_p2_count_research import Observation,digest
 from src.kb3_p2_source_contract import Fixture,HostProof,Source
 from src.kb3_p2_native_forward import FIELDS
@@ -111,6 +114,58 @@ def zip_bytes(name,body):
 
 
 class OwnerCycleTests(unittest.TestCase):
+    def test_batch_waits_for_owner_reconciliation_of_latest_archive(self):
+        fixture = asdict(FIX)
+        del fixture["status"]
+        batch = {"schema": SCHEMA, "day": T.date().isoformat(), "fixtures": [fixture],
+                 "source_host_utc": stamp(T - timedelta(hours=5))}
+        recent = T - timedelta(hours=1)
+        self.assertEqual(due_batch(json.dumps(batch), T, latest_source_observed=recent), [])
+        batch["source_host_utc"] = stamp(recent)
+        self.assertEqual(due_batch(json.dumps(batch), T, latest_source_observed=recent), [fixture])
+
+    def test_writer_lock_released_on_interruption(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            with self.assertRaises(KeyboardInterrupt):
+                with locked(root):
+                    with self.assertRaises(OSError):
+                        with locked(root):
+                            self.fail("accepted concurrent writer")
+                    raise KeyboardInterrupt
+            with locked(root):
+                self.assertTrue((root / "cycle.lock").exists())
+
+    def test_connection_failure_and_incomplete_cache_retry(self):
+        import hashlib
+        with TemporaryDirectory() as td:
+            cache = Path(td)
+            (cache / "99.tmp").write_bytes(b"partial")
+            raw = b"fixture"
+            meta = {"artifact_id": 99, "artifact_sha256": hashlib.sha256(raw).hexdigest(),
+                    "host_created_at_utc": stamp(T)}
+            target = "scripts.kb3_p2_native_host_bridge"
+            with patch(f"{target}.now", return_value=T), \
+                    patch(f"{target}.runs", return_value=[{"conclusion": "success", "created_at": stamp(T)}]), \
+                    patch(f"{target}.artifact_id", return_value=99), \
+                    patch(f"{target}._read_host_archive", side_effect=[URLError("offline"), (raw, meta)]) as fetch:
+                with self.assertRaises(URLError):
+                    latest_source("fixture", cache)
+                self.assertFalse((cache / "99.json").exists())
+                self.assertEqual(latest_source("fixture", cache), (raw, meta))
+                self.assertEqual(latest_source("fixture", cache), (raw, meta))
+                self.assertEqual(fetch.call_count, 2)
+
+    def test_48_hour_window_resets_on_restart_failed_cycle_or_gap(self):
+        full = {}
+        for hour in range(49):
+            full = continuity(full, T + timedelta(hours=hour), hour * 3600, True)
+        self.assertEqual(full["observed_seconds"], 48 * 3600)
+        self.assertEqual(full["complete_cycles"], 49)
+        self.assertEqual(continuity(full, T, 50 * 3600, False)["observed_seconds"], 0)
+        self.assertEqual(continuity(full, T, 50 * 3600, True)["observed_seconds"], 0)
+        self.assertEqual(continuity({}, T, 0, True)["observed_seconds"], 0)
+
     def test_a7_cross_platform_only_finite_metric_roundoff(self):
         old = json.loads(json.dumps(FIT["fits"]))
         for row in old:
