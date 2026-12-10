@@ -3,7 +3,7 @@
 Tests use real project RSA public key (never a private key) and zero network/API.
 """
 import copy,json,sqlite3,tempfile,unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from pathlib import Path
 from datetime import datetime,timezone,timedelta
 from test_step16_m0_720_eight_forward import season,NOW
@@ -154,6 +154,17 @@ class EightXgTests(unittest.TestCase):
                      now=NOW, settlement_budget=17)
     self.assertEqual(report["network_calls"], 17)
     self.assertEqual(report["settlement_priority"]["run_call_budget"], 17)
+
+ def test_utc_rollover_blocks_provider_before_call(self):
+    fake = native_priority_client()
+    fake.leagues.list = Mock()
+    following_day = NOW + timedelta(days=1)
+    with tempfile.TemporaryDirectory() as td, patch("src.kb3_step17_xg_capture.utc_now", return_value=following_day):
+        root = Path(td)
+        with self.assertRaisesRegex(Research720Error, "STEP17_UTC_DAY_NOT_RESERVED"):
+            run(client=fake, db_path=root/"xg.sqlite", archive=root/"evidence",
+                now=NOW, reservation_day=NOW.date().isoformat())
+    fake.leagues.list.assert_not_called()
 
  def test_rate_limit_stops_priority_and_remaining_calls(self):
     fake=native_priority_client()

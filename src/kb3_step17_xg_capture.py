@@ -247,12 +247,17 @@ def settlement_picks(priority, groups):
 
 
 def run(*,client,db_path=DB,archive=ARCHIVE,now=None,public_key=None,
-        settlement_batch="", settlement_budget=None):
+        settlement_batch="", settlement_budget=None, reservation_day=None):
     now=now or datetime.now(timezone.utc)
     require(now.utcoffset()==timedelta(0),"XG_RUN_UTC_REQUIRED")
     day=now.date().isoformat();dest=Path(archive)/day
     require(not dest.exists(),"XG_DAILY_RUN_ALREADY_SAVED")
-    priority = due_batch(settlement_batch, now)
+    latest_source_observed = None
+    if settlement_batch:
+        recent = sorted(Path(archive).glob("????-??-??/XG_READINESS_RECEIPT.json"))
+        if recent:
+            latest_source_observed = as_utc(json.loads(recent[-1].read_bytes())["observed_at_utc"])
+    priority = due_batch(settlement_batch, now, latest_source_observed=latest_source_observed)
     if priority or settlement_budget is not None:
         require(type(settlement_budget) is int and 17 <= settlement_budget <= MAX_CALLS,
                 "SETTLEMENT_REQUIRES_APPROVED_STEP17_BUDGET")
@@ -269,7 +274,10 @@ def run(*,client,db_path=DB,archive=ARCHIVE,now=None,public_key=None,
     def call(resource,method,*args,**kwargs):
         nonlocal calls, rate_limited, retry_after
         require(not rate_limited and calls < limit,"XG_PITCHAPI_BUDGET_EXCEEDED")
-        calls+=1;start=utc_now()
+        start = utc_now()
+        require(reservation_day is None or start.date().isoformat() == reservation_day,
+                "STEP17_UTC_DAY_NOT_RESERVED")
+        calls += 1
         try:data=to_plain(method(*args,**kwargs))
         except Exception as e:
             error_type = type(e).__name__

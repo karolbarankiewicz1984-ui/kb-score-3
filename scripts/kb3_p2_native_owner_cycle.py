@@ -268,6 +268,9 @@ def safe_error(exc):
         return f"GITHUB_HTTP_{exc.code}"
     if isinstance(exc, URLError):
         return "GITHUB_CONNECTION_FAILED"
+    if (isinstance(exc, subprocess.CalledProcessError) and isinstance(exc.cmd, (list, tuple))
+            and exc.cmd and exc.cmd[0] == "gh"):
+        return "GITHUB_CLI_FAILED"
     code=str(exc)
     if isinstance(exc,ValueError) and re.fullmatch(r"[A-Z0-9_]{1,100}",code):
         return code
@@ -322,6 +325,7 @@ def step17_batch(report, day, at):
     require(at.date() <= day <= at.date() + timedelta(days=1),
             "SETTLEMENT_PRIORITY_DAY_OUT_OF_RANGE")
     return {"schema": SCHEMA, "day": day.isoformat(),
+            "source_host_utc": report["source_host_utc"],
             "fixtures": priority_fixtures(report["settlement_queue"], at)[:MAX_IDENTITIES]}
 
 
@@ -359,11 +363,27 @@ def publish_step17_queue(config, report):
                       "fixtures": len(batch["fixtures"])}), flush=True)
 
 
+def continuity(previous, at, monotonic, complete):
+    """Track consecutive successful scheduled cycles in this writer session."""
+    if not complete:
+        return {"since": None, "last_complete": None, "complete_cycles": 0, "observed_seconds": 0}
+    since = previous.get("since")
+    if since is None or not 0 <= monotonic - previous["last_monotonic"] <= 4500:
+        since = stamp(at)
+        previous = {"complete_cycles": 0, "first_monotonic": monotonic}
+    return {"since": since, "last_complete": stamp(at), "complete_cycles": previous["complete_cycles"] + 1,
+            "first_monotonic": previous["first_monotonic"], "last_monotonic": monotonic,
+            "observed_seconds": int(monotonic - previous["first_monotonic"])}
+
+
 def follow(config):
     state = Path(config["state"]).resolve()
     require(not state.is_relative_to(ROOT.resolve()), "NATIVE_STATE_OUTSIDE_REPO_REQUIRED")
     request_path = state / "settlement-request"
     with locked(state / "worker"):
+        evidence_path = state / "worker" / "continuity.json"
+        evidence = continuity({}, now(), time.monotonic(), False)
+        atomic(evidence_path, evidence)
         next_run = 0.0
         last_start = float("-inf")
         while True:
@@ -374,8 +394,10 @@ def follow(config):
                 last_start = time.monotonic()
                 # Preserve the hourly full cycle even under repeated manual requests.
                 scheduled = last_start >= next_run
+                complete = False
                 try:
                     status = run(config, backfill=not scheduled)
+                    complete = status["status"] == "COMPLETE"
                     print(json.dumps({k: status[k] for k in ("status", "as_of", "provider_api_calls")}),
                           flush=True)
                     if scheduled:
@@ -387,6 +409,8 @@ def follow(config):
                 except Exception as exc:
                     print(safe_error(exc), file=sys.stderr, flush=True)
                 if scheduled:
+                    evidence = continuity(evidence, now(), time.monotonic(), complete)
+                    atomic(evidence_path, evidence)
                     next_run = last_start + 3600
             atomic(state / "worker" / "heartbeat.json", {"phase": "IDLE", "as_of": stamp()})
             time.sleep(15)
@@ -403,6 +427,7 @@ def inspect_state(config, export_day=None):
             "as_of", "source_host_utc", "last_attempt", "worker", "synchronization_error",
             "archive_only", "frozen", "settled", "pending",
             "settlement_backlog", "freeze_inventory_sha256", "settlement_inventory_sha256",
+            "source_artifact_id", "continuity",
         )}
 
     report = read(state / "latest-report.json")

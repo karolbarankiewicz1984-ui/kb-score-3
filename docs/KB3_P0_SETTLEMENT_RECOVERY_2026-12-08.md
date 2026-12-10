@@ -1,5 +1,29 @@
 # KB Score 3.0 · odzysk rozliczeń A8/A9
 
+## Stabilizacja operacyjna 10.12.2026
+
+GitHub zaplanował Step17 na 06:41 UTC. Uruchomienia z 7, 8 i 9 grudnia utworzono odpowiednio o 20:08, 18:58 i 21:37 UTC, a trwały około 41 sekund. Opóźnienie powstało przed wykonaniem zadań. GitHub dokumentuje możliwość opóźniania i pomijania zdarzeń planowanych pod obciążeniem. Dostępne metadane tych runów nie potwierdzają konkretnej przyczyny. [Run 09.12](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/48411156595) · [Zdarzenia GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+
+Ten sam watchdog raportuje oczekiwanie przed porą startu, brak runu, run w toku, brak sukcesu, brak świeżego archiwum lub potwierdzone zakończenie, w tym zakończenie bez nowych xG i pobrań priorytetowych. Pole `delayed` wskazuje start od 08:15 UTC. Rezerwacja przez atomowy Git ref `kb3-step17-attempt-YYYY-MM-DD` następuje w istniejącym workflow przed wywołaniem dostawcy. Rezerwacja pozostaje po awarii, ponieważ dostawca mógł już naliczyć wywołania. Obecna grupa współbieżności pozostaje wspólna dla harmonogramu i dispatch. Capture zamyka się przy zmianie doby UTC albo utracie możliwości rezerwacji.
+
+Odzyskiwanie wykorzystuje istniejący watchdog i oryginalny kolektor. Wymaga braku dzisiejszego runu, receipt i rezerwacji, aktualnego przydziału 33 oraz jawnego potwierdzenia budżetu całego konta dla daty UTC w `KB3_STEP17_RECOVERY_APPROVAL_UTC`. Potwierdzenie można zapisać dopiero po uzgodnieniu innych źródeł wykorzystania konta. W repozytorium są także harmonogramy Step14 C, three-league, M0 postmatch, M0 osiem lig, V3, V3R, UCL i historyczny backfill. Indywidualne receipts i Pro Legacy bez pokazanego limitu dziennego nie dają łącznego rozliczenia tych procesów. Odzyskiwanie pozostaje bez aktywacji produkcyjnej do czasu potwierdzenia budżetu.
+
+Kolejka A8/A9 najpierw sprawdza istniejące uwierzytelnione archiwa. Czas ostatniego pobrania jest zachowywany również przy przebudowie kolejki po restarcie i dotyczy także statystyk pobranych przez zwykły selektor xG. Nowe partie podają czas źródła, żeby Step17 pominął partię starszą od ostatniej obserwacji źródłowej. Starsze klienty nadal mogą publikować dotychczasowy format. Rozliczenie używa danych i decyzji oddzielnie dla każdego rynku.
+
+Po zaktualizowaniu checkoutu i jego `code_sha` procedurą poniżej, jedno polecenie wznawia wystąpienie writera i panel. Obie nazwy sesji są stałe, a blokady w Pythonie zabezpieczają wspólny stan.
+
+```bash
+bash "$HOME/KB3/code/settlement-p0/scripts/kb3_userland.sh"
+```
+
+Jedno polecenie diagnostyczne odczytuje stan, aktualny artefakt, hashe zbiorów i postęp ciągłości. Status `OBSERVED_48H` wymaga 48 h rzeczywistej obserwacji tego samego writera, bez błędnego pełnego cyklu ani odstępu ponad 75 minut między sukcesami. Restart zaczyna nowe okno. Dowód działania telefonu to osobny odbiór.
+
+```bash
+cd "$HOME/KB3/code/settlement-p0" && "$HOME/KB3/venv/bin/python" -m scripts.kb3_p2_native_owner_cycle --config "$HOME/KB3/private/A89_P0_CONFIG.json" --diagnose
+```
+
+Wspólny panel na porcie 8767 czyta opcjonalny lokalny raport M0, audyt i poświadczony słownik, jeśli przy pierwszym uruchomieniu panelu wskazano je w `KB3_M0_REPORT`, `KB3_M0_AUDIT` i `KB3_TEAM_MAP`. W trybie plikowym można wczytać istniejący prywatny pakiet M0. Identyfikatory bez poświadczonej nazwy są widoczne jako identyfikatory.
+
 ## Ustalenia z 8 grudnia 2026
 
 - Na Androidzie 7 grudnia o 22:42 CET właściciel potwierdził 252 zamrożenia, 28 rozliczeń, 224 oczekujące rynki i zero lokalnych wywołań PitchAPI. Ostatni COMPLETE był o 22:18 CET. Poprzedni potwierdzony stan to 220/4/216 z 6 grudnia. Są to wiersze rynków. Aktualny prywatny ledger i dane dwóch zgłoszonych meczów wymagają odczytu na telefonie. [Wpis właściciela](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/6ae6943b18c1323e815f2822cfcfde6c66248535)
@@ -30,7 +54,7 @@ Ustawienie `step17_publish_with_gh: true` w lokalnej konfiguracji włącza publi
   config="$HOME/KB3/private/A89_P0_CONFIG.json"
   state="$HOME/KB3/native-cycle"
   sha=$(gh pr list --repo "$repo" --base main --state merged \
-    --head fix/kb3-step17-gh-session --limit 1 --json mergeCommit \
+    --head fix/kb3-operational-stability-20261210 --limit 1 --json mergeCommit \
     --jq '.[0].mergeCommit.oid // empty')
   [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
   test -x "$py" && test -f "$config" && test -d "$state" || exit 1

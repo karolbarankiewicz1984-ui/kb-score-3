@@ -4,8 +4,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 import tempfile
 import unittest
+import subprocess
+from unittest.mock import patch
 
-from scripts.kb3_step17_watchdog import check, SCHEMA, ARTIFACT, SCOPES
+from scripts.kb3_step17_watchdog import (check, recover, recovery_decision, reserve,
+                                         SCHEMA, ARTIFACT, SCOPES)
 
 class Step17WatchdogTest(unittest.TestCase):
     def setUp(self):
@@ -36,6 +39,13 @@ class Step17WatchdogTest(unittest.TestCase):
         return result["status"]
     def test_available(self):
         self.assertEqual(self.status(),"SOURCE_AVAILABLE")
+    def test_completed_without_new_stats_or_xg(self):
+        self.receipt.update(new_shots_stats_xg_verified=0, settlement_priority={"outcomes": {}})
+        self.save()
+        self.assertEqual(self.status(), "NO_NEW_DATA")
+        self.receipt["settlement_priority"]["outcomes"]["FETCHED"] = 1
+        self.save()
+        self.assertEqual(self.status(), "SOURCE_AVAILABLE")
     def test_missing_and_disabled(self):
         self.assertEqual(self.status(runs=[]),"MISSING_RUN")
         self.assertEqual(self.status(state="disabled_manually"),"WORKFLOW_NOT_ACTIVE")
@@ -76,3 +86,36 @@ class Step17WatchdogTest(unittest.TestCase):
         self.receipt["observed_at_utc"]="2026-12-05T06:43:00Z"
         self.save()
         self.assertEqual(self.status(),"RECEIPT_MISSING_OR_INVALID")
+
+    def test_recovery_requires_current_approval_and_absence_of_any_source_attempt(self):
+        options = dict(approval="2026-12-06", budget="33", state="active", runs=[],
+                       receipt=False, reserved=False)
+        self.assertEqual(recovery_decision(self.now, **options), "RECOVERY_ELIGIBLE")
+        for override in ({"approval": ""}, {"budget": "34"}, {"reserved": True},
+                         {"receipt": True}, {"runs": [self.run]},
+                         {"runs": [{**self.run, "conclusion": "failure"}]},
+                         {"state": "disabled_manually"}):
+            with self.subTest(override=override):
+                self.assertNotEqual(recovery_decision(self.now, **(options | override)), "RECOVERY_ELIGIBLE")
+        self.assertEqual(recovery_decision(self.now.replace(hour=8, minute=14), **options),
+                         "RECOVERY_GRACE_PERIOD")
+
+    def test_recovery_dispatches_once_through_original_workflow(self):
+        with patch("scripts.kb3_step17_watchdog.api", side_effect=[
+                {"state": "active"}, [], {"workflow_runs": [], "total_count": 0}, None]) as api:
+            self.assertEqual(recover("o/r", self.root, self.now, "", ""), "RECOVERY_BUDGET_NOT_APPROVED")
+            api.assert_not_called()
+            self.assertEqual(recover("o/r", self.root, self.now, "2026-12-06", "33"), "RECOVERY_DISPATCHED")
+            self.assertTrue(api.call_args.args[0].endswith("/dispatches"))
+            self.assertIn("inputs[recovery_day]=2026-12-06", api.call_args.args)
+
+    def test_atomic_claim_refuses_a_second_provider_attempt(self):
+        runs = {"workflow_runs": [self.run], "total_count": 1}
+        duplicate = subprocess.CalledProcessError(1, ["gh", "api"])
+        with patch("scripts.kb3_step17_watchdog.api", side_effect=[
+                self.run, runs, {}, self.run, runs, duplicate]) as api:
+            args = ("o/r", self.root, self.now, 7, "a" * 40, "", "", "")
+            self.assertTrue(reserve(*args))
+            self.assertIn("ref=refs/tags/kb3-step17-attempt-2026-12-06", api.call_args.args)
+            with self.assertRaises(subprocess.CalledProcessError):
+                reserve(*args)

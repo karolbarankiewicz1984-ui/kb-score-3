@@ -5,6 +5,9 @@ from src.kb3_step17_xg_capture import run,ARCHIVE,DB,MAX_CALLS
 from src.kb3_step16_m0_720_eight_forward import Research720Error
 def main():
     now=datetime.now(timezone.utc)
+    admitted = os.getenv("KB3_STEP17_ADMITTED_UTC_DAY")
+    if os.getenv("GITHUB_ACTIONS") == "true" and admitted != now.date().isoformat():
+        raise SystemExit("STEP17_UTC_DAY_NOT_RESERVED")
     if (ARCHIVE/now.date().isoformat()/"XG_READINESS_RECEIPT.json").is_file():
         print("STEP17_XG_RESEARCH_ALREADY_CAPTURED_TODAY")
         return
@@ -24,7 +27,7 @@ def main():
         # Let the capture's accounting and the durable queue govern retries.
         with PitchAPI(api_key=secret, max_retries=0) as client:
             result = run(client=client, now=now, settlement_batch=batch,
-                         settlement_budget=budget)
+                         settlement_budget=budget, reservation_day=admitted)
     except Research720Error as exc:
         print('STEP17_NATIVE_XG_FAILED',json.dumps({
             'error_code':str(exc)[:160],

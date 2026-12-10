@@ -46,7 +46,16 @@ def reconcile(ledger, rows, results, coverage, previous, meta, clock, stamp, cou
         verified_finish = not identity_changed and (
             bool(exact) or (source_fixture is not None and source_fixture.status == "finished"))
         attempt_log = coverage["attempts"].get(key, [])
-        last_fetch, fetch_count = (attempt_log[-1], len(attempt_log)) if attempt_log else (None, 0)
+        last_fetch = max(attempt_log, key=lambda x: as_utc(x["at"]), default=None)
+        fetch_count = len(attempt_log)
+        previous_fetch = old.get("last_fetch")
+        previous_count = old.get("fetch_attempts", 0)
+        if previous_fetch:
+            if last_fetch is None or as_utc(previous_fetch["at"]) >= as_utc(last_fetch["at"]):
+                last_fetch = previous_fetch
+                fetch_count = max(fetch_count, previous_count)
+            else:
+                fetch_count = max(fetch_count, previous_count + 1)
         if at < kickoff:
             reason = "FUTURE_FIXTURE"
         elif at < maturity:
@@ -126,7 +135,8 @@ def priority_fixtures(queue, at):
     eligible = []
     for item in queue.values():
         if not item["verified_finish"] or all(
-                reason == "RESULT_IDENTITY_CHANGED" for reason in item["markets"].values()):
+                reason in ("RESULT_IDENTITY_CHANGED", "NATIVE_RESULT_HOST_UNVERIFIED")
+                for reason in item["markets"].values()):
             continue
         fixture = item["fixture"]
         if as_utc(fixture["kickoff_utc"]) + MATURITY > at:

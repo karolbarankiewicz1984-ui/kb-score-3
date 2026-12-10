@@ -151,6 +151,21 @@ def project(state):
         worker = {"phase": phase, "as_of": heartbeat["as_of"], "active": active}
     except (OSError, ValueError, TypeError, KeyError):
         pass
+    continuous = {"status": "INSUFFICIENT_OBSERVATION"}
+    try:
+        observation = json.loads(private_path(state / "worker" / "continuity.json").read_bytes())
+        first = as_utc(observation["since"])
+        last = as_utc(observation["last_complete"])
+        elapsed = observation["observed_seconds"]
+        cycles = observation["complete_cycles"]
+        need(is_count(elapsed) and is_count(cycles) and first <= last <= wall_clock)
+        long_enough = elapsed >= 48 * 3600 and last - first >= timedelta(hours=48)
+        fresh = worker and worker["active"] and wall_clock - last <= timedelta(minutes=75)
+        continuous = {"status": "OBSERVED_48H" if long_enough and fresh else "INSUFFICIENT_OBSERVATION",
+                      "since": observation["since"], "last_complete": observation["last_complete"],
+                      "complete_cycles": cycles, "observed_seconds": elapsed}
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
     pending_hashes = {row["freeze_sha256"] for row in rows if row["outcome"] is None}
     if "settlement_queue" in r:
         queue_hashes = [key for item in queue.values() for key in item["markets"]]
@@ -163,6 +178,7 @@ def project(state):
             sync_error = why
     value={"schema":"kb3-owner-native-panel-v1","as_of":r["as_of"],"model_pin":pin,
            "last_attempt":attempt,"source_host_utc":r["source_host_utc"],
+           "source_artifact_id":r.get("source_artifact_id"),"continuity":continuous,
            "worker":worker,"synchronization_error":sync_error,"archive_only":r.get("archive_only",False),
            "settlement_requested":(state / "settlement-request").is_file(),
            "settlement_backlog":backlog, "freeze_inventory_sha256":digest(sorted(freeze_hashes)),

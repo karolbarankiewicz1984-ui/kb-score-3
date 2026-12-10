@@ -5,6 +5,7 @@ on:
       - src/kb3_step17_xg_capture.py
       - src/kb3_p2_settlement_priority.py
       - scripts/step17_native_xg_eight_run.py
+      - scripts/kb3_step17_watchdog.py
       - tests/test_step17_xg_capture.py
       - src/kb3_step17_xg_model_gate.py
       - tests/test_step17_xg_model_gate.py
@@ -16,6 +17,7 @@ on:
       - src/kb3_step17_xg_capture.py
       - src/kb3_p2_settlement_priority.py
       - scripts/step17_native_xg_eight_run.py
+      - scripts/kb3_step17_watchdog.py
       - tests/test_step17_xg_capture.py
       - src/kb3_step17_xg_model_gate.py
       - tests/test_step17_xg_model_gate.py
@@ -24,6 +26,11 @@ on:
   schedule:
     - cron: '41 6 * * *'
   workflow_dispatch:
+    inputs:
+      recovery_day:
+        description: 'UTC day approved for the existing watchdog'
+        required: false
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -54,31 +61,46 @@ jobs:
     timeout-minutes: 22
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           persist-credentials: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: Install existing provider SDK and public evidence encryption
         run: python -m pip install --disable-pip-version-check 'pitchapi==0.1.6' 'cryptography>=42,<47'
+      - name: Reserve the UTC day before provider access
+        id: admission
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KB3_STEP17_RECOVERY_DAY: ${{ inputs.recovery_day }}
+          KB3_STEP17_RECOVERY_APPROVAL_UTC: ${{ vars.KB3_STEP17_RECOVERY_APPROVAL_UTC }}
+          KB3_STEP17_SETTLEMENT_CALL_BUDGET: ${{ vars.KB3_STEP17_SETTLEMENT_CALL_BUDGET }}
+        run: python -m scripts.kb3_step17_watchdog --repo "${{ github.repository }}" --reserve >> "$GITHUB_OUTPUT"
       - name: Fetch at most 33 existing-plan PitchAPI requests, independently encrypted
+        if: steps.admission.outputs.admitted == 'true'
         env:
           PITCHAPI_API_KEY: ${{ secrets.PITCHAPI_API_KEY }}
           # One UTC day only. Manual dispatch and reruns may not replay a P0 batch.
-          KB3_STEP17_SETTLEMENT_BATCH: ${{ github.event_name == 'schedule' && vars.KB3_STEP17_SETTLEMENT_ENABLED == 'true' && secrets.KB3_STEP17_SETTLEMENT_BATCH || '' }}
+          KB3_STEP17_SETTLEMENT_BATCH: ${{ (github.event_name == 'schedule' || inputs.recovery_day != '') && vars.KB3_STEP17_SETTLEMENT_ENABLED == 'true' && secrets.KB3_STEP17_SETTLEMENT_BATCH || '' }}
           KB3_STEP17_SETTLEMENT_ENABLED: ${{ vars.KB3_STEP17_SETTLEMENT_ENABLED }}
           KB3_STEP17_SETTLEMENT_CALL_BUDGET: ${{ vars.KB3_STEP17_SETTLEMENT_CALL_BUDGET }}
+          KB3_STEP17_ADMITTED_UTC_DAY: ${{ steps.admission.outputs.day }}
         run: python -m scripts.step17_native_xg_eight_run
       - name: Verify true original encrypted sources, pure eight league, no fitting
+        if: steps.admission.outputs.admitted == 'true'
+        env:
+          KB3_STEP17_ADMITTED_UTC_DAY: ${{ steps.admission.outputs.day }}
         run: |
           python - <<'PY'
           import json,sqlite3,hashlib
-          from datetime import datetime,timezone
+          import os
           from pathlib import Path
           from src.kb3_step17_xg_capture import DB,ARCHIVE,MAX_CALLS
-          day=datetime.now(timezone.utc).date().isoformat()
+          day=os.environ['KB3_STEP17_ADMITTED_UTC_DAY']
           d=ARCHIVE/day
           info=json.loads((d/'XG_READINESS_RECEIPT.json').read_text())
           manifest=json.loads((d/'XG_SOURCE.manifest.json').read_text())
@@ -103,9 +125,10 @@ jobs:
                 'NO_XG_CATBOOST_FITTED')
           PY
       - name: Report historical CatBoost xG train validity without false FIT
+        if: steps.admission.outputs.admitted == 'true'
         run: python -m scripts.step17_xg_model_gate_report
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.admission.outputs.admitted == 'true'
         with:
           name: KB3_STEP17_EIGHT_NATIVE_XG_ENCRYPTED_SHADOW
           path: |
@@ -115,6 +138,7 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
       - name: Persist separate append-only native xG research on private main
+        if: steps.admission.outputs.admitted == 'true'
         run: |
           git config user.name kb3-step17-xg-bot
           git config user.email kb3-step17-xg-bot@users.noreply.github.com
