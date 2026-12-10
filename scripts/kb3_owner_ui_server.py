@@ -14,7 +14,8 @@ from scripts.kb3_owner_native_panel import project
 ROOT = Path(__file__).resolve().parents[1]
 SHELL = ROOT / "ui" / "owner-panel"
 STATIC = {"/":"index.html", "/index.html":"index.html", "/sw.js":"sw.js",
-          "/native.html":"native.html", "/manifest.webmanifest":"manifest.webmanifest", "/icon.svg":"icon.svg"}
+          "/native.html":"native.html", "/panel-common.js":"panel-common.js",
+          "/manifest.webmanifest":"manifest.webmanifest", "/icon.svg":"icon.svg"}
 TYPES = {".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8",
          ".webmanifest":"application/manifest+json", ".svg":"image/svg+xml"}
 

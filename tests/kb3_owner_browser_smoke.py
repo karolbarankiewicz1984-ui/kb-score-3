@@ -12,10 +12,9 @@ from scripts.kb3_owner_ui_server import make_handler
 def stamp(d):
     return d.isoformat().replace("+00:00","Z")
 
-def run():
+def forecast_report(offset, home):
     now=datetime.now(timezone.utc)
-    def report(offset,home):
-        return {"schema":"kb3-owner-forecast-report-v1",
+    return {"schema":"kb3-owner-forecast-report-v1",
                 "updated":stamp(now-timedelta(seconds=offset)),"timezone":"Europe/Warsaw",
                 "rows":[{"fixture":"synthetic-fixture","home":home,"away":"synthetic-away",
                 "league":"POL","market":"1X2","selection":"1","model":"TEST",
@@ -24,9 +23,11 @@ def run():
                 "evidence":"HOST_VERIFIED","line":None,"odds":None}],
                 "accuracy":[],"source_counts":{"frozen":1,"host_verified":1,"settled_verified":0},
                 "future_fixtures":1,"row_count":1}
+
+def run():
     with tempfile.TemporaryDirectory() as d:
         path=Path(d)/"report.json"
-        path.write_text(json.dumps(report(30,"synthetic-first")),encoding="utf-8")
+        path.write_text(json.dumps(forecast_report(30,"synthetic-first")),encoding="utf-8")
         with ThreadingHTTPServer(("127.0.0.1",0),make_handler(path)) as server:
             thread=threading.Thread(target=server.serve_forever,daemon=True)
             thread.start()
@@ -39,12 +40,14 @@ def run():
                         page=context.new_page()
                         errors=[]
                         page.on("pageerror",lambda e:errors.append(str(e)))
-                        path.write_text(json.dumps(report(30,"synthetic-first")),encoding="utf-8")
+                        path.write_text(json.dumps(forecast_report(30,"synthetic-first")),encoding="utf-8")
                         page.goto(url)
                         page.get_by_role("button",name="Pobierz aktualne dane").click()
                         page.get_by_text("synthetic-first – synthetic-away",exact=True).wait_for()
                         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-                        path.write_text(json.dumps(report(10,"synthetic-second")),encoding="utf-8")
+                        page.locator("#model").select_option("TEST")
+                        page.locator("#content").get_by_text("Polska · Ekstraklasa",exact=False).wait_for()
+                        path.write_text(json.dumps(forecast_report(10,"synthetic-second")),encoding="utf-8")
                         page.get_by_role("button",name="Pobierz aktualne dane").click()
                         page.get_by_text("synthetic-second – synthetic-away",exact=True).wait_for()
                         path.write_text("{}",encoding="utf-8")
@@ -52,7 +55,7 @@ def run():
                         page.get_by_text("Aktualizacja nieudana:",exact=False).wait_for()
                         page.get_by_text("synthetic-second – synthetic-away",exact=True).wait_for()
                         page.wait_for_function("navigator.serviceWorker.controller !== null")
-                        assert page.evaluate("async () => { const keys = await caches.keys(); const requests = (await Promise.all(keys.map(async k => (await (await caches.open(k)).keys()).map(r=>r.url)))).flat(); return requests.length===3 && requests.every(u=>!u.includes('owner-bundle')) }")
+                        assert page.evaluate("async () => { const keys = await caches.keys(); const requests = (await Promise.all(keys.map(async k => (await (await caches.open(k)).keys()).map(r=>r.url)))).flat(); return requests.length===5 && requests.every(u=>!u.includes('owner-bundle')&&!u.includes('native-panel')) }")
                         context.set_offline(True)
                         page.reload()
                         page.get_by_text("Brak wczytanych danych",exact=True).wait_for()
@@ -80,8 +83,20 @@ def native_run():
     fixture.report["frozen"]=2
     fixture.report["pending"]=2
     fixture.save()
+    m0 = fixture.root/"owner-report.json"
+    m0_report = forecast_report(1, "synthetic M0")
+    m0_report["source_counts"]["settled_verified"] = 1
+    metric = {"n": 1, "top1_accuracy": 1, "brier_sum3": .14, "log_loss": .36,
+              "top1_ece_10bins": .3, "reliability_top1": [
+                  {"count": 1, "mean_confidence": .7, "observed_top1_accuracy": 1}]}
+    m0_report["m0_settlement_audit"] = {
+        "as_of": m0_report["updated"], "model": "TEST", "overall": metric, "leagues": {"POL": metric},
+        "readiness": {"fit_minimum": 100, "holdout_minimum": 50, "missing_to_fit": 99,
+                      "missing_post_fit_holdout": 50, "post_fit_newly_created_settled_verified": 0,
+                      "gate16": "PENDING"}}
+    m0.write_text(json.dumps(m0_report))
     try:
-        with ThreadingHTTPServer(("127.0.0.1",0),make_handler(None,native_state=fixture.root)) as server:
+        with ThreadingHTTPServer(("127.0.0.1",0),make_handler(m0,native_state=fixture.root)) as server:
             thread=threading.Thread(target=server.serve_forever,daemon=True)
             thread.start()
             try:
@@ -141,6 +156,17 @@ def native_run():
                         assert page.get_by_text("Oczekiwanie na pierwszą diagnozę kolejki", exact=True).count() == 1
                         assert page.locator("#model").bounding_box()["width"] >= 210
                         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                        page.get_by_role("button", name="Audyt").click()
+                        page.get_by_text("ECE (10 przedziałów)", exact=False).first.wait_for()
+                        page.get_by_role("link", name="Panel M0", exact=False).click()
+                        page.get_by_role("heading", name="synthetic M0 – synthetic-away").wait_for()
+                        page.get_by_role("button", name="Audyt").click()
+                        page.get_by_role("heading", name="M0 · audyt źródłowy").wait_for()
+                        page.get_by_role("img", name="Kalibracja:", exact=False).wait_for()
+                        page.get_by_role("button", name="Kalibracja").click()
+                        page.get_by_text("GATE16: PENDING", exact=False).wait_for()
+                        page.get_by_role("link", name="Rynki pozabramkowe A8/A9").click()
+                        page.get_by_text("Odczytano lokalną migawkę.",exact=True).wait_for()
                         assert not errors,errors
                         context.close()
                     browser.close()
