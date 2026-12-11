@@ -275,7 +275,7 @@ def run(*,client,db_path=DB,archive=ARCHIVE,now=None,public_key=None,
         nonlocal calls, rate_limited, retry_after
         require(not rate_limited and calls < limit,"XG_PITCHAPI_BUDGET_EXCEEDED")
         start = utc_now()
-        require(reservation_day is None or start.date().isoformat() == reservation_day,
+        require(reservation_day is None or as_utc(start).date().isoformat() == reservation_day,
                 "STEP17_UTC_DAY_NOT_RESERVED")
         calls += 1
         try:data=to_plain(method(*args,**kwargs))
