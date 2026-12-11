@@ -1,5 +1,13 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## P0 — awaria naturalnego Step17 i ponowny odbiór UI, 11.12.2026
+
+Zrzut właściciela 07:12 CET: nadal widoczne 123 mecze / 492 rynki, identyfikatory drużyn, ciasne kolumny i niekolorowa trafność. UI #217 nadal open, oba dotychczasowe CI PASS, nie zainstalowano na telefonie. Nie jest to dowód zatrzymania writera: potrzebna bieżąca diagnostyka --diagnose i continuity. Nie restartować writera przed odbiorem 48h. Procedura słownika z poprzedniego wpisu pozostaje do potwierdzenia.
+
+Nowy incydent P0: naturalny [Step17 run 48672444355](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/48672444355) start 10.12 23:26:57 UTC, offline SUCCESS, job 149601937119 FAILURE. Log 23:27:39 UTC: `AttributeError: 'str' object has no attribute 'date'` w `src/kb3_step17_xg_capture.py` call() przed pierwszym wywołaniem katalogu, po rezerwacji UTC 10.12. `utc_now()` zwraca ISO string; poprzedni test rollover błędnie mockował datetime i nie testował ścieżki zgodnej daty. Upload artefaktu 16468026094 po błędzie nie potwierdza nowego źródła, persist SKIPPED. Nie usuwać rezerwacji ani nie ponawiać starego runu.
+
+Naprawa: [PR #218](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/218), head `2c714a69838a0b95f64999ec73730f5bb04f1a2d`. Zmiana `as_utc(start).date().isoformat()` w kontroli rezerwacji, zachowane oryginalne tekstowe znaczniki receipt; test zgodnej doby i rollover z ISO string. CI i merge do potwierdzenia; następnie rzeczywisty naturalny cykl i odczyt telefonu. Bez dispatch, zmiany budżetów, kluczy, modeli, writera lub danych. #217 oddzielnie po aktualnej kontroli main; instalację UI odseparować od writera.
+
 ## Odbiór panelu Android i poprawki UI 0.7 — 10.12.2026
 
 **Odbiór fizyczny 10:20 CET (zrzut właściciela):** działający lokalny panel 127.0.0.1:8767/native.html po aktualizacji #216; 123 mecze / 492 zapisy rynku, grupowanie, filtry daty/modelu/rozliczeń, porównanie Poisson i ujemnego dwumianowego, pełna nazwa ligi, wynik, trafność oraz zegary zamrożenia i rozliczenia widoczne. Przykład: strzały 24.5, P over 70.32% / 68.89%, rzeczywista liczba 33, oba wybory trafione. Odbiór wyświetlania A8/A9 PASS częściowy: nie zweryfikowano wszystkich interakcji, M0 ani audytu i kalibracji na fizycznym telefonie. Widoczne ID drużyn zamiast nazw, zbyt mały odstęp między Poniżej i Trafność. Nie powtarzać instalacji #216.
