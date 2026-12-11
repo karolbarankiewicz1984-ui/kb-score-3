@@ -103,7 +103,7 @@ def native_run():
                 url=f"http://127.0.0.1:{server.server_port}/native.html"
                 with sync_playwright() as pw:
                     browser=pw.chromium.launch(executable_path=os.getenv("KB3_CHROMIUM_PATH"))
-                    for width,height in [(1280,800),(390,844)]:
+                    for width,height in [(1280,800),(390,844),(320,700)]:
                         with sqlite3.connect(fixture.db) as db:
                             db.execute("DELETE FROM settlements")
                         fixture.report.update(settled=0, pending=2, reviews=[], as_of="2026-12-06T11:00:00Z")
@@ -150,6 +150,11 @@ def native_run():
                         page.locator("#settlement").select_option("settled")
                         page.get_by_text("Wynik: 11 · powyżej · Rozliczono:", exact=False).wait_for()
                         assert page.get_by_text("Trafiona", exact=True).count() == 2
+                        assert page.locator(".market-row td.hit").count() == 2
+                        assert page.locator(".market-row td.prob-preferred").count() == 2
+                        assert page.locator(".market-row thead th[scope=col]").count() == 4
+                        assert page.evaluate("""() => [...document.querySelectorAll(".market-row th, .market-row td")].every(e => e.scrollWidth <= e.clientWidth+1)""")
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                         assert page.locator(".market-row").count() == 1
                         page.locator("#settlement").select_option("pending")
                         assert page.locator(".market-row").count() == 1
