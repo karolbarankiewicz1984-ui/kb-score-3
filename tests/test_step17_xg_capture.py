@@ -155,11 +155,19 @@ class EightXgTests(unittest.TestCase):
     self.assertEqual(report["network_calls"], 17)
     self.assertEqual(report["settlement_priority"]["run_call_budget"], 17)
 
+ def test_reserved_day_accepts_real_clock_string_contract(self):
+    fake = native_priority_client()
+    with tempfile.TemporaryDirectory() as td, patch("src.kb3_step17_xg_capture.utc_now", return_value=stamp(NOW)):
+        root = Path(td)
+        report = run(client=fake, db_path=root/"xg.sqlite", archive=root/"evidence",
+                     now=NOW, settlement_budget=17, reservation_day=NOW.date().isoformat())
+    self.assertEqual(report["network_calls"], 17)
+
  def test_utc_rollover_blocks_provider_before_call(self):
     fake = native_priority_client()
     fake.leagues.list = Mock()
     following_day = NOW + timedelta(days=1)
-    with tempfile.TemporaryDirectory() as td, patch("src.kb3_step17_xg_capture.utc_now", return_value=following_day):
+    with tempfile.TemporaryDirectory() as td, patch("src.kb3_step17_xg_capture.utc_now", return_value=stamp(following_day)):
         root = Path(td)
         with self.assertRaisesRegex(Research720Error, "STEP17_UTC_DAY_NOT_RESERVED"):
             run(client=fake, db_path=root/"xg.sqlite", archive=root/"evidence",
