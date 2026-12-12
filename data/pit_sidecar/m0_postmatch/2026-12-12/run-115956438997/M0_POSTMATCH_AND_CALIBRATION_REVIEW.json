@@ -1,0 +1,137 @@
+{
+  "M1_training_or_original_gate14_pass": false,
+  "calibration_auto_activated": false,
+  "captured_at_utc": "2026-12-12T11:59:57.715095Z",
+  "evaluation": {
+    "P1_02_status": "BLOCKED_UNTIL_INDEPENDENT_PUBLICATION_PROOF",
+    "aggregate_score": {
+      "brier_sum3": 0.6137888392822661,
+      "log_loss": 1.0240470849041454,
+      "n": 143,
+      "reliability_top1": [
+        {
+          "bin": 3,
+          "count": 31,
+          "mean_confidence": 0.38344935240588535,
+          "observed_top1_accuracy": 0.3225806451612903
+        },
+        {
+          "bin": 4,
+          "count": 93,
+          "mean_confidence": 0.4465983399295348,
+          "observed_top1_accuracy": 0.4946236559139785
+        },
+        {
+          "bin": 5,
+          "count": 19,
+          "mean_confidence": 0.5275658677111473,
+          "observed_top1_accuracy": 0.7894736842105263
+        }
+      ],
+      "top1_accuracy": 0.4965034965034965,
+      "top1_ece_10bins": 0.07922750227009728
+    },
+    "as_of_utc": "2026-12-12T11:59:58.246745Z",
+    "candidate": {
+      "automatic_activation": false,
+      "old_candidate_exists_needs_audit": false,
+      "reason": "P1_02_UNATTESTED_PUBLICATION",
+      "requires_independent_exact_bytes_and_github_time": true,
+      "scored_settlements_not_fit_eligible": 143,
+      "state": "BLOCKED_LEGACY_NO_INDEPENDENT_HOST_PROOF"
+    },
+    "diagnostics_available": true,
+    "future_holdout_minimum": 50,
+    "historic_M1_gate14_pass": false,
+    "legacy_host_proof_fit_eligible": false,
+    "new_calibration_candidate": null,
+    "new_holdout_review": null,
+    "original_TEST_leak": false,
+    "production_calibration_activated": false,
+    "schema": "kb3-real-PitchAPI-M0-1X2-settle-logloss-brier-sum3-and-forward-calibration-v1",
+    "scored_independent_matches": 143,
+    "temperature_fit_minimum": 100
+  },
+  "forecast_existing_preflight": {
+    "independently_existing_repo_forecast_hashes": 166,
+    "match_hash_identical": true,
+    "server_first_publication_utc_independently_proven": false
+  },
+  "network_call_count": 4,
+  "no_new_provider_subscription": true,
+  "original_Premier_League_TEST_accessed": false,
+  "original_source_chain_sha256": "fdd9ad0365cd2e94835e338a07aceb840212fb77d190c3528970f2f7f312d2e0",
+  "original_source_cipher_sha256": "c50352b68954c183928b4c093160d06b2021c56b4edb6188b6f70780845b7788",
+  "original_source_encrypted": true,
+  "persistent_sqlite_after_sha256": "0b222c56ea54c0c06fa6cc2b573df1467f25da3812569126a81f2a566a895d38",
+  "processed_leagues": [
+    "ESP",
+    "ITA",
+    "GER"
+  ],
+  "receipt_sha256": "49ff5e45ec0d7b76b375071addea62a3bd0fa0a92124feee2c616777a2b5cc8e",
+  "schema": "kb3-step14-real-network-postmatch-3league-M0-1x2-scoring-v1",
+  "settlement": {
+    "actual_server_check_at_utc": "2026-12-12T11:59:57.755223Z",
+    "new_settlements": [
+      {
+        "brier_sum3": 0.7868100595522143,
+        "forecast_id": "24121dbb613f83d518c35d74a1146d72ed755a9e78cfbf63d20a528cd9e73527",
+        "forecast_sha256": "24121dbb613f83d518c35d74a1146d72ed755a9e78cfbf63d20a528cd9e73527",
+        "frozen_kickoff_utc": "2026-12-11T19:30:00Z",
+        "label_1x2": "2",
+        "league_country": "GER",
+        "log_loss": 1.2555555009492536,
+        "observed_at_utc": "2026-12-12T11:59:57.715095Z",
+        "provider_match_id": "m_20Jxs2",
+        "schema": "kb3-real-PitchAPI-M0-1X2-settle-logloss-brier-sum3-and-forward-calibration-v1",
+        "score_away": 3,
+        "score_home": 1,
+        "settlement_sha256": "cbc08fccf0e3400e615034928c348e8a4b667fbcffe5962b3f588933db7c8502",
+        "source_sha256": "9f431bf7cba5fdc508eada695b27299d6c05acfad2f7660eca57d51073b25f73"
+      },
+      {
+        "brier_sum3": 0.6542849175818067,
+        "forecast_id": "2856dcac6f4db3f1b7ee4ee2430f28597e191c0feb68be16061d9714a55ddfcf",
+        "forecast_sha256": "2856dcac6f4db3f1b7ee4ee2430f28597e191c0feb68be16061d9714a55ddfcf",
+        "frozen_kickoff_utc": "2026-12-11T19:45:00Z",
+        "label_1x2": "2",
+        "league_country": "ITA",
+        "log_loss": 1.068075425156239,
+        "observed_at_utc": "2026-12-12T11:59:57.548850Z",
+        "provider_match_id": "m_4P6LBN",
+        "schema": "kb3-real-PitchAPI-M0-1X2-settle-logloss-brier-sum3-and-forward-calibration-v1",
+        "score_away": 3,
+        "score_home": 2,
+        "settlement_sha256": "1ed111fc43867de023f395beb2868c7c0ebd9b48baab4898aa5a38d5899d4b5d",
+        "source_sha256": "11c49e75604f8093301017393e43223fbd25ba4c371923b3a0c068e3360a27f0"
+      },
+      {
+        "brier_sum3": 0.8158619826852587,
+        "forecast_id": "d14a72a0c39a2757a63c7fe49f3ab9b29aa28139071c09a09057b832d4b99d11",
+        "forecast_sha256": "d14a72a0c39a2757a63c7fe49f3ab9b29aa28139071c09a09057b832d4b99d11",
+        "frozen_kickoff_utc": "2026-12-11T20:00:00Z",
+        "label_1x2": "X",
+        "league_country": "ESP",
+        "log_loss": 1.3329148990410278,
+        "observed_at_utc": "2026-12-12T11:59:57.376445Z",
+        "provider_match_id": "m_2431vy",
+        "schema": "kb3-real-PitchAPI-M0-1X2-settle-logloss-brier-sum3-and-forward-calibration-v1",
+        "score_away": 0,
+        "score_home": 0,
+        "settlement_sha256": "d695f4b4b6b8e65e8442bdffa1b5265fdc20de00644fb43005e8b7cbc1b93400",
+        "source_sha256": "e749db15be94ccb1df20381d638fcba9e068567c8aedf1f05f8a7354c04524b2"
+      }
+    ],
+    "newly_settled": 3,
+    "original_M1_gate14_pass": false,
+    "original_PL_2026_27_TEST_used": false,
+    "pending_unsettled": 23,
+    "review_needed": [],
+    "schema": "kb3-real-PitchAPI-M0-1X2-settle-logloss-brier-sum3-and-forward-calibration-v1",
+    "skipped_reason_counts": {
+      "TOO_EARLY": 23
+    },
+    "total_settled": 143
+  }
+}
