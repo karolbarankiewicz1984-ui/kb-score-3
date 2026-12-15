@@ -491,3 +491,63 @@ class OwnerCycleTests(unittest.TestCase):
             b=reviews(ledger,split,T+timedelta(days=81))[0]["refit"]
         self.assertEqual(a["parameters"],b["parameters"])
         self.assertNotEqual(a["paired_metrics"],b["paired_metrics"])
+
+
+class UserlandTeamMapStartTests(unittest.TestCase):
+    def test_existing_start_script_uses_writer_dictionary_or_explicit_override(self):
+        import os
+        import shutil
+        import sys
+        if os.name == "nt" or not shutil.which("bash"):
+            self.skipTest("UserLAnd Bash integration test")
+        root = Path(__file__).resolve().parents[1]
+        with TemporaryDirectory() as td:
+            home = Path(td)
+            base = home / "KB3"
+            code = base / "code" / "settlement-p0"
+            code.mkdir(parents=True)
+            private = base / "private"
+            private.mkdir()
+            state = base / "native-cycle"
+            state.mkdir()
+            (base / "venv" / "bin").mkdir(parents=True)
+            (base / "venv" / "bin" / "python").symlink_to(sys.executable)
+            binpath = home / "bin"
+            binpath.mkdir()
+            log = home / "tmux.jsonl"
+            sha = "a" * 40
+            git = binpath / "git"
+            git.write_text("#!/bin/sh\nprintf '%s\\n' '" + sha + "'\n")
+            git.chmod(0o700)
+            tmux = binpath / "tmux"
+            tmux.write_text("#!" + sys.executable + "\n"
+                "import json, os, sys\n"
+                "if sys.argv[1] == 'has-session': raise SystemExit(1)\n"
+                "if sys.argv[1] == 'new-session':\n"
+                "    with open(os.environ['TMUX_TEST_LOG'], 'a') as f: f.write(json.dumps(sys.argv[1:]) + '\\n')\n")
+            tmux.chmod(0o700)
+            config = private / "A89_P0_CONFIG.json"
+            teams = private / "team-map.json"
+            env = dict(os.environ, HOME=str(home), PATH=str(binpath) + os.pathsep + os.environ["PATH"],
+                       PYTHONPATH=str(root), TMUX_TEST_LOG=str(log))
+            for key in ("KB3_TEAM_MAP", "KB3_M0_REPORT", "KB3_M0_AUDIT"):
+                env.pop(key, None)
+            for value, override, expected in ((str(teams), None, str(teams)),
+                    (str(teams), str(private / "legacy.json"), str(private / "legacy.json")),
+                    (None, None, None)):
+                with self.subTest(value=value, override=override):
+                    config.write_text(json.dumps({"state": str(state), "code_sha": sha, "team_map": value}))
+                    log.unlink(missing_ok=True)
+                    current = dict(env)
+                    if override:
+                        current["KB3_TEAM_MAP"] = override
+                    subprocess.run(["bash", str(root / "scripts/kb3_userland.sh")], env=current,
+                                   check=True, capture_output=True, text=True)
+                    calls = [json.loads(line) for line in log.read_text().splitlines()]
+                    self.assertEqual(len(calls), 2)
+                    ui = calls[1]
+                    self.assertIn("kb3-ui-p0", ui)
+                    if expected:
+                        self.assertEqual(ui[ui.index("--teams") + 1], expected)
+                    else:
+                        self.assertNotIn("--teams", ui)
