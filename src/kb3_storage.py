@@ -134,6 +134,51 @@ def restore_database(manifest_path, source_dir, restored_path):
         restored_path.unlink(missing_ok=True)
         raise
 
+def row_inventory(conn):
+    """PR #147 logical comparison, bounded by row size. Include schema and triggers."""
+    schema = conn.execute(
+        "SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name"
+    ).fetchall()
+    result = {}
+    for kind, name, _, _ in schema:
+        if kind != "table":
+            continue
+        table = '"' + name.replace('"', '""') + '"'
+        # Hash each row before sorting to preserve duplicate multiplicity and types.
+        result[name] = sorted(
+            hashlib.sha256(repr(tuple(row)).encode("utf-8")).digest()
+            for row in conn.execute("SELECT * FROM " + table)
+        )
+    return schema, result
+
+
+def checked_copy(source, target, *, compact=False, gate08=True):
+    """Local only. Never alter the input, overwrite a file or publish a database."""
+    from contextlib import closing
+    source, target = Path(source).resolve(), Path(target)
+    with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as src:
+        with target.open("xb"):
+            pass
+        try:
+            if compact:
+                src.execute("VACUUM INTO ?", (str(target),))
+            with closing(sqlite3.connect(target)) as dst:
+                if not compact:
+                    src.backup(dst)
+                for db in (src, dst):
+                    if gate08:
+                        verify_database(db)
+                    elif (db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]
+                          or db.execute("PRAGMA foreign_key_check").fetchone()):
+                        raise ValueError("COPY_INTEGRITY_FAILURE")
+                if row_inventory(src) != row_inventory(dst):
+                    raise ValueError("COPY_ROW_OR_SCHEMA_DRIFT")
+            return file_hash(target)
+        except BaseException:
+            target.unlink(missing_ok=True)
+            raise
+
+
 def main():
     parser = argparse.ArgumentParser(description="KB3 step 08 storage tools")
     parser.add_argument("operation", choices=["init", "backup", "restore", "verify"])

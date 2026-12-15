@@ -1,0 +1,64 @@
+"""PrivateArchiveStore adapter for the two existing three-league writers.
+
+The manifest is the only mutable pointer. Creating it for the first time is
+a separate owner migration. A missing credential never means 'start empty'.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import tempfile
+
+from src.kb3_private_archive_store import PrivateArchiveStore
+from src.kb3_storage import file_hash
+from scripts.kb3_recover_m0_capture import BASE, verify_extension
+from scripts.step14_m0_postmatch_real import verify_original_forecasts
+
+POINTER = BASE.with_suffix(".manifest.json")
+FORECASTS = Path("data/forecasts/m0_shadow_1x2")
+
+
+def stage(store, database, pointer, operation, forecasts=FORECASTS):
+    meta = json.loads(pointer.read_bytes()) if pointer.exists() else None
+    if operation == "prepare":
+        if meta is None:
+            raise ValueError("MISSING_SQLITE_POINTER")
+        with tempfile.TemporaryDirectory(dir=database.parent) as tmp:
+            candidate = Path(tmp) / "materialized.sqlite"
+            store.restore_sqlite(meta, candidate)
+            verify_original_forecasts(candidate, forecasts)
+            os.replace(candidate, database)
+        return
+    if (operation == "seed") != (meta is None):
+        raise ValueError("UNEXPECTED_SQLITE_POINTER")
+    verify_original_forecasts(database, forecasts)
+    with tempfile.TemporaryDirectory(dir=pointer.parent) as tmp:
+        if meta:
+            previous = Path(tmp) / "previous.sqlite"
+            store.restore_sqlite(meta, previous)
+            verify_extension(previous, database)
+        else:
+            verify_extension(BASE, database)
+        updated = store.write_sqlite(database, storage_authorized=True)
+        if file_hash(database) != updated["sha256"]:
+            raise ValueError("SQLITE_CHANGED_DURING_READBACK")
+        new = Path(tmp) / "manifest.json"
+        new.write_text(json.dumps(updated, sort_keys=True, indent=2) + "\n")
+        os.replace(new, pointer)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("operation", choices=("seed", "prepare", "save"))
+    parser.add_argument("--recovered", type=Path)
+    args = parser.parse_args()
+    if os.getenv("KB3_M0_PRIVATE_STORAGE_AUTHORIZED") != "true":
+        parser.error("PRIVATE_ARCHIVE_STORAGE_NOT_AUTHORIZED")
+    if (args.operation == "seed") != bool(args.recovered):
+        parser.error("Only seed requires --recovered")
+    store = PrivateArchiveStore(os.getenv("KB3_M0_PRIVATE_TOKEN"))
+    stage(store, args.recovered or BASE, POINTER, args.operation)
+
+
+if __name__ == "__main__":
+    main()
