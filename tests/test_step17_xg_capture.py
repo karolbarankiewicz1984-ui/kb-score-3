@@ -142,6 +142,7 @@ class EightXgTests(unittest.TestCase):
         report=run(client=fake,db_path=root/"xg.sqlite",archive=root/"evidence",now=NOW,
                    settlement_batch=batch,settlement_budget=19)
     self.assertEqual(proceedings,[older["id"],newer["id"]])
+    self.assertEqual(report["settlement_priority"]["batch_status"],"ELIGIBLE")
     self.assertEqual(report["network_calls"],19)
     self.assertEqual(report["settlement_priority"]["outcomes"],{"FETCHED":2})
     self.assertEqual(report["new_shots_stats_xg_verified"],0)
@@ -154,6 +155,17 @@ class EightXgTests(unittest.TestCase):
                      now=NOW, settlement_budget=17)
     self.assertEqual(report["network_calls"], 17)
     self.assertEqual(report["settlement_priority"]["run_call_budget"], 17)
+    self.assertEqual(report["settlement_priority"]["batch_status"], "NO_BATCH")
+
+ def test_empty_batch_reasons_are_distinct(self):
+    from src.kb3_p2_settlement_priority import classify_batch, SCHEMA
+    batch = {"schema": SCHEMA, "day": NOW.date().isoformat(), "fixtures": []}
+    self.assertEqual(classify_batch(json.dumps(batch), NOW), ([], "NO_DUE_FIXTURES"))
+    batch["source_host_utc"] = stamp(NOW - timedelta(hours=1))
+    self.assertEqual(classify_batch(json.dumps(batch), NOW, latest_source_observed=NOW),
+                     ([], "SOURCE_BEHIND"))
+    batch["day"] = "2001-01-01"
+    self.assertEqual(classify_batch(json.dumps(batch), NOW), ([], "UTC_DAY_MISMATCH"))
 
  def test_reserved_day_accepts_real_clock_string_contract(self):
     fake = native_priority_client()

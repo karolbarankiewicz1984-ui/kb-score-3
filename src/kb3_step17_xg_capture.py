@@ -15,7 +15,7 @@ from scripts.step14_three_league_pitchapi_actual_audit import PREVIOUS,CURRENT
 from src.kb3_step16_m0_720_eight_forward import (
     ROOT,EIGHT,EIGHT_COUNTRIES,select_eight,validate_season,stamp,hashobj,require,LEAD)
 from src.kb3_pit_ledger import utc_now,as_utc
-from src.kb3_p2_settlement_priority import due_batch
+from src.kb3_p2_settlement_priority import classify_batch
 from src.kb3_pitch_uefa_evidence import add_observation,seal
 from src.kb3_step14_pitchapi_xg_semantics import (
     parse_native_shots,parse_native_team_stats,SemanticAuditError)
@@ -257,7 +257,7 @@ def run(*,client,db_path=DB,archive=ARCHIVE,now=None,public_key=None,
         recent = sorted(Path(archive).glob("????-??-??/XG_READINESS_RECEIPT.json"))
         if recent:
             latest_source_observed = as_utc(json.loads(recent[-1].read_bytes())["observed_at_utc"])
-    priority = due_batch(settlement_batch, now, latest_source_observed=latest_source_observed)
+    priority, batch_status = classify_batch(settlement_batch, now, latest_source_observed=latest_source_observed)
     if priority or settlement_budget is not None:
         require(type(settlement_budget) is int and 17 <= settlement_budget <= MAX_CALLS,
                 "SETTLEMENT_REQUIRES_APPROVED_STEP17_BUDGET")
@@ -380,7 +380,7 @@ def run(*,client,db_path=DB,archive=ARCHIVE,now=None,public_key=None,
          "missing_catalog_leagues":sorted(EIGHT_COUNTRIES-{c for c,_,_ in selected}),
          "partial_source_coverage_research_only":len(selected)<8,
          "prior_matches_selected":xg_attempts,
-         "settlement_priority": {"requested": len(priority), "attempted": len(priority_attempted),
+         "settlement_priority": {"batch_status": batch_status, "requested": len(priority), "attempted": len(priority_attempted),
                                  "outcomes": dict(settlement_status), "run_call_budget": limit},
          "new_shots_stats_xg_verified":len(candidates),
          "cumulative_verified_xg_matches":count,

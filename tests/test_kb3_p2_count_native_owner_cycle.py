@@ -396,6 +396,48 @@ class OwnerCycleTests(unittest.TestCase):
             with sqlite3.connect(db_path) as db:
                 self.assertEqual(db.execute("SELECT * FROM freezes ORDER BY sha256").fetchall(), original)
 
+            # Exercise the actual handoff using this populated ledger and proofs.
+            from scripts.kb3_native_handoff import export_state, verify
+            import hashlib
+            cache = root/"source-cache"
+            cache.mkdir()
+            (cache/"102.zip").write_bytes(b"synthetic")
+            atomic(cache/"102.json", {"artifact_id":102, "host_created_at_utc":final["source_host_utc"],
+                                     "artifact_sha256":hashlib.sha256(b"synthetic").hexdigest()})
+            atomic(root/"A7.json", FIT)
+            (root/"secret.pem").write_bytes(b"private")
+            (root/"worker").mkdir()
+            (root/"worker"/"continuity.json").write_bytes(b"stale")
+            config = {"state":str(root), "a7_report":str(root/"A7.json")}
+            with TemporaryDirectory() as output, patch("scripts.kb3_p2_native_host_bridge.now", return_value=at[0]):
+                dest = Path(output)/"export"
+                with locked(root/"worker"), self.assertRaises(OSError):
+                    export_state(config, dest, locked)
+                result = export_state(config, dest, locked)
+                self.assertFalse((dest/"worker").exists() or (dest/"secret.pem").exists())
+                self.assertEqual(verify(dest, result["handoff_sha256"])["settled"], 4)
+                with self.assertRaises(ValueError):
+                    export_state(config, dest, locked)
+                (dest/"source-cache"/"102.zip").write_bytes(b"corrupt")
+                with self.assertRaisesRegex(ValueError, "HANDOFF_FILE_DRIFT"):
+                    verify(dest, result["handoff_sha256"])
+
+    def test_sleep_gap_and_team_map_refresh(self):
+        from scripts.kb3_p2_native_owner_cycle import refresh_teams
+        previous = continuity({}, T, 1, True)
+        self.assertEqual(continuity(previous, T + timedelta(hours=2), 3601, True)["complete_cycles"], 1)
+        with TemporaryDirectory() as td, patch("scripts.kb3_owner_native_team_map.build") as build:
+            dest = Path(td)/"team-map.json"
+            config = {"state":td, "owner_key":"key", "team_map":str(dest)}
+            status = {"status":"COMPLETE","source_artifact_id":123}
+            refresh_teams(config, status)
+            build.assert_called_once()
+            atomic(dest, {"source":"LOCAL_VERIFIED_STEP17_RECEIPTS_CACHE:123"})
+            refresh_teams(config, status)
+            build.assert_called_once()
+            refresh_teams(config, dict(status, source_artifact_id=124))
+            self.assertEqual(build.call_count, 2)
+
     def test_queue_backoff_is_per_match_and_honors_retry_after(self):
         from src.kb3_p2_count_research import fixture_identity
         first = fixture_identity(FIX)
