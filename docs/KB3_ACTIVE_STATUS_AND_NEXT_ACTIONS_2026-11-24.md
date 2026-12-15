@@ -1,5 +1,127 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## 15.12.2026 — odzyskanie SQLite, A8/A9 i panel 0.7
+
+**Wynik częściowy.** Odzysk z oryginalnego ZIP i testy kodu zakończone. Magazyn i writer bez przełączenia. Nie potwierdzono publikacji z Windows, przyrostu A8/A9, publicznego adresu HTTPS, urządzeń ani 48 godzin. Bazą prac był `main` `1e597ea`, przetestowany kod po scaleniu ma SHA `d97dd9cc2d8c3b47de74be1892e4bcc8ab9f6542`. Poniższe wpisy z 11.12 i wcześniejsze pozostają historyczne.
+
+| Scalone poprawki | Dowody z GitHub Actions |
+|---|---|
+| [#219](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/219) `8f30b41`, GATE08, odzysk i prywatny adapter | [Odtworzenie](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49541234984), [adapter](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49541235068), [capture offline](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49541235070), [postmatch offline](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49541234999) SUCCESS. Po merge 49541453614, 49541453664, 49541453632 i 49541453653 SUCCESS. |
+| [#220](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/220) `a836561`, Windows, migracja, publikacja i słownik | [P2](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49541866684), [Step17](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49541866647), [QA](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49541866651) SUCCESS. Po merge 49542057932 i 49542058007 SUCCESS. |
+| [#221](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/221) `a32d427`, HTTPS i odczyt raportów | [Chromium i bieżący ledger](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49542510256), [testy offline](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49542510259) SUCCESS. |
+| [#222](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/222) `d97dd9c`, dowody przyrostu i odtwarzanie po zmianie main | [GATE08 i oryginalny ZIP](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49543054927/job/152537036903), [migracja i P2](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49543054857) SUCCESS. Po merge 49543246749 i 49543246785 SUCCESS. |
+
+[PR #223](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/223) dokumentuje odbiór. Dla tej zmiany dokumentacji nie pojawiły się zadania CI. Lokalnie zweryfikowano składnię bloków Python i Bash, odnośniki do receiptów oraz git diff --check.
+
+Lokalnie 401 testów PASS w Pythonie 3.12 w 23,152 s, w tym 131 Step16/17. Objęto GATE08, adapter, przepływ trzech lig, migrację, niezmienność, P2, Step17, watchdog, raporty i HOLDOUT. Pierwszej próbie brakowało CatBoost. Po instalacji zależności z `config/step16_ci_requirements.txt` w oddzielnym venv wczytano istniejący binarny model. Bez ponownego treningu, kalibracji na rzeczywistych danych, dodatkowego dispatch kolektorów, zakupów i zmian w data, models lub migrations. Płatne zadania live zostały pominięte w CI. Nie zmieniono harmonogramów zbierania ani limitów.
+
+### P0 — trójligowa SQLite
+
+[Run 49440187249, job 152187349737](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49440187249/job/152187349737) zakończył się GH001 przy push po zapisaniu artefaktu. Zawiódł zapis `data/forward_m0/kb3_forward_m0.sqlite`. To inna baza niż M0-720 ośmiu lig i prywatna A8/A9. [ZIP 16833475351](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49440187249/artifacts/16833475351) ma 13 190 854 B, SHA-256 `71c0cb1f901664b59a57fed2587a6d035e1ed5dc7857424ca382a3828e18e0d4`. **Wygasa 14.01.2027 o 01:40:39 UTC.** Nazwa sugeruje szyfrowanie, ale w środku są także jawne pliki SQLite. Nie udostępniać ani nie przenosić ZIP na publiczny hosting.
+
+| Stan | Bajty | Cechy | Prognozy | Rozliczenia |
+|---|---:|---:|---:|---:|
+| Bazowy obraz z runu, SHA `04625af866bf3ec973c84c96931c0612f53c68f07f3cff4fd54af908578b1483` | 104 484 864 | 447 | 169 | 166 |
+| Autentyczny obraz po freeze, SHA `a404b59e348a613e11dacf784796232e15f4da8caa8b85aec537f627ac427a75` | 105 230 336 | 450 | 172 | 166 |
+| VACUUM INTO na oddzielnym pliku | 105 209 856 | 450 | 172 | 166 |
+
+Brak miejsca do odzyskania na freelist obrazu bazowego. Kompakcja oryginału z ZIP oszczędza 20 480 B i wciąż przekracza 100 MiB o 352 256 B. Trzy wiersze z dnia runu sprawdzono istniejącym preflight. Zachowano rozróżnienie SHA capture i późniejszego obrazu po freeze. CRC ZIP, SHA źródła, wcześniejsze wiersze, schemat i triggery, porównanie prognoz z JSON, integralność, FK, odtworzenie i odrzucony UPDATE na kopii PASS. Nie podmieniono czasu ani dowodu publikacji. [Pierwszy restore](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49540767177) oraz ponowienia dały ten sam SHA. Lokalna sieć Cloud zwróciła 403 przy pobieraniu ZIP. Test odbył się na izolowanym runnerze GitHub. Automatyczna kontrola odrzuciła publikację zaszyfrowanej kopii w artefaktach publicznego repozytorium. Usunięto upload przed otwarciem PR. Nie zachowano trwałej nowej kopii z runnera.
+
+**Decyzja o magazynie.** SQLite pozostaje księgą. Parquet jest formatem większych wyodrębnionych tabel analitycznych. Nie przenosimy do niego zamrożeń i nie usuwamy danych. Istniejący PrivateArchiveStore obsługuje bloki SQLite po 8 MiB z gzip, adresem SHA, deduplikacją, odczytem i pełnym sprawdzeniem odtworzenia. Test na rzeczywistym pliku z emulacją prywatnego repo dał 13 bloków, łącznie 4 619 432 B. To nie jest pomiar usługi. Oba cykliczne workflow mają wspólną grupę zapisu i obsługują wskaźnik `data/forward_m0/kb3_forward_m0.manifest.json`. Przy aktywnym wskaźniku nie publikują jawnego obrazu SQLite. Bez wskaźnika i autoryzacji działa dotychczasowy zapis, więc **kolejny większy push nadal może zakończyć się GH001**. Nie ponawiać pobrania źródła z 15.12.
+
+Repo kodu jest publiczne. Prywatne `kb-score-3-data` zwróciło 404 dla tej integracji. Nie ustalono, czy brakuje dostępu czy repo. Folder Drive „Kopie zapasowe” ma 20 obiektów. Odczyt metadanych nieudostępnionego ZIP z 04.11 potwierdził 108 776 B i SHA `4cc321e7302faaf690967ec35a536e9aeebcbe0f037da24acc5ec76e7ccb81f5` z #147. Dotyczy ośmiu lig, bez potwierdzonego odszyfrowania offsite. Aneks ADR z 29.10 ogranicza nowe szyfrowanie. Decyzja z 04.11 i późniejsze [ustalenia po upublicznieniu repo](KB3_OPERATIONS_RECOVERY_2026-11-15.md) wykluczają publikowanie jawnej bazy i materiałów licencyjnych. Zachowano istniejącą kopertę #147 i klucz publiczny. Brak nowego zarządzania kluczami. Strona warunków PitchAPI była niedostępna przez proxy (403), brak potwierdzenia aktualnej retencji i redystrybucji w dostępnych źródłach. Pro Legacy i zgoda na badania nie potwierdzają zgody na dystrybucję. Osobno pozostaje wcześniejsze ryzyko jawnego artefaktu V3. Nie zmieniono eksperymentu.
+
+**Najpilniejszy krok właściciela przed wygaśnięciem ZIP.** W pełnym klonie na zaufanym hoście z działającym gh i Pythonem z cryptography wykonać poniższy blok. Pobrać jedynie oryginalny ZIP. Wyjściowy katalog pozostawić poza synchronizowanym repo. Do istniejącego prywatnego folderu kopii Drive przenieść po sprawdzeniu uprawnień wyłącznie zawartość `sealed` i porównać obie sumy po ponownym odczycie. RSA prywatny pozostaje u właściciela.
+
+```python
+# Uruchom w katalogu repo jako lokalny skrypt Pythona poza repo.
+from pathlib import Path
+import subprocess, sys
+out = Path.home() / "KB3-private" / "recovery-16833475351"
+out.mkdir(mode=0o700, parents=True, exist_ok=False)
+archive = out / "capture.zip"
+with archive.open("xb") as stream:
+    subprocess.run(["gh", "api", "repos/karolbarankiewicz1984-ui/kb-score-3/actions/artifacts/16833475351/zip"], stdout=stream, check=True)
+subprocess.run([sys.executable, "-m", "scripts.kb3_recover_m0_capture", str(archive),
+                "--keep-private", str(out / "original"), "--sealed", str(out / "sealed")], check=True)
+```
+
+Przed aktywacją potwierdzić licencję, prywatność docelowego repo, uprawnienie do zapisu i realny odczyt. W osobnym checkout porównać z najnowszym main. Dołączyć brakujące oryginalne zamrożenia JSON oraz receipt, manifest i szyfrogram z katalogu dnia. Bez nadpisywania nowszych danych, bez jawnych SQLite. Po odrębnej autoryzacji magazynu `KB3_M0_PRIVATE_STORAGE_AUTHORIZED=true` i ograniczonym dostępie `KB3_M0_PRIVATE_TOKEN` wywołać `python -m scripts.kb3_m0_storage seed --recovered <original/kb3_forward_m0.sqlite>`. Przy rozbieżności starszych wierszy zatrzymać migrację. W drugim checkout sprawdzić `prepare`, pełne SHA, porównanie z wcześniejszym stanem i powrót do poprzedniego wskaźnika. Dopiero po odbiorze wspólny commit wskaźnika i dowodów, z wstrzymanym równoległym zapisem. Nie uruchamiać jednorazowych inicjalizatorów. Samo ustawienie zmiennej bez wskaźnika blokuje pobieranie. Przy rollbacku wstrzymać zapis, zachować wszystkie nowe bloki i porównać późniejsze dopisania przed wznowieniem.
+
+### P0 — Step17 i prywatny writer
+
+[Naturalny run 49447761296](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49447761296/job/152213387781) utworzony 15.12 o 02:33:41 UTC. W logu włączona kolejka, przekazana zamaskowana wartość sekretu i budżet 33. [Receipt](../data/pit_sidecar/step17_native_xg_eight/2026-12-15/XG_READINESS_RECEIPT.json) potwierdza 29 wywołań, requested=0 i attempted=0. Żadna tożsamość nie przeszła do selektora przed wykorzystaniem budżetu. Poprzedni naturalny run był 13.12 o 22:09:58 UTC, 30 zgłoszeń i 16 pobrań, 33 wywołania. Brak dziennego receipt 14.12. Step17 15.12 nie dowodzi braku zaległych rynków.
+
+**Granica diagnozy.** Stary kod zwracał tę samą pustą listę przy innej dobie UTC, źródle starszym od ostatniego receipt albo braku kwalifikujących się meczów. Nie ma możliwości wskazania jednej z tych trzech przyczyn na podstawie zachowanego agregatu. Odczyt metadanych sekretu i zmiennej z Cloud zwrócił 403. Potrzebny lokalny znacznik publikacji lub log writera sprzed runu. Nie pokazywać zawartości sekretu. #220 rozróżnia przyczyny w `settlement_priority.batch_status` kolejnych receiptów. #222 udostępnia datę znacznika w `--diagnose`. Limit 33, rezerwacja UTC, retry, watchdog i wymaganie budżetu całego konta bez zmian. Nie odblokowano dodatkowych pobrań.
+
+Sprawdzono SHA szyfrogramów względem receiptów dla wszystkich 12 dostępnych grudniowych dób do 15.12. Najnowszy sprawdzony artifact Step17 16836633023 ma SHA-256 `4765b3787c9dbc3665b1ef679e303a520492077231c8af8fbc66f5897ce1331e`. Brak prywatnej SQLite A8/A9, lokalnych poświadczeń i klucza na tym hoście. Ostatnie udokumentowane 492/120/372 z telefonu nie jest odczytem na 15.12. **Przyrost A8/A9 niezmierzony.** Liczba pobranych statystyk nie jest liczbą nowych rozliczeń.
+
+Windows już wcześniej uruchamiał ten sam cykl. Stary instalator wywoływał tryb jednorazowy bez publikacji kolejki i pomiaru ciągłości. Teraz zadanie uruchamia istniejący `--follow` w sesji właściciela, ponawia start po logowaniu i co godzinę, ignoruje drugi start i nie zabija pętli po 30 minutach. Błąd publikacji i przerwa zegarowa ponad 75 minut resetują pomiar. Nie wymaga wynajmu serwera. Podczas uśpienia lub wylogowania cykle i dostęp przez tunel nie są gwarantowane. Po wznowieniu można rozliczyć istniejące archiwa, ale nie odtwarzać wstecz prognoz. Blokada plikowa działa na jednym hoście, więc przed migracją wyłączyć autostart starej instancji. Nie przenosić PEM, loginu gh ani tokenów do Actions, Cloud lub pakietu.
+
+### Jedno polecenie eksportu i weryfikacji na telefonie
+
+Wykonać dopiero po zatrzymaniu starego writera w IDLE i potwierdzeniu, że nie ma drugiego aktywnego zadania. Blok nie zatrzymuje procesu i przy zajętej blokadzie odmówi eksportu. Nie zmienia checkoutu telefonu. Sprawdzono import modułu z przypiętego podzbioru plików. Fizyczny eksport pozostaje u właściciela.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  root="$HOME/KB3"
+  code="$root/code/settlement-p0"
+  sha=d97dd9cc2d8c3b47de74be1892e4bcc8ab9f6542
+  tmp=$(mktemp -d "$root/private/transfer-code.XXXXXXXX")
+  dest="$root/private/handoff-$(date -u +%Y%m%dT%H%M%SZ)"
+  git -C "$code" fetch --filter=blob:none --depth=1 origin "$sha"
+  git -C "$code" archive "$sha" scripts src config migrations | tar -xf - -C "$tmp"
+  cd "$tmp"
+  "$root/venv/bin/python" -m scripts.kb3_p2_native_owner_cycle --config "$root/private/A89_P0_CONFIG.json" --export-state "$dest"
+  printf 'KB3_EXPORT_OK %s\n' "$dest"
+)
+```
+
+Skopiować wyłącznie utworzony prywatny katalog handoff do chronionego katalogu Windows. Porównać SHA manifestu z terminalem telefonu niezależnie od kanału transferu. Na Windows zostawić nietknięty oryginał i utworzyć drugą kopię roboczą. W dotychczasowym lokalnym JSON wskazać tę drugą kopię jako `state`, te same oryginalne pliki A7, kohortę i lokalny PEM. Ustawić przypięty `code_sha` zgodny z pełnym checkoutem, `require_existing_ledger=true`, `step17_publish_with_gh=true`, bez starego niesprawnego tokenu i `team_map` jako osobny plik `team-map.json` poza katalogiem stanu i repo. Wartości logiczne muszą być wartościami JSON. Użyć istniejącego logowania gh. Nie przesyłać tych plików do czatu.
+
+W PowerShell z katalogu przypiętego kodu, w sesji z aktywnym venv, po ustawieniu lokalnych ścieżek do konfiguracji i oryginału eksportu oraz SHA z telefonu wykonać kontrolę na kopii roboczej. `--backfill` korzysta z istniejącego mostu i archiwum Actions, bez nowych freeze i bez PitchAPI. Zachowuje kontrole oryginalnego cyklu. Drugi odczyt powinien potwierdzić brak duplikacji dla tego samego źródła.
+
+```powershell
+$python = (Get-Command python).Source
+$config = Read-Host 'Ścieżka do prywatnego JSON Windows'
+$baseline = Read-Host 'Katalog nietkniętego eksportu z telefonu'
+$sha = Read-Host 'handoff_sha256 z terminala telefonu'
+$cycle = @('-m','scripts.kb3_p2_native_owner_cycle','--config',$config)
+& $python @cycle --verify-state $sha
+if ($LASTEXITCODE) { throw 'Błąd importu' }
+& $python @cycle --backfill
+if ($LASTEXITCODE) { throw 'Błąd odbioru archiwum' }
+& $python @cycle --compare-backfill $baseline $sha
+if ($LASTEXITCODE) { throw 'Niezgodność zamrożeń lub rozliczeń' }
+& $python @cycle --diagnose
+```
+
+Dopiero po potwierdzeniu odzyskiwalności, zachowania poprzednich wierszy i poświadczeń, poprawnego źródła i wyłączenia telefonu można zarejestrować zadanie `& .\scripts\install_kb3_native_cycle.ps1 -Python $python -Repo (Get-Location).Path -Config $config -PreviousWriterStopped`. Weryfikacja składni PowerShell w CI nie zastępuje odczytu Harmonogramu Windows. Przed pierwszym zapisem zachować wcześniejszą konfigurację zadania i stan telefonu. Przy powrocie najpierw zatrzymać zadanie Windows. Po nowych zapisach wykonać ponowny zweryfikowany transfer najnowszego stanu zamiast przywracania starszej aktywnej bazy.
+
+### P1 — prywatny panel 0.7
+
+Te same strony i generator. Po zmianie ID archiwum writer wywołuje `scripts/kb3_owner_native_team_map.py` dla ustawionego `team_map`. Nie zgaduje nazw. W pełnym klonie Git z historią main i gałęzi stanu przełącznik `--follow-report` wznawia istniejący generator M0 co 30 minut. `--follow-audit` odczytuje dotychczasowy audyt dla tej samej rewizji, z kontrolą SHA receipt. Wariant HTTPS odświeża raporty, blokuje zapis i wymaga podpisanego JWT Cloudflare Access dla właściwego hosta, wystawcy, aplikacji i właściciela. Odpowiedzi prywatne mają no-store. Cache przeglądarki obejmuje tylko statyczny interfejs.
+
+Przetestowano lokalnie Chromium, 320/390/1280 px, 5 zakładek M0 i 4 A8/A9. Na rzeczywistym raporcie M0 odczytano 290 wierszy dla 58 nadchodzących spotkań. Poprawiono przepełnienie System przy 320 px. Test TLS na loopback z symulacją tunelu oraz niezależne testy podpisu, obcej tożsamości, czasu, audytorium i zakazu POST przeszły. A8/A9 w przeglądarce testowane syntetycznie. Fizyczny telefon i Windows oraz żywy tunel nieodebrane.
+
+**Wdrożenie warunkowe.** Nie potwierdzono istniejącej domeny, konfiguracji Zero Trust ani bezkosztowej dostępności w tym koncie. Cloudflare terminuje TLS, więc użyć tylko po akceptacji tego pośrednika i warunków licencji. Nie uruchomiono tymczasowego publicznego tunelu. Przy istniejącej domenie bez dodatkowego kosztu najpierw ustawić Access na cały host, wyłącznie konto właściciela, wymuszenie HTTPS i pominięcie cache. Włączyć nazwany Tunnel do `http://127.0.0.1:8767` bez podmiany Host, z kontrolą Access na tunelu i odmową pozostałych tras. W osobnym prywatnym pliku JSON poza repo podać `host` (pełna nazwa bez schematu), `team` (prefiks cloudflareaccess.com), `audience` (AUD aplikacji) i `email` właściciela. W venv dodatkowo `PyJWT>=2.10.1,<3` z istniejącym cryptography. Bez klucza prywatnego w serwerze panelu.
+
+```powershell
+$private = Split-Path -Parent $config
+$settings = Get-Content -Raw -LiteralPath $config | ConvertFrom-Json
+& $python -m scripts.kb3_owner_ui_server --native-state $settings.state --port 8767 --teams $settings.team_map --report "$private\owner-report.json" --follow-report --follow-audit --cloudflare-access "$private\access.json"
+```
+
+Po stronie właściciela sprawdzić odmowę odczytu bez sesji oraz z obcego konta, aktualny czas źródeł i zgodność SHA z lokalną diagnostyką. Otworzyć Prognozy, Historię, Audyt, Kalibrację w obu częściach oraz System w M0 na telefonie i Windows. Sprawdzić nazwy i zmianę po odświeżeniu. W razie problemu wyłączyć trasę i tunel. Lokalny tryb pozostaje domyślny bez flagi Access.
+
+### Odbiór 48 godzin i bramki
+
+**NIE ROZPOCZĘTO nowej obserwacji.** T0 wyznaczyć z `continuity.since` po pierwszym udanym pełnym cyklu jednego zweryfikowanego writera. Zachować prywatne wyniki `& $python @cycle --diagnose` na starcie, po każdym naturalnym Step17, po 24 h i po co najmniej 48 h. Porównać ID i czas źródła z Actions, publikację w danej dobie UTC, liczbę zgłoszeń i przyczyny, budżet ≤33, kolejkę, przyrost oraz hashe. Wymagać OBSERVED_48H, minimum 172800 sekund, aktywnego heartbeat, bez restartu, błędu pełnego cyklu lub przerwy ponad 75 min. Przerwa rozpoczyna nowe okno. Sam proces działający 48 h nie dowodzi wzrostu rozliczeń. Brak wyniku ocenić osobno. Pozytywny wzrost to rzeczywiste nowe, uwierzytelnione wiersze z zachowaniem wcześniejszych zapisów.
+
+**M0-720 ośmiu lig.** [Settle 15.12](../data/pit_sidecar/m0_720_eight/2026-12-15/settle-051022411962/RECEIPT.json) z [runu 49468604572](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49468604572) ma 494 poświadczone, 431 rozliczonych, 63 oczekujące. +5 względem 426 z 13.12, +73 względem 358 z 09.12. W chwili receipt 58 przed 3 h, 1 bez potwierdzenia zakończenia i 4 zmienione kickoff w kwarantannie. Read-only PASS, FIT100/HOLDOUT50 bez przecieku, zamrożona T=0,7, 166 niezależnych po pierwszym review. GATE17 ma 249 wspólnych, 6 tygodni i warunkowy odbiór opisowy, bez CI95 lub wyboru zwycięzcy. GATE16 i formalny GATE17 PENDING, 15/29, brak dostępu do chronionego TEST i zmian eksperymentów. Nie sumować trzech ksiąg.
+
 ## Android — przerwanie działania UserLAnd, 11.12.2026
 
 Właściciel zgłosił: „Android wszystko zatrzymał”. To potwierdzenie przerwania działania środowiska według właściciela, nie niezależny dowód konkretnego mechanizmu ubicia procesu (brak logcat). Poprzednie okno 48 h niezaliczone; nowe wyznaczyć wyłącznie po odczycie `continuity.since` i udanym cyklu z diagnostyki po ponownym uruchomieniu. Nie powtarzać instalacji ani rekonfiguracji bazy. Polecenie wznowienia istniejącej instalacji: `bash "$HOME/KB3/code/settlement-p0/scripts/kb3_userland.sh"`. Zalecane ograniczenie restrykcji baterii dla UserLAnd, zezwolenie na pracę w tle i autostart, blokada karty w ostatnich aplikacjach, wyłączenie oszczędzania energii podczas obserwacji. Brak gwarancji utrzymania środowiska przez Android; tmux nie chroni przed zatrzymaniem całego UserLAnd. Jeśli powtórzy się incydent, rozważyć przeniesienie istniejącego writera na stały host, bez przebudowy modelu i bez ujawniania prywatnych danych. Przypomnienie 12.12 pozostaje kontrolą pośrednią. #217 i #218 już scalone; nie mylić awarii lokalnego runtime z awarią źródła Step17.
