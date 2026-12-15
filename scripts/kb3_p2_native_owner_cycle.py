@@ -295,6 +295,10 @@ def run(config, *, backfill=False, archive_only=False):
             code=config["code_sha"]
             require(isinstance(code,str) and re.fullmatch(r"[a-f0-9]{40}",code),"PINNED_CODE_SHA_REQUIRED")
             report=read(paths["a7_report"])
+            if config.get("require_existing_ledger"):
+                require((state/"models"/digest(report)/"native.sqlite").is_file()
+                        and read(state/"latest-report.json")["model_pin"] == digest(report),
+                        "EXISTING_PINNED_LEDGER_REQUIRED")
             cohort=read(paths["private_cohort"])
             receipt=read(paths["cohort_report"])
             split=checked_cohort(cohort,receipt)
@@ -368,12 +372,29 @@ def continuity(previous, at, monotonic, complete):
     if not complete:
         return {"since": None, "last_complete": None, "complete_cycles": 0, "observed_seconds": 0}
     since = previous.get("since")
-    if since is None or not 0 <= monotonic - previous["last_monotonic"] <= 4500:
+    if (since is None or not 0 <= monotonic - previous["last_monotonic"] <= 4500
+            or not timedelta(0) <= at - as_utc(previous["last_complete"]) <= timedelta(minutes=75)):
         since = stamp(at)
         previous = {"complete_cycles": 0, "first_monotonic": monotonic}
     return {"since": since, "last_complete": stamp(at), "complete_cycles": previous["complete_cycles"] + 1,
             "first_monotonic": previous["first_monotonic"], "last_monotonic": monotonic,
             "observed_seconds": int(monotonic - previous["first_monotonic"])}
+
+
+def refresh_teams(config, status):
+    if not config.get("team_map") or status["status"] != "COMPLETE":
+        return
+    from scripts.kb3_owner_native_team_map import build
+    from scripts.kb3_owner_ui_bundle import private_path
+    target = private_path(config["team_map"])
+    expected = "LOCAL_VERIFIED_STEP17_RECEIPTS_CACHE:" + str(status["source_artifact_id"])
+    if target.is_file():
+        try:
+            if read(target).get("source") == expected:
+                return
+        except (ValueError, AttributeError):
+            pass
+    build(Path(config["state"]), Path(config["owner_key"]), target)
 
 
 def follow(config):
@@ -404,8 +425,13 @@ def follow(config):
                         try:
                             publish_step17_queue(config, status)
                         except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                            complete = False
                             print("STEP17_QUEUE_PUBLISH_FAILED", safe_error(exc),
                                   file=sys.stderr, flush=True)
+                    try:
+                        refresh_teams(config, status)
+                    except Exception as exc:
+                        print("TEAM_MAP_REFRESH_FAILED", safe_error(exc), file=sys.stderr, flush=True)
                 except Exception as exc:
                     print(safe_error(exc), file=sys.stderr, flush=True)
                 if scheduled:
@@ -441,6 +467,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--export-state", type=Path, help="copy stopped writer to a new private directory")
+    mode.add_argument("--verify-state", metavar="SHA256", help="verify imported copy before first use")
     mode.add_argument("--follow", action="store_true", help="existing hourly writer and local queue wake-up")
     mode.add_argument("--backfill", action="store_true", help="settle from the verified archive without new forecasts")
     mode.add_argument("--archive-only", action="store_true", help="backfill from verified local cache without network")
@@ -449,14 +477,26 @@ def main():
     args = parser.parse_args()
     try:
         config = read(args.config)
-        if args.follow:
+        if args.export_state or args.verify_state:
+            from scripts.kb3_native_handoff import export_state, verify
+            os.umask(0o077)
+            result = (export_state(config, args.export_state, locked) if args.export_state
+                      else verify(config["state"], args.verify_state))
+            if args.verify_state:
+                from scripts.kb3_owner_ui_bundle import private_path
+                require(digest(read(private_path(config["a7_report"]))) == result["model_pin"],
+                        "HANDOFF_A7_DRIFT")
+            print(json.dumps(result, sort_keys=True))
+        elif args.follow:
             follow(config)
         elif args.diagnose or args.export_step17:
             if args.export_step17:
                 require(not sys.stdout.isatty(), "PIPE_PRIVATE_FIXTURE_IDENTITIES")
             print(json.dumps(inspect_state(config, args.export_step17), separators=(",", ":")), flush=True)
         else:
-            report = run(config, backfill=args.backfill, archive_only=args.archive_only)
+            from scripts.kb3_owner_ui_bundle import private_path
+            with locked(private_path(config["state"]) / "worker"):
+                report = run(config, backfill=args.backfill, archive_only=args.archive_only)
             fields = ("status", "as_of", "provider_api_calls")
             if (args.backfill or args.archive_only) and report["status"] == "COMPLETE":
                 fields += ("frozen", "settled", "pending", "counters", "settlement_backlog")

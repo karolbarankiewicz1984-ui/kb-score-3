@@ -11,8 +11,13 @@ MAX_IDENTITIES = 128
 
 
 def due_batch(raw, at, *, latest_source_observed=None):
+    return classify_batch(raw, at, latest_source_observed=latest_source_observed)[0]
+
+
+def classify_batch(raw, at, *, latest_source_observed=None):
+    """Report only the reason, never contents of the private batch."""
     if not raw:
-        return []
+        return [], "NO_BATCH"
     require(len(raw) <= 48000, "SETTLEMENT_PRIORITY_BATCH_TOO_LARGE")
     try:
         batch = json.loads(raw)
@@ -21,13 +26,13 @@ def due_batch(raw, at, *, latest_source_observed=None):
                 and batch["schema"] == SCHEMA, "SETTLEMENT_PRIORITY_INVALID")
         day = date.fromisoformat(batch["day"])
         if day != at.date():
-            return []
+            return [], "UTC_DAY_MISMATCH"
         if "source_host_utc" in batch:
             host = as_utc(batch["source_host_utc"])
             require(host <= at, "SETTLEMENT_PRIORITY_FUTURE_SOURCE")
             if latest_source_observed is not None and host < latest_source_observed:
                 # The owner has not reconciled the last capture yet.
-                return []
+                return [], "SOURCE_BEHIND"
         rows = batch["fixtures"]
         require(type(rows) is list and len(rows) <= MAX_IDENTITIES,
                 "SETTLEMENT_PRIORITY_INVALID")
@@ -39,6 +44,7 @@ def due_batch(raw, at, *, latest_source_observed=None):
             require(fixture.match_id not in seen, "SETTLEMENT_PRIORITY_DUPLICATE")
             seen.add(fixture.match_id)
             fixtures.append(fixture_identity(fixture))
-        return sorted(fixtures, key=lambda x: (as_utc(x["kickoff_utc"]), x["scope"], x["match_id"]))
+        ordered = sorted(fixtures, key=lambda x: (as_utc(x["kickoff_utc"]), x["scope"], x["match_id"]))
+        return ordered, "ELIGIBLE" if ordered else "NO_DUE_FIXTURES"
     except (TypeError, KeyError, ValueError):
         raise ValueError("SETTLEMENT_PRIORITY_INVALID") from None
