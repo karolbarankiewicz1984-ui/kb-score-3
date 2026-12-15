@@ -1,5 +1,9 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## Android — odzysk M0, próba właściciela 15.12.2026 20:06 CET
+
+Screenshot: fetch przypiętych rewizji d97dd9cc i e555ddcc, detached worktree w prywatnym katalogu oraz pobranie ZIP wykonane. Skrypt recover zatrzymał się na FileNotFoundError dla contracts/kb3_catboost_asof_v3.json (linia 49), przed utworzeniem katalogu original i sealed; wcześniejsza kontrola SHA ZIP i bazy przeszła (skrypt sprawdza je przed odczytem kontraktu). Zweryfikowano przez GitHub, że kontrakt i config/step11_archive_recipient_public.pem są w d97dd9cc. Najbardziej prawdopodobna przyczyna: sparse checkout nowego worktree odziedziczył zakres istniejącego checkoutu. Uzupełnić wyłącznie w odrębnym worktree przez git archive HEAD wskazanych dwóch plików i tar; zachować oryginalny ZIP, bez ponownego pobrania artefaktu lub zmian aktywnego writera. Wymaga potwierdzenia KB3_M0_RECOVERY_OK i restore_verified=true. Nie aktywowano prywatnego magazynu, nie zmieniono modeli, API ani stanu A8/A9.
+
 ## Odbiór właściciela Android 15.12.2026 20:02 CET i #224
 
 Dowód screenshot: checkout `a1835fa09332e32ced17ff9e41c21c16a1425bfa` (#216), dwie sesje tmux kb3-p0/kb3-ui-p0, 337G wolnego. Diagnostyka: as_of 17:15:53.737563 UTC COMPLETE, heartbeat 19:01:53.957855 UTC active/IDLE, synchronization_error=null, archive_only=false. Source artifact 16836633023 z 02:34:24 UTC 15.12. A8/A9 548 frozen / 336 settled / 212 pending; netto od 11.12 +56/+216/-160. 172 FINISHED_STATS_UNAVAILABLE, 4 FINISH_NOT_CONFIRMED, 36 FUTURE_FIXTURE; >24 h 152 rynki/38 meczów, >48 h 108/27, >72 h 0/0 (w migawce). Freeze SHA 0cc90266ea5fdcc647a37ce4de2cac0ad8f565441cfc71c117e024614e668483, settlement SHA 24183253c28857fb20f38e8b7ae89c3d4e06581a8dc941ec8b6f3c44c55890dc. Przyrost netto potwierdzony, nie dowód zachowania każdego starego wiersza; wymagany zweryfikowany backup. Nie przypisywać przyrostu niewdrożonym #219–224.
