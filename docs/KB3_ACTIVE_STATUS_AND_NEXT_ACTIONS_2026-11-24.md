@@ -1,5 +1,46 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## 15.12.2026 — uzgodnienie odzyskanej SQLite i aktywacja z UserLAnd
+
+Odzysk na telefonie jest już zaliczony. Potwierdzono `main` `abf0fcd1be13259dd4c053f9799eca41a5ba4437`. Plik SQLite jest identyczny z obrazem dopisanym przez `8aeb00f8`, SHA-256 `8f28216dcba43b05118f57a9cf354e38f7a689527786eb8e56886b3fb817a3d9`. Kontrola forecast JSON na main zwróciła 169 zgodnych SHA. Sprawdzono dokładnie trzy nowe wiersze z receipt postmatch, ich SHA, powiązania z prognozami, szyfrogram, manifest i łańcuch źródeł. [Commit postmatch](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/8aeb00f8efe99d10d412d255c9375ddb53beb8fc)
+
+| Wejście lub wynik | Cechy | Prognozy | Rozliczenia | Oczekujące |
+|---|---:|---:|---:|---:|
+| Telefon, odzysk PASS | 450 | 172 | 166 | 6 |
+| Bieżące main, zweryfikowane bezpośrednio | 447 | 169 | 169 | 0 |
+| Wymagany wynik aktywacji na telefonie | 450 | 172 | 169 | 3 |
+
+`seed --capture-zip` weryfikuje SHA odzyskanej SQLite, aktualnej bazy i lokalnego ZIP użytego wcześniej na telefonie. ZIP służy wyłącznie do odczytu oryginalnego raportu prognoz i trzech plików źródłowych. Kopia SQLite powstaje przy użyciu istniejącego mechanizmu GATE08. Trzy autentyczne rozliczenia przechodzą przez istniejący INSERT, klucze obce i triggery. Test sumy sprawdza każdą tabelę, schemat i porównuje wynik z oboma wejściami. Wskaźnik otrzymuje SHA źródeł, receipt i nowych rozliczeń. Brakujący raport forecast oraz zaszyfrowane źródło z manifestem i receipt trafiają do tego samego commitu co wskaźnik. Historyczne poświadczenie to **artefakt 16833475351 i oryginalne SHA oraz czas**, a nie czas nowego commitu. Oryginał ZIP i pliki SQLite pozostają w prywatnym katalogu. Zmiana SHA main lub konflikt zawartości zatrzymuje publikację.
+
+Test integracyjny wykorzystał dwa autentyczne obrazy z Git sprzed i po rozliczeniu, z trzema faktycznymi wierszami z `8aeb00f8`. Po dopisaniu test uzyskał 447/169/169, z pełnym odczytem z emulowanego PrivateArchiveStore. Osobno sprawdzono odrzucenie duplikatu, niepełnej sumy i naruszonego szyfrogramu. Wynik 450/172/169/3 i realny odczyt prywatnego repo wymagają wykonania poniższego bloku na telefonie. Integracja Cloud nadal otrzymuje 404 dla repo prywatnego. Android ma potwierdzone uprawnienie właściciela. A8/A9 może pracować podczas aktywacji, ponieważ korzysta z osobnej bazy.
+
+### Jedno polecenie aktywacji prywatnego magazynu w UserLAnd
+
+Wykonaj blok z istniejącą sesją właściciela `gh`. Podaj bezwzględne ścieżki do **oryginalnej odzyskanej** SQLite z SHA `a404b59e…` i **istniejącego** ZIP. Potrzebny jest token automatyzacji ograniczony do `kb-score-3-data` z Contents read/write. Skrypt zweryfikuje magazyn i wykona próbny odczyt tym samym tokenem przed zapisaniem go do istniejącego sekretu Actions. Wklej token wyłącznie w ukryty prompt terminala.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  read -erp 'Bezwzględna ścieżka odzyskanej kb3_forward_m0.sqlite: ' kb3_recovered
+  read -erp 'Bezwzględna ścieżka istniejącego ZIP 16833475351: ' kb3_zip
+  [[ $kb3_recovered == /* && $kb3_zip == /* && -f $kb3_recovered && -f $kb3_zip ]]
+  kb3_work=$(mktemp -d "$HOME/KB3/private/m0-activate.XXXXXXXX")
+  git clone --depth 1 --filter=blob:none --sparse --branch main \
+    https://github.com/karolbarankiewicz1984-ui/kb-score-3.git "$kb3_work/code"
+  cd "$kb3_work/code"
+  git sparse-checkout set scripts src config migrations data/forward_m0 \
+    data/forecasts/m0_shadow_1x2 data/pit_sidecar/m0_postmatch \
+    data/pit_sidecar/pitchapi_three_league_daily
+  KB3_ACTIVATE_PYTHON="$HOME/KB3/venv/bin/python" \
+    bash scripts/kb3_activate_m0_store.sh "$kb3_recovered" "$kb3_zip"
+)
+```
+
+Skrypt wykonuje kontrolę offline, seed, pełny odczyt kontrolny i próbę normalnego `prepare`. Następnie czasowo wstrzymuje workflow zapisujące tę księgę, czeka na zakończenie trwających runów i sprawdza dokładną rewizję main. Publikuje jednym zwykłym pushem cztery pliki dowodów i wskaźnik. Wznawia wcześniej aktywne workflow po potwierdzeniu wskaźnika i zmiennej. Nie uruchamia workflow przez dispatch. Zmiana magazynu jest potwierdzona dopiero po komunikacie `KB3_M0_PRIVATE_STORAGE_ACTIVATED` i przywróceniu workflow. Do rejestru wystarczy wkleić komunikat i liczniki, bez tokenu, ścieżek prywatnych i zawartości raportów.
+
+Przy błędzie po rozpoczęciu push skrypt wypisze listę poprzednio aktywnych workflow. Sprawdź najpierw rzeczywisty main. Jeśli wskaźnik dotarł, dokończ odczyt zmiennej i sekretu przed wznowieniem. Jeśli main nie zmienił się, przywróć wcześniej aktywne workflow z listy i użyj nowego checkoutu do ponownej próby. Bloki prywatne są adresowane SHA, więc ponowienie używa identycznych bloków. W razie potrzeby powrotu po aktywacji zatrzymaj te workflow, zachowaj bieżący manifest i zweryfikuj jego pełny odczyt z prywatnego repo. Poprzedni wskaźnik można przywrócić wyłącznie po sprawdzeniu, że żaden nowszy rekord nie zostanie utracony. Powrót do zapisu dużej SQLite przez Git nadal napotyka limit 100 MiB.
+
 ## Android — odzysk M0 PASS 15.12.2026 20:08 CET; seed wymaga uzgodnienia z nowszym main
 
 Screenshot właściciela po uzupełnieniu plików: KB3_M0_RECOVERY_OK, restore_verified=true, previous_rows_preserved=true, switched=false; 450 cech, 172 prognozy, 166 rozliczeń, day_rows=3. Oryginał 105230336 B SHA a404b59e348a613e11dacf784796232e15f4da8caa8b85aec537f627ac427a75, kompakt 105209856 B, koperta RSA/AES/gzip 4617404 B SHA 41f06d3900d422b47f83c30bbec13d5c58e1d9f288315280605eb01cf6eb1d87, rsa_private_key_stored=false, owner_private_key_decrypt_test_pending=true. Kopia lokalna w prywatnym katalogu telefonu, offsite i odszyfrowanie niepotwierdzone. Nie powtarzać pobrania ZIP ani odzysku.
