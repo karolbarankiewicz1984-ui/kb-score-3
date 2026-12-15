@@ -41,7 +41,24 @@ ensure_session kb3-p0 env -u GH_TOKEN -u GITHUB_TOKEN \
 args=(--native-state "$state" --port 8767)
 if [[ -n ${KB3_M0_REPORT:-} ]]; then args+=(--report "$KB3_M0_REPORT"); fi
 if [[ -n ${KB3_M0_AUDIT:-} ]]; then args+=(--audit "$KB3_M0_AUDIT"); fi
-if [[ -n ${KB3_TEAM_MAP:-} ]]; then args+=(--teams "$KB3_TEAM_MAP"); fi
+# Prefer the explicit legacy override, otherwise reuse the writer's configured
+# dictionary. The writer may create the file after the UI starts.
+team_map=${KB3_TEAM_MAP:-}
+if [[ -z $team_map ]]; then
+    team_map=$("$py" - "$config" <<'PYTHON'
+import json
+from pathlib import Path
+import sys
+from scripts.kb3_owner_ui_bundle import private_path
+
+config = json.loads(Path(sys.argv[1]).read_text())
+path = config.get("team_map")
+if path:
+    print(private_path(path))
+PYTHON
+    )
+fi
+if [[ -n $team_map ]]; then args+=(--teams "$team_map"); fi
 ensure_session kb3-ui-p0 "$py" -m scripts.kb3_owner_ui_server "${args[@]}"
 
 tmux list-panes -t '=kb3-p0' -F '#{session_name} #{pane_current_command}'
