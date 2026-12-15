@@ -85,6 +85,7 @@ jobs:
           PY
 
       - name: Upload test-only archive for independent durable Drive copy
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: kb3-step08-synthetic-backup
@@ -113,12 +114,4 @@ jobs:
         run: |
           umask 077
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16833475351/zip" > "$RUNNER_TEMP/capture.zip"
-          python -m scripts.kb3_recover_m0_capture "$RUNNER_TEMP/capture.zip" --sealed "$RUNNER_TEMP/sealed"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kb3-m0-3l-recovery-16833475351-sealed
-          path: |
-            ${{ runner.temp }}/sealed/M0_3L_16833475351.enc
-            ${{ runner.temp }}/sealed/M0_3L_16833475351.manifest.json
-          if-no-files-found: error
-          retention-days: 14
+          python -m scripts.kb3_recover_m0_capture "$RUNNER_TEMP/capture.zip"
