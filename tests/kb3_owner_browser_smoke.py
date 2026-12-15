@@ -129,7 +129,7 @@ def native_run():
                         page.locator("#team-file").set_input_files({"name":"teams.json","mimeType":"application/json","buffer":json.dumps({"schema":"kb3-owner-team-map-v1","source":"synthetic fixture","teams":[{"league":"POL","id":"t_1","name":"Synthetic Home"}]}).encode()})
                         page.get_by_role("heading",name="Synthetic Home – t_2").wait_for()
                         page.locator("#model").select_option("")
-                        page.get_by_role("button",name="Audyt").click()
+                        page.get_by_role("button",name="Audyt", exact=True).click()
                         page.get_by_text("Poisson · trafność wyboru strony: brak danych · n=0",exact=True).first.wait_for()
                         page.get_by_role("button",name="Kalibracja").click()
                         page.get_by_text("Liczba rozliczeń: 0 / 100",exact=False).first.wait_for()
@@ -161,11 +161,11 @@ def native_run():
                         assert page.get_by_text("Oczekiwanie na pierwszą diagnozę kolejki", exact=True).count() == 1
                         assert page.locator("#model").bounding_box()["width"] >= 210
                         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-                        page.get_by_role("button", name="Audyt").click()
+                        page.get_by_role("button", name="Audyt", exact=True).click()
                         page.get_by_text("ECE (10 przedziałów)", exact=False).first.wait_for()
                         page.get_by_role("link", name="Panel M0", exact=False).click()
                         page.get_by_role("heading", name="synthetic M0 – synthetic-away").wait_for()
-                        page.get_by_role("button", name="Audyt").click()
+                        page.get_by_role("button", name="Audyt", exact=True).click()
                         page.get_by_role("heading", name="M0 · audyt źródłowy").wait_for()
                         page.get_by_role("img", name="Kalibracja:", exact=False).wait_for()
                         page.get_by_role("button", name="Kalibracja").click()
@@ -183,6 +183,69 @@ def native_run():
     print("NATIVE_BROWSER_SMOKE_PASS desktop/mobile; synthetic; previous snapshot retained")
 
 
+def https_run():
+    """TLS loopback simulates the tunnel. Signed Access checks run in server tests."""
+    import ssl
+    import subprocess
+    from test_kb3_owner_native_panel import NativePanelTest
+    from types import SimpleNamespace
+    fixture = NativePanelTest("test_read_only_pending_and_distinct_attempt")
+    fixture.setUp()
+    try:
+        report = fixture.root/"m0.json"
+        report.write_text(json.dumps(forecast_report(2, "TLS-test")))
+        teams = fixture.root/"team-map.json"
+        teams.write_text(json.dumps({"schema":"kb3-owner-team-map-v1","source":"synthetic",
+                         "teams":[{"league":"POL","id":"t_1","name":"TLS Home"}]}))
+        cert, key = fixture.root/"cert", fixture.root/"key"
+        subprocess.run(["openssl","req","-x509","-newkey","ec","-pkeyopt","ec_paramgen_curve:prime256v1",
+                        "-nodes","-days","1","-subj","/CN=localhost","-keyout",str(key),"-out",str(cert)],
+                       check=True, capture_output=True)
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(cert,key)
+        access = SimpleNamespace(authorized=lambda h: h.get("X-Test-Owner") == "synthetic")
+        handler = make_handler(report, teams=teams, native_state=fixture.root, access=access)
+        with ThreadingHTTPServer(("127.0.0.1",0), handler) as server:
+            server.socket = tls.wrap_socket(server.socket,server_side=True)
+            thread = threading.Thread(target=server.serve_forever,daemon=True)
+            thread.start()
+            try:
+                url = f"https://127.0.0.1:{server.server_port}/"
+                with sync_playwright() as pw:
+                    browser = pw.chromium.launch(executable_path=os.getenv("KB3_CHROMIUM_PATH"))
+                    for width in (320,390,1280):
+                        ctx = browser.new_context(ignore_https_errors=True, viewport={"width":width,"height":810},
+                                                  extra_http_headers={"X-Test-Owner":"synthetic"})
+                        page = ctx.new_page()
+                        errors = []
+                        page.on("pageerror",lambda e: errors.append(str(e)))
+                        page.goto(url)
+                        page.get_by_text("TLS-test – synthetic-away",exact=True).wait_for()
+                        for tab in ("history","audit","calibration","system","forecast"):
+                            selector = page.locator(f'[data-tab="{tab}"]')
+                            selector.click()
+                            assert selector.get_attribute("aria-selected") == "true"
+                        page.goto(url+"native.html")
+                        page.get_by_text("Odczytano prywatną migawkę.",exact=True).wait_for()
+                        assert page.locator("#settle").is_hidden()
+                        for tab in ("history","audit","calibration","forecast"):
+                            selector = page.locator(f'[data-tab="{tab}"]')
+                            selector.click()
+                            assert "active" in selector.get_attribute("class")
+                            if tab == "history":
+                                page.get_by_role("heading",name="TLS Home – t_2").wait_for()
+                        assert not errors, errors
+                        ctx.close()
+                    browser.close()
+            finally:
+                server.shutdown()
+                thread.join()
+    finally:
+        fixture.doCleanups()
+    print("HTTPS_LOOPBACK_ALL_TABS_PASS 320/390/1280")
+
+
 if __name__=="__main__":
     run()
     native_run()
+    https_run()
