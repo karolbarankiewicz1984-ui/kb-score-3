@@ -386,6 +386,21 @@ class OwnerCycleTests(unittest.TestCase):
                              {"NATIVE_RESULT_FIELD_OR_FORMAT_UNAVAILABLE": 1})
             self.assertEqual(len(partial["reviews"]), 3)
 
+            import hashlib
+            from scripts.kb3_native_handoff import compare_backfill, export_state, verify
+            cache = root/"source-cache"
+            cache.mkdir()
+            (cache/"101.zip").write_bytes(b"synthetic")
+            atomic(cache/"101.json", {"artifact_id":101, "host_created_at_utc":partial["source_host_utc"],
+                                     "artifact_sha256":hashlib.sha256(b"synthetic").hexdigest()})
+            atomic(root/"A7.json", FIT)
+            config = {"state":str(root), "a7_report":str(root/"A7.json")}
+            baseline_dir = TemporaryDirectory()
+            self.addCleanup(baseline_dir.cleanup)
+            baseline = Path(baseline_dir.name)/"before"
+            with patch("scripts.kb3_p2_native_host_bridge.now", return_value=at[0]):
+                pin = export_state(config, baseline, locked)["handoff_sha256"]
+                self.assertFalse(compare_backfill(baseline, pin, root, locked)["settlement_growth_observed"])
             artifact[0] = 102
             final = step(backfill=True)
             self.assertEqual((final["frozen"], final["settled"], final["pending"]), (4, 4, 0))
@@ -397,19 +412,18 @@ class OwnerCycleTests(unittest.TestCase):
                 self.assertEqual(db.execute("SELECT * FROM freezes ORDER BY sha256").fetchall(), original)
 
             # Exercise the actual handoff using this populated ledger and proofs.
-            from scripts.kb3_native_handoff import export_state, verify
-            import hashlib
-            cache = root/"source-cache"
-            cache.mkdir()
             (cache/"102.zip").write_bytes(b"synthetic")
             atomic(cache/"102.json", {"artifact_id":102, "host_created_at_utc":final["source_host_utc"],
                                      "artifact_sha256":hashlib.sha256(b"synthetic").hexdigest()})
             atomic(root/"A7.json", FIT)
             (root/"secret.pem").write_bytes(b"private")
-            (root/"worker").mkdir()
+            (root/"worker").mkdir(exist_ok=True)
             (root/"worker"/"continuity.json").write_bytes(b"stale")
             config = {"state":str(root), "a7_report":str(root/"A7.json")}
             with TemporaryDirectory() as output, patch("scripts.kb3_p2_native_host_bridge.now", return_value=at[0]):
+                progress = compare_backfill(baseline, pin, root, locked)
+                self.assertEqual(progress["newly_settled"], 1)
+                self.assertTrue(progress["settlement_growth_observed"])
                 dest = Path(output)/"export"
                 with locked(root/"worker"), self.assertRaises(OSError):
                     export_state(config, dest, locked)

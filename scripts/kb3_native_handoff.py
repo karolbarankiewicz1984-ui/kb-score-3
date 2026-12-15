@@ -81,3 +81,28 @@ def export_state(config, destination, lock):
                                        sort_keys=True, indent=2), encoding="utf-8")
         sha = file_hash(manifest)
         return dict(verify(dest, sha), handoff_sha256=sha)
+
+
+def compare_backfill(baseline, expected, state, lock):
+    """Measure an archive-only run before allowing new freezes on the target."""
+    baseline, state = map(private_path, (baseline, state))
+    require(baseline != state and state.is_dir(), "SEPARATE_BACKFILL_REQUIRED")
+    before = verify(baseline, expected)
+    with lock(state / "worker"), lock(state):
+        after = inventory(state)
+        require(all(before[field] == after[field] for field in
+                    ("model_pin", "frozen", "freeze_inventory_sha256")), "BACKFILL_FREEZE_DRIFT")
+        path = Path("models") / before["model_pin"] / "native.sqlite"
+        def records(root, table):
+            with closing(sqlite3.connect((root/path).as_uri()+"?mode=ro", uri=True)) as db:
+                return set(db.execute("SELECT * FROM " + table))
+        require(records(baseline, "freezes") == records(state, "freezes"),
+                "BACKFILL_FREEZE_OR_HOST_CHANGED")
+        require(records(baseline, "settlements") <= records(state, "settlements"),
+                "BACKFILL_SETTLEMENT_CHANGED")
+        from src.kb3_pit_ledger import as_utc
+        require(as_utc(after["source_host_utc"]) >= as_utc(before["source_host_utc"]),
+                "SOURCE_ARCHIVE_ROLLBACK")
+        delta = after["settled"] - before["settled"]
+        return dict(after, previously_settled=before["settled"], newly_settled=delta,
+                    settlement_growth_observed=delta > 0)

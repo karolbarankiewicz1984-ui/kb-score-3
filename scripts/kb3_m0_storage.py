@@ -11,7 +11,7 @@ import tempfile
 
 from src.kb3_private_archive_store import PrivateArchiveStore
 from src.kb3_storage import file_hash
-from scripts.kb3_recover_m0_capture import BASE, verify_extension
+from scripts.kb3_recover_m0_capture import BASE, LEDGER_SHA, verify_extension
 from scripts.step14_m0_postmatch_real import verify_original_forecasts
 
 POINTER = BASE.with_suffix(".manifest.json")
@@ -56,6 +56,8 @@ def main():
         parser.error("PRIVATE_ARCHIVE_STORAGE_NOT_AUTHORIZED")
     if (args.operation == "seed") != bool(args.recovered):
         parser.error("Only seed requires --recovered")
+    if args.recovered and file_hash(args.recovered) != LEDGER_SHA:
+        parser.error("EXPECTED_ORIGINAL_RECOVERED_SQLITE")
     store = PrivateArchiveStore(os.getenv("KB3_M0_PRIVATE_TOKEN"))
     stage(store, args.recovered or BASE, POINTER, args.operation)
 

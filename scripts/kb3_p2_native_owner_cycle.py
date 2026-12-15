@@ -449,12 +449,19 @@ def inspect_state(config, export_day=None):
 
     snapshot = json.loads(project(state))
     if export_day is None:
-        return {k: snapshot[k] for k in (
+        marker = state / "step17-queue-published.json"
+        status = {"enabled": bool(config.get("step17_publish_with_gh") is True
+                                  or config.get("step17_secret_token_file")),
+                  "published_for_current_utc_day": False}
+        if marker.is_file():
+            day = date.fromisoformat(read(marker)["day"])
+            status.update(last_published_day=day.isoformat(), published_for_current_utc_day=day == now().date())
+        return {"step17_publication": status, **{k: snapshot[k] for k in (
             "as_of", "source_host_utc", "last_attempt", "worker", "synchronization_error",
             "archive_only", "frozen", "settled", "pending",
             "settlement_backlog", "freeze_inventory_sha256", "settlement_inventory_sha256",
             "source_artifact_id", "continuity",
-        )}
+        )}}
 
     report = read(state / "latest-report.json")
     require(report["as_of"] == snapshot["as_of"]
@@ -468,6 +475,8 @@ def main():
     parser.add_argument("--config", required=True, type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--export-state", type=Path, help="copy stopped writer to a new private directory")
+    mode.add_argument("--compare-backfill", nargs=2, metavar=("ORIGINAL_DIRECTORY", "SHA256"),
+                      help="compare stopped target with verified immutable transfer before enabling writer")
     mode.add_argument("--verify-state", metavar="SHA256", help="verify imported copy before first use")
     mode.add_argument("--follow", action="store_true", help="existing hourly writer and local queue wake-up")
     mode.add_argument("--backfill", action="store_true", help="settle from the verified archive without new forecasts")
@@ -477,7 +486,11 @@ def main():
     args = parser.parse_args()
     try:
         config = read(args.config)
-        if args.export_state or args.verify_state:
+        if args.compare_backfill:
+            from scripts.kb3_native_handoff import compare_backfill
+            print(json.dumps(compare_backfill(*args.compare_backfill, config["state"], locked),
+                             sort_keys=True))
+        elif args.export_state or args.verify_state:
             from scripts.kb3_native_handoff import export_state, verify
             os.umask(0o077)
             result = (export_state(config, args.export_state, locked) if args.export_state
