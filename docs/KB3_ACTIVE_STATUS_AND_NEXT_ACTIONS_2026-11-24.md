@@ -1,5 +1,13 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## Decyzja właściciela 15.12.2026 — Android pozostaje hostem KB3
+
+Właściciel jednoznacznie zdecydował, że jego telefon pozostaje maszyną wykonawczą KB3. Docelowy writer A8/A9 pozostaje na Android/UserLAnd (OPPO Find X9 Pro); istniejące procesy GitHub Actions pozostają bez zmian. **Nie przeprowadzać migracji writera na Windows ani wynajmu VPS.** Przygotowane mechanizmy Windows z #220–222 zachować jako nieaktywną możliwość awaryjną, nie usuwać ani nie uruchamiać drugiego writera. Instrukcje migracji na Windows w poprzednim wpisie są nieaktualne jako plan wdrożeniowy, ale pozostają historycznym dowodem wykonania.
+
+Nowa kolejność: (1) zabezpieczyć autentyczny ZIP 16833475351 przed wygaśnięciem 14.01.2027, niezależnie od hosta A8/A9; (2) potwierdzić dostęp i zgodę na prywatny magazyn, aktywować przygotowane rozwiązanie limitu SQLite z #219/#222 po weryfikacji, bez kolejnych zapytań PitchAPI; (3) odczytać bieżącą diagnostykę UserLAnd, zabezpieczyć stan i przygotować aktualizację istniejącego checkoutu do zweryfikowanej rewizji z #219–222, wyłącznie po bezpiecznym zatrzymaniu writera i zachowaniu jego historii; (4) podłączyć istniejący team_map i publikację kolejki, sprawdzić działanie interfejsu 0.7 oraz przyrost rozliczeń; (5) sprawdzić dostępne ustawienia Android/ColorOS i mechanizmy wznowienia istniejącej instalacji, bez gwarancji pracy po ubiciu UserLAnd; (6) rozpocząć nową obserwację 48 h dopiero od potwierdzonego COMPLETE i continuity.since. Cloudflare pozostaje opcjonalny; bez publicznego udostępniania danych lub nowego tunelu bez potwierdzenia warunków.
+
+Nie zmieniono kodu, konfiguracji telefonu, harmonogramów, budżetów, parametrów modeli ani kluczy. GATE16/GATE17 PENDING, 15/29. Brak nowego odczytu A8/A9 i odbioru 48 h. Nie powtarzać wcześniejszych prac Codexa. Decyzja właściciela nie usuwa ryzyka przerwania działania środowiska przez Android.
+
 ## 15.12.2026 — odzyskanie SQLite, A8/A9 i panel 0.7
 
 **Wynik częściowy.** Odzysk z oryginalnego ZIP i testy kodu zakończone. Magazyn i writer bez przełączenia. Nie potwierdzono publikacji z Windows, przyrostu A8/A9, publicznego adresu HTTPS, urządzeń ani 48 godzin. Bazą prac był `main` `1e597ea`, przetestowany kod po scaleniu ma SHA `d97dd9cc2d8c3b47de74be1892e4bcc8ab9f6542`. Poniższe wpisy z 11.12 i wcześniejsze pozostają historyczne.
