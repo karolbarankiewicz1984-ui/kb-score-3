@@ -1,5 +1,13 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## 15.12.2026 — rozpoczęcie wdrożenia wariantu Android po decyzji właściciela
+
+Odczyt repozytorium i kodu z #219–222: istniejący writer aktualizuje `team_map` po COMPLETE, lecz `scripts/kb3_userland.sh` przekazywał słownik panelowi wyłącznie przez zmienną środowiskową. Przygotowano [PR #224](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/224), head `4917d78ab02715dbb09045d87466ed66a9ae9ebc`: użycie istniejącego pola config.team_map, zachowanie jawnego override KB3_TEAM_MAP i trybu bez słownika, syntetyczny test Bash z atrapami git/tmux (bez sieci). CI 49601220260: in_progress/pending. Nie powtarzać generatora słownika, UI ani silnika. Merge dopiero po PASS; brak odbioru telefonu.
+
+Magazyn M0: artifact 16833475351 nadal nieprzeterminowany, wygaśnięcie 14.01.2027 01:40:39 UTC, digest zgodny z rejestrem. Folder Drive kopii ma shared=false, jedyne zwrócone uprawnienie owner; nie przesłano jawnego ZIP (zawiera SQLite), nie wykonano trwałego zaszyfrowanego backupu. Lista repozytoriów dostępnych integracji nadal nie zawiera kb-score-3-data; 404 nie rozstrzyga nieistnienia. Potrzebny odczyt na istniejącym koncie gh właściciela, potwierdzenie prywatności i uprawnień, następnie autoryzacja magazynu zgodna z #219. Nie aktywowano zmiennych, sekretów ani wskaźnika. Kolejny duży push pozostaje zagrożony GH001.
+
+Następny odbiór Android: read-only --diagnose z istniejącego checkoutu, git rev-parse HEAD, stan sesji tmux, wolne miejsce i odczyt metadanych kb-score-3-data bez ujawniania tokenu. Dopiero na podstawie tych danych zaplanować zatrzymanie jedynego writera w IDLE, zweryfikowany eksport stanu i kopię konfiguracji poza repo oraz aktualizację przypiętego kodu i ponowne wznowienie. Backup M0 można wykonać osobno bez zatrzymania A8/A9, przez istniejący skrypt recover i kopertę #147. Bez migracji Windows, nowych API, zmian modeli, kluczy, limitów, harmonogramów lub danych. GATE16/GATE17 pozostają PENDING; nie rozpoczęto nowego testu 48h.
+
 ## Decyzja właściciela 15.12.2026 — Android pozostaje hostem KB3
 
 Właściciel jednoznacznie zdecydował, że jego telefon pozostaje maszyną wykonawczą KB3. Docelowy writer A8/A9 pozostaje na Android/UserLAnd (OPPO Find X9 Pro); istniejące procesy GitHub Actions pozostają bez zmian. **Nie przeprowadzać migracji writera na Windows ani wynajmu VPS.** Przygotowane mechanizmy Windows z #220–222 zachować jako nieaktywną możliwość awaryjną, nie usuwać ani nie uruchamiać drugiego writera. Instrukcje migracji na Windows w poprzednim wpisie są nieaktualne jako plan wdrożeniowy, ale pozostają historycznym dowodem wykonania.
