@@ -114,4 +114,22 @@ jobs:
         run: |
           umask 077
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16833475351/zip" > "$RUNNER_TEMP/capture.zip"
-          python -m scripts.kb3_recover_m0_capture "$RUNNER_TEMP/capture.zip"
+          python -m scripts.kb3_recover_m0_capture "$RUNNER_TEMP/capture.zip" --keep-private "$RUNNER_TEMP/restore"
+          PYTHONPATH=tests:. python - <<'PY'
+          import os
+          from pathlib import Path
+          from scripts.kb3_m0_storage import stage
+          from src.kb3_storage import file_hash
+          from test_kb3_private_archive_store import FakeStore
+          directory = Path(os.environ["RUNNER_TEMP"]) / "restore"
+          store = FakeStore()
+          restored = directory / "kb3_forward_m0.sqlite"
+          manifest = directory / "pointer.json"
+          forecasts = directory / "forecasts"
+          stage(store, restored, manifest, "seed", forecasts)
+          copy = directory / "isolated.sqlite"
+          stage(store, copy, manifest, "prepare", forecasts)
+          assert file_hash(copy) == file_hash(restored)
+          stage(store, copy, manifest, "save", forecasts)
+          print("OFFLINE_PRIVATE_ADAPTER_PASS", len(store.files), sum(map(len, store.files.values())))
+          PY

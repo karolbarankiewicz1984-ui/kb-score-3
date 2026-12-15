@@ -108,3 +108,34 @@ class PrivateStoreTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PrivateSQLiteTests(unittest.TestCase):
+    def test_multiple_blocks_readback_idempotency_tamper_and_rollback(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from src.kb3_storage import initialize, checked_copy
+        with TemporaryDirectory() as tmp:
+            source = initialize(Path(tmp)/"source.sqlite")
+            target = Path(tmp)/"restore.sqlite"
+            store = FakeStore()
+            store.SQLITE_BLOCK = 8192
+            with self.assertRaises(PrivateStoreError):
+                store.write_sqlite(source)
+            self.assertEqual(store.requests, [])
+            with self.assertRaises(PrivateStoreError):
+                FakeStore(private=False).write_sqlite(source, storage_authorized=True)
+            meta = store.write_sqlite(source, storage_authorized=True)
+            self.assertGreater(len(meta["blocks"]), 1)
+            self.assertEqual(meta, store.write_sqlite(source, storage_authorized=True))
+            store.restore_sqlite(meta, target)
+            self.assertEqual(source.read_bytes(), target.read_bytes())
+            with self.assertRaises(FileExistsError):
+                store.restore_sqlite(meta, target)
+            checked_copy(target, Path(tmp)/"vacuum.sqlite", compact=True)
+            with self.assertRaisesRegex(PrivateStoreError, "CHECKSUM"):
+                store.restore_sqlite(dict(meta,sha256="0"*64), Path(tmp)/"bad")
+            store.fail_readback = True
+            with self.assertRaises(PrivateStoreError):
+                store.restore_sqlite(meta, Path(tmp)/"bad")
+            self.assertFalse((Path(tmp)/"bad").exists())

@@ -3,6 +3,7 @@ import argparse
 from contextlib import closing
 import json
 from pathlib import Path
+import re
 import sqlite3
 import tempfile
 from zipfile import ZipFile
@@ -50,7 +51,6 @@ def recover(archive, directory, sealed=None, base=BASE):
         require(z.testzip() is None, "ZIP_CRC_FAILURE")
         recovered.write_bytes(z.read(SQLITE_MEMBER))
         for name in z.namelist():
-            import re
             if re.fullmatch(r"forecasts/m0_shadow_1x2/\d{4}-\d\d-\d\d/FROZEN_M0_SHADOW_1X2.json", name):
                 path = forecasts / Path(name).parent.name / Path(name).name
                 path.parent.mkdir(parents=True, exist_ok=True)

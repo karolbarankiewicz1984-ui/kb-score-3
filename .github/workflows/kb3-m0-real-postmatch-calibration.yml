@@ -36,19 +36,34 @@ jobs:
           python -m unittest discover -s tests -p 'test_step14_m0_actual_settlement_calibration.py' -v
           python -m unittest discover -s tests -p 'test_step14_m0_shadow_1x2_live_freeze.py' -v
   real-postmatch-scoring:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
           persist-credentials: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: Install already paid PitchAPI SDK and existing public RSA security dependency
         run: python -m pip install --disable-pip-version-check 'pitchapi==0.1.6' 'cryptography>=42,<47'
+      - name: Restore and verify existing private M0 pointer before provider access
+        id: storage
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        env:
+          KB3_M0_PRIVATE_STORAGE_AUTHORIZED: ${{ vars.KB3_M0_PRIVATE_STORAGE_AUTHORIZED }}
+          KB3_M0_PRIVATE_TOKEN: ${{ secrets.KB3_M0_PRIVATE_TOKEN }}
+        run: |
+          if test -f data/forward_m0/kb3_forward_m0.manifest.json; then
+            python -m scripts.kb3_m0_storage prepare
+            echo "private=true" >> "$GITHUB_OUTPUT"
+          elif test "$KB3_M0_PRIVATE_STORAGE_AUTHORIZED" = true; then
+            echo '::error::Missing verified M0 pointer'
+            exit 1
+          fi
       - name: Read 3 real PitchAPI fixtures after kickoff and settle verified frozen SHA
         env:
           PITCHAPI_API_KEY: ${{ secrets.PITCHAPI_API_KEY }}
@@ -93,7 +108,7 @@ jobs:
                 'fit=',receipt['evaluation']['candidate'] is not None)
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.storage.outcome == 'success' && steps.storage.outputs.private != 'true'
         with:
           name: KB3_REAL_M0_SCORE_LOGLOSS_BRIER_CALIBRATION_AND_SOURCE
           path: |
@@ -101,11 +116,22 @@ jobs:
             data/pit_sidecar/m0_postmatch/
           retention-days: 30
           if-no-files-found: warn
+      - name: Verify private write and restore before advancing the pointer
+        if: steps.storage.outputs.private == 'true'
+        env:
+          KB3_M0_PRIVATE_STORAGE_AUTHORIZED: ${{ vars.KB3_M0_PRIVATE_STORAGE_AUTHORIZED }}
+          KB3_M0_PRIVATE_TOKEN: ${{ secrets.KB3_M0_PRIVATE_TOKEN }}
+        run: python -m scripts.kb3_m0_storage save
       - name: Persist actual SHA-sealed source, append-only scoring and SQLite on main
         run: |
           git config user.name "kb3-m0-postmatch-bot"
           git config user.email "kb3-m0-postmatch-bot@users.noreply.github.com"
-          git add -f data/forward_m0/kb3_forward_m0.sqlite
+          if test -f data/forward_m0/kb3_forward_m0.manifest.json; then
+            git add -f data/forward_m0/kb3_forward_m0.manifest.json
+            git restore --worktree data/forward_m0/kb3_forward_m0.sqlite
+          else
+            git add -f data/forward_m0/kb3_forward_m0.sqlite
+          fi
           git add -f data/pit_sidecar/m0_postmatch/*/run-*/ORIGINAL_PITCHAPI_RESULTS.enc
           git add -f data/pit_sidecar/m0_postmatch/*/run-*/ORIGINAL_PITCHAPI_RESULTS.manifest.json
           git add -f data/pit_sidecar/m0_postmatch/*/run-*/M0_POSTMATCH_AND_CALIBRATION_REVIEW.json

@@ -32,7 +32,7 @@ permissions:
   contents: write
   actions: read
 concurrency:
-  group: kb3-three-league-daily-pit-capture
+  group: kb3-three-league-feature-db-write
   cancel-in-progress: false
 jobs:
   actual-three-league-source-capture:
@@ -41,6 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
           persist-credentials: true
       - uses: actions/setup-python@v5
         with:
@@ -55,6 +56,20 @@ jobs:
           python -m unittest discover -s tests -p 'test_step14_three_league_sqlite_forward_features.py' -v
           python -m unittest discover -s tests -p 'test_step14_m0_shadow_1x2_live_freeze.py' -v
           python -m unittest discover -s tests -p 'test_kb3_v3_native_forward_bridge.py' -v
+      - name: Restore and verify existing private M0 pointer before provider access
+        id: storage
+        if: github.ref == 'refs/heads/main' && contains(fromJSON('["schedule","workflow_dispatch"]'), github.event_name)
+        env:
+          KB3_M0_PRIVATE_STORAGE_AUTHORIZED: ${{ vars.KB3_M0_PRIVATE_STORAGE_AUTHORIZED }}
+          KB3_M0_PRIVATE_TOKEN: ${{ secrets.KB3_M0_PRIVATE_TOKEN }}
+        run: |
+          if test -f data/forward_m0/kb3_forward_m0.manifest.json; then
+            python -m scripts.kb3_m0_storage prepare
+            echo "private=true" >> "$GITHUB_OUTPUT"
+          elif test "$KB3_M0_PRIVATE_STORAGE_AUTHORIZED" = true; then
+            echo '::error::Missing verified M0 pointer'
+            exit 1
+          fi
       - name: Real 3-league fixtures plus unique earlier matches shots and team-xG
         id: true_source_capture
         if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
@@ -229,7 +244,7 @@ jobs:
         # Only genuine scheduled/manual captures with an exact immutable
         # capture-time SQLite proof can publish attestable evidence. Code
         # pushes, pull requests and stale copies must never mint new evidence.
-        if: ${{ always() && github.ref == 'refs/heads/main' && contains(fromJSON('["schedule","workflow_dispatch"]'), github.event_name) && steps.true_source_capture.outcome == 'success' && steps.receipt_verified.outcome == 'success' && steps.ledger_proof.outputs.immutable_ledger_sha_verified == 'true' }}
+        if: ${{ always() && steps.storage.outcome == 'success' && steps.storage.outputs.private != 'true' && github.ref == 'refs/heads/main' && contains(fromJSON('["schedule","workflow_dispatch"]'), github.event_name) && steps.true_source_capture.outcome == 'success' && steps.receipt_verified.outcome == 'success' && steps.ledger_proof.outputs.immutable_ledger_sha_verified == 'true' }}
         with:
           name: KB3_3_LEAGUE_DAILY_REAL_PIT_ENCRYPTED_OBSERVATION
           path: |
@@ -238,6 +253,12 @@ jobs:
             data/forecasts/m0_shadow_1x2/
           retention-days: 30
           if-no-files-found: warn
+      - name: Verify private write and restore before advancing the pointer
+        if: steps.storage.outputs.private == 'true'
+        env:
+          KB3_M0_PRIVATE_STORAGE_AUTHORIZED: ${{ vars.KB3_M0_PRIVATE_STORAGE_AUTHORIZED }}
+          KB3_M0_PRIVATE_TOKEN: ${{ secrets.KB3_M0_PRIVATE_TOKEN }}
+        run: python -m scripts.kb3_m0_storage save
       - name: Append actual verified encrypted observations to private main
         if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: |
@@ -250,7 +271,10 @@ jobs:
           git add -f data/pit_sidecar/pitchapi_three_league_daily/*/THREE_LEAGUE_DAILY_SOURCE.enc
           git add -f data/pit_sidecar/pitchapi_three_league_daily/*/THREE_LEAGUE_DAILY_SOURCE.manifest.json
           git add -f data/pit_sidecar/pitchapi_three_league_daily/*/THREE_LEAGUE_DAILY_RECEIPT.json
-          if test -f data/forward_m0/kb3_forward_m0.sqlite; then
+          if test -f data/forward_m0/kb3_forward_m0.manifest.json; then
+            git add -f data/forward_m0/kb3_forward_m0.manifest.json
+            git restore --worktree data/forward_m0/kb3_forward_m0.sqlite
+          else
             git add -f data/forward_m0/kb3_forward_m0.sqlite
           fi
           if compgen -G "data/forecasts/m0_shadow_1x2/*/FROZEN_M0_SHADOW_1X2.json" > /dev/null; then

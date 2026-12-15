@@ -136,3 +136,84 @@ class PrivateArchiveStore:
         })
         self.read(key)
         return {"raw_sha256": key, "created": True, "readback_verified": True}
+
+    # Keep SQLite outside the receipt namespace. Hash uncompressed pages so
+    # unchanged blocks can be reused across runs and gzip versions.
+    SQLITE_BLOCK = 8 * 1024 * 1024
+
+    def _sqlite_block(self, key, data=None):
+        if not isinstance(key, str) or not HEX.fullmatch(key):
+            raise PrivateStoreError("PRIVATE_SQLITE_BAD_BLOCK")
+        path = "/contents/sqlite/v1/" + key[:2] + "/" + key + ".gz"
+        self._verify_destination()
+        blob = self._request(path + "?ref=main", raw=True, missing_ok=data is not None)
+        if blob is None and data is not None:
+            self._verify_destination()
+            self._request(path, method="PUT", body={
+                "message": "KB3 SQLite " + key,
+                "content": base64.b64encode(gzip.compress(data, mtime=0)).decode("ascii"),
+                "branch": "main",
+            })
+            return self._sqlite_block(key)
+        try:
+            with gzip.GzipFile(fileobj=io.BytesIO(blob)) as stream:
+                raw = stream.read(self.SQLITE_BLOCK + 1)
+        except (OSError, EOFError, TypeError):
+            raise PrivateStoreError("PRIVATE_SQLITE_INVALID_GZIP") from None
+        if not 0 < len(raw) <= self.SQLITE_BLOCK or digest(raw) != key:
+            raise PrivateStoreError("PRIVATE_SQLITE_BLOCK_DRIFT")
+        return raw
+
+    def write_sqlite(self, source, *, storage_authorized=False):
+        """Only for an isolated, closed GATE08 ledger. No live-file copying."""
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from src.kb3_storage import checked_copy, file_hash
+        if storage_authorized is not True:
+            raise PrivateStoreError("PRIVATE_ARCHIVE_STORAGE_NOT_AUTHORIZED")
+        source = Path(source)
+        if any(Path(str(source) + tail).exists() for tail in ("-wal", "-journal")):
+            raise PrivateStoreError("PRIVATE_SQLITE_NOT_QUIESCENT")
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            sha = file_hash(source)
+            checked_copy(source, directory / "check.sqlite")
+            keys = []
+            with source.open("rb") as stream:
+                while data := stream.read(self.SQLITE_BLOCK):
+                    key = digest(data)
+                    self._sqlite_block(key, data)
+                    keys.append(key)
+            manifest = {"schema": "kb3-private-sqlite-v1", "sha256": sha,
+                        "bytes": source.stat().st_size, "blocks": keys}
+            self.restore_sqlite(manifest, directory / "readback.sqlite")
+            if file_hash(source) != sha:
+                raise PrivateStoreError("PRIVATE_SQLITE_SOURCE_CHANGED")
+            return manifest
+
+    def restore_sqlite(self, manifest, target):
+        from pathlib import Path
+        from contextlib import closing
+        import sqlite3
+        from src.kb3_storage import file_hash, verify_database
+        target = Path(target)
+        size = manifest.get("bytes")
+        keys = manifest.get("blocks")
+        if (manifest.get("schema") != "kb3-private-sqlite-v1" or type(size) is not int
+                or size <= 0 or not isinstance(keys, list)
+                or len(keys) != (size + self.SQLITE_BLOCK - 1) // self.SQLITE_BLOCK
+                or not HEX.fullmatch(str(manifest.get("sha256")))):
+            raise PrivateStoreError("PRIVATE_SQLITE_MANIFEST_INVALID")
+        with target.open("xb") as stream:
+            try:
+                for key in keys:
+                    stream.write(self._sqlite_block(key))
+                stream.close()
+                if target.stat().st_size != size or file_hash(target) != manifest["sha256"]:
+                    raise PrivateStoreError("PRIVATE_SQLITE_CHECKSUM_DRIFT")
+                with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+                    verify_database(db)
+            except BaseException:
+                stream.close()
+                target.unlink(missing_ok=True)
+                raise
