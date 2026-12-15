@@ -1,5 +1,9 @@
 # KB Score 3.0 — ZMIANY I DECYZJE
 
+## 15.12.2026 — odzyskanie kopii, migracja i panel właściciela
+
+Scalono #219–222. [Aktywny rejestr z dowodami i procedurą](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md) zawiera wyniki prób odtworzenia, testy, ograniczenia i następne działania. Weryfikacja prywatnego magazynu, przełączenie writera, rzeczywiste rozliczenia A8/A9, HTTPS na urządzeniach i obserwacja 48 godzin pozostają otwarte. Bez zmian ADR, modeli, TEST, limitów i bramek.
+
 ## KB3-OPERATIONAL-SELF-LEARNING · 30.11.2026, 20:02 UTC
 
 Codex wykonał offline fit odrębnego kalibratora na 47 parach TRAIN z ośmioligowego M0, z wykluczeniem FIT100, HOLDOUT50 oraz ENG TEST. 359 źródłowych zamrożeń, 346 dowodów hosta i 285 rozliczeń. T=0,7, powtórzenie NO_NEW_DATA. Kandydat 5679952d ma 13 własnych oryginalnych zamrożeń oczekujących na dowód serwera i późniejsze wyniki. M0 pozostaje aktywny. W lokalnym E2E przetestowano ręczne zatwierdzenie i rollback. P2 ma pięć brakujących definicji w zakresie publikacji, xG 137 obserwacji i 0/7 kompletnych celów. Pierwszy prywatny raport zawierał 330 wyborów na 66 meczów. O 20:02 UTC filtr czasu zwrócił 325 wyborów na 65 meczów. Przebiegi wykorzystały zapisane dane i wykonały zero zapytań do dostawców.
