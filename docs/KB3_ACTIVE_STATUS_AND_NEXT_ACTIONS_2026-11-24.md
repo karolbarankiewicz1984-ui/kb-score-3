@@ -11,6 +11,8 @@
 | [#221](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/221) `a32d427`, HTTPS i odczyt raportów | [Chromium i bieżący ledger](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49542510256), [testy offline](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49542510259) SUCCESS. |
 | [#222](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/222) `d97dd9c`, dowody przyrostu i odtwarzanie po zmianie main | [GATE08 i oryginalny ZIP](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49543054927/job/152537036903), [migracja i P2](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49543054857) SUCCESS. Po merge 49543246749 i 49543246785 SUCCESS. |
 
+[PR #223](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/223) dokumentuje odbiór. Dla tej zmiany dokumentacji nie pojawiły się zadania CI. Lokalnie zweryfikowano składnię bloków Python i Bash, odnośniki do receiptów oraz git diff --check.
+
 Lokalnie 401 testów PASS w Pythonie 3.12 w 23,152 s, w tym 131 Step16/17. Objęto GATE08, adapter, przepływ trzech lig, migrację, niezmienność, P2, Step17, watchdog, raporty i HOLDOUT. Pierwszej próbie brakowało CatBoost. Po instalacji zależności z `config/step16_ci_requirements.txt` w oddzielnym venv wczytano istniejący binarny model. Bez ponownego treningu, kalibracji na rzeczywistych danych, dodatkowego dispatch kolektorów, zakupów i zmian w data, models lub migrations. Płatne zadania live zostały pominięte w CI. Nie zmieniono harmonogramów zbierania ani limitów.
 
 ### P0 — trójligowa SQLite
