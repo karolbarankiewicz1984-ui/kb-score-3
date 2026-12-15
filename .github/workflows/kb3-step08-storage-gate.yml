@@ -6,9 +6,15 @@ on:
       - "src/kb3_storage.py"
       - "src/kb3_private_archive_store.py"
       - "scripts/kb3_recover_m0_capture.py"
+      - "scripts/kb3_m0_storage.py"
       - "tests/test_step08_storage.py"
       - ".github/workflows/kb3-step08-storage-gate.yml"
   workflow_dispatch:
+    inputs:
+      verify_49440187249:
+        type: boolean
+        description: Verify the original ZIP on disposable disk while retained
+        default: false
   push:
     branches: [main]
     paths:
@@ -94,7 +100,9 @@ jobs:
           retention-days: 14
 
   recover-49440187249:
-    if: github.event_name == 'pull_request' && github.head_ref == 'codex/kb3-continuity-1215' && github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.verify_49440187249) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     permissions:
       contents: read
       actions: read
@@ -104,6 +112,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -112,6 +121,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request && "$(date -u +%F)" > 2027-01-13 ]]; then
+            echo "Original ZIP retention window closed. Only synthetic tests apply."
+            exit 0
+          fi
           umask 077
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16833475351/zip" > "$RUNNER_TEMP/capture.zip"
           python -m scripts.kb3_recover_m0_capture "$RUNNER_TEMP/capture.zip" --keep-private "$RUNNER_TEMP/restore"

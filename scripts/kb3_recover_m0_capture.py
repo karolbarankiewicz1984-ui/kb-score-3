@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+import subprocess
 import tempfile
 from zipfile import ZipFile
 
@@ -19,6 +20,8 @@ DAY = "2026-12-15"
 ZIP_SHA = "71c0cb1f901664b59a57fed2587a6d035e1ed5dc7857424ca382a3828e18e0d4"
 BASE_SHA = "04625af866bf3ec973c84c96931c0612f53c68f07f3cff4fd54af908578b1483"
 BASE = Path("data") / SQLITE_MEMBER
+RUN_HEAD = "e555ddcc3a613e0f5a9ef2d5abb99b201d97eab8"
+LEDGER_SHA = "a404b59e348a613e11dacf784796232e15f4da8caa8b85aec537f627ac427a75"
 
 
 def verify_extension(base, recovered):
@@ -50,6 +53,17 @@ def recover(archive, directory, sealed=None, base=BASE):
     with ZipFile(archive) as z:
         require(z.testzip() is None, "ZIP_CRC_FAILURE")
         recovered.write_bytes(z.read(SQLITE_MEMBER))
+        require(file_hash(recovered) == LEDGER_SHA, "RECOVERED_LEDGER_DRIFT")
+        # Retain exactly the existing capture evidence for offline reconciliation.
+        day = directory / DAY
+        day.mkdir()
+        for filename in ("THREE_LEAGUE_DAILY_SOURCE.enc", "THREE_LEAGUE_DAILY_SOURCE.manifest.json",
+                         "THREE_LEAGUE_DAILY_RECEIPT.json", "M0_CAPTURE_LEDGER.sqlite"):
+            member = f"pit_sidecar/pitchapi_three_league_daily/{DAY}/{filename}"
+            if filename == "M0_CAPTURE_LEDGER.sqlite" and member not in z.namelist():
+                require(proof["sqlite_ledger_sha256_verified"], "CAPTURE_DIGEST_UNAVAILABLE")
+                continue
+            (day / filename).write_bytes(z.read(member))
         for name in z.namelist():
             if re.fullmatch(r"forecasts/m0_shadow_1x2/\d{4}-\d\d-\d\d/FROZEN_M0_SHADOW_1X2.json", name):
                 path = forecasts / Path(name).parent.name / Path(name).name
@@ -85,4 +99,10 @@ if __name__ == "__main__":
         target = args.keep_private or Path(tmp) / "recovery"
         require(not target.resolve().is_relative_to(Path(__file__).resolve().parents[1]),
                 "RECOVERY_OUTSIDE_REPO_REQUIRED")
-        print(json.dumps(recover(args.archive, target, args.sealed), sort_keys=True))
+        base = BASE
+        if not base.exists() or file_hash(base) != BASE_SHA:
+            base = Path(tmp) / "pinned.sqlite"
+            with base.open("xb") as stream:
+                subprocess.run(["git", "show", RUN_HEAD + ":" + BASE.as_posix()],
+                               stdout=stream, check=True)
+        print(json.dumps(recover(args.archive, target, args.sealed, base), sort_keys=True))
