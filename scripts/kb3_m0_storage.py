@@ -18,7 +18,7 @@ POINTER = BASE.with_suffix(".manifest.json")
 FORECASTS = Path("data/forecasts/m0_shadow_1x2")
 
 
-def stage(store, database, pointer, operation, forecasts=FORECASTS):
+def stage(store, database, pointer, operation, forecasts=FORECASTS, *, reconciliation=None):
     meta = json.loads(pointer.read_bytes()) if pointer.exists() else None
     if operation == "prepare":
         if meta is None:
@@ -42,6 +42,9 @@ def stage(store, database, pointer, operation, forecasts=FORECASTS):
         updated = store.write_sqlite(database, storage_authorized=True)
         if file_hash(database) != updated["sha256"]:
             raise ValueError("SQLITE_CHANGED_DURING_READBACK")
+        provenance = meta.get("reconciliation") if meta else reconciliation
+        if provenance is not None:
+            updated["reconciliation"] = provenance
         new = Path(tmp) / "manifest.json"
         new.write_text(json.dumps(updated, sort_keys=True, indent=2) + "\n")
         os.replace(new, pointer)
@@ -51,14 +54,35 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("seed", "prepare", "save"))
     parser.add_argument("--recovered", type=Path)
+    parser.add_argument("--capture-zip", type=Path, help="already downloaded ZIP, used only to verify and preserve evidence")
+    parser.add_argument("--reconcile-only", action="store_true", help="verify the two states offline before seed")
     args = parser.parse_args()
-    if os.getenv("KB3_M0_PRIVATE_STORAGE_AUTHORIZED") != "true":
+    if (args.capture_zip and args.operation != "seed") or (args.reconcile_only and not args.capture_zip):
+        parser.error("Capture reconciliation requires seed and the local ZIP")
+    if not args.reconcile_only and os.getenv("KB3_M0_PRIVATE_STORAGE_AUTHORIZED") != "true":
         parser.error("PRIVATE_ARCHIVE_STORAGE_NOT_AUTHORIZED")
     if (args.operation == "seed") != bool(args.recovered):
         parser.error("Only seed requires --recovered")
     if args.recovered and file_hash(args.recovered) != LEDGER_SHA:
         parser.error("EXPECTED_ORIGINAL_RECOVERED_SQLITE")
-    store = PrivateArchiveStore(os.getenv("KB3_M0_PRIVATE_TOKEN"))
+    store = None if args.reconcile_only else PrivateArchiveStore(os.getenv("KB3_M0_PRIVATE_TOKEN"))
+    if args.capture_zip:
+        from scripts.kb3_reconcile_m0_capture import reconcile
+        if POINTER.exists():
+            parser.error("UNEXPECTED_SQLITE_POINTER")
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            merged = directory / "reconciled.sqlite"
+            provenance = reconcile(args.recovered, args.capture_zip, merged)
+            sha = file_hash(merged)
+            if args.reconcile_only:
+                print(json.dumps({**provenance, "sha256": sha, "status": "RECONCILE_PASS"}, sort_keys=True))
+                return
+            stage(store, merged, POINTER, "seed", reconciliation=provenance)
+            # write_sqlite already verified the full remote readback. The
+            # activation runner separately exercises the normal prepare path.
+            print(json.dumps({**provenance, "sha256": sha, "status": "SEED_READBACK_PASS"}, sort_keys=True))
+        return
     stage(store, args.recovered or BASE, POINTER, args.operation)
 
 
