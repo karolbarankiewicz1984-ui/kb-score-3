@@ -1,5 +1,10 @@
 name: KB3 Step14 C - daily public schedule PIT sidecar (not production)
 on:
+  pull_request:
+    paths:
+      - src/kb3_step14_public_sidecar.py
+      - tests/test_step14_public_sidecar.py
+      - .github/workflows/kb3-step14-public-schedule-sidecar.yml
   push:
     branches:
       - main
@@ -12,13 +17,32 @@ on:
     - cron: '35 5 * * *'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: kb3-step14-sidecar-one-snapshot-per-day
   cancel-in-progress: false
 jobs:
+  safety-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONPATH: "."
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Negative safety tests (no API)
+        run: python -m unittest discover -s tests -p 'test_step14_public_sidecar.py' -v
   future-fixtures-only:
-    runs-on: ubuntu-latest
+    needs: safety-tests
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
       PYTHONPATH: "."
@@ -30,19 +54,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Negative safety tests (no API)
-        run: python -m unittest discover -s tests -p 'test_step14_public_sidecar.py' -v
       - name: One free source observation - target-free future fixture metadata
         run: |
-          python -m src.kb3_step14_public_sidecar --directory data/pit_sidecar/step14_openfootball
+          python -m src.kb3_step14_public_sidecar --directory data/pit_sidecar/step14_openfootball > "$RUNNER_TEMP/step14-receipt.json"
+          cat "$RUNNER_TEMP/step14-receipt.json"
       - name: Verify sidecar contains zero target results or odds
         run: |
           python - <<'PY'
-          import json
+          import json, os
+          from datetime import date
           from pathlib import Path
-          p=sorted(Path("data/pit_sidecar/step14_openfootball").glob("*.json"))
-          assert len(p)>=1
-          r=json.loads(p[-1].read_text())
+          from src.kb3_step14_public_sidecar import read_existing
+          proof=json.loads((Path(os.environ["RUNNER_TEMP"])/"step14-receipt.json").read_text())
+          p=Path(proof["record"])
+          assert p.parent.resolve()==Path("data/pit_sidecar/step14_openfootball").resolve()
+          r=read_existing(p,date.fromisoformat(p.stem))
           assert not r["test_labels_read"] and not r["match_results_read_or_recorded"]
           assert not r["training_allowed"] and not r["gate14_pass"]
           assert r["pitchapi_primary_source_unchanged"] is True

@@ -4,8 +4,9 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from src.kb3_split import sha
 from src.kb3_step14_public_sidecar import (
-    clean_future_schedule,store_once,SidecarError,collect,
+    clean_future_schedule,store_once,SidecarError,collect,capture_once,
 )
 
 NOW=datetime(2026,10,27,11,0,tzinfo=timezone.utc)
@@ -55,6 +56,51 @@ class FutureSidecarSafetyTests(unittest.TestCase):
         with TemporaryDirectory() as work:
             with self.assertRaisesRegex(SidecarError,"RECEIPT_TAMPERED"):
                 store_once(rec,work)
+
+    def test_repeat_day_preflight_is_zero_get_and_keeps_bytes(self):
+        calls=[]
+        def fetcher(url):
+            calls.append(url)
+            return fake_blob()
+        with TemporaryDirectory() as root:
+            path,created,first=capture_once(root,blob_reader=fetcher,now=NOW)
+            self.assertTrue(created)
+            original=Path(path).read_bytes()
+            p2,created,second=capture_once(root,blob_reader=fetcher,now=NOW+timedelta(seconds=5))
+            self.assertFalse(created)
+            self.assertEqual(p2,path)
+            self.assertEqual(first,second)
+            self.assertEqual(Path(path).read_bytes(),original)
+            self.assertEqual(len(calls),1)
+            _,created,_=capture_once(root,blob_reader=fetcher,now=NOW+timedelta(days=1))
+            self.assertTrue(created)
+            self.assertEqual(len(calls),2)
+
+    def test_corrupt_or_unsafe_existing_receipt_fails_before_network(self):
+        for corruption in ("hash","unsafe_rehashed","row_rehashed","wrong_day","future","invalid_json"):
+            with self.subTest(corruption=corruption), TemporaryDirectory() as root:
+                rec=clean_future_schedule(fake_blob(),NOW)
+                dest=Path(root)/f"{NOW.date()}.json"
+                if corruption=="hash":
+                    rec["receipt_sha256"]="0"*64
+                elif corruption=="unsafe_rehashed":
+                    rec["training_allowed"]=True
+                elif corruption=="row_rehashed":
+                    rec["fixtures_target_free_only"][0]["score"]=2
+                    rec["target_free_projection_sha256"]=sha(rec["fixtures_target_free_only"])
+                elif corruption=="wrong_day":
+                    rec["observed_at_utc"]=(NOW-timedelta(days=1)).isoformat()
+                elif corruption=="future":
+                    rec["observed_at_utc"]=(NOW+timedelta(seconds=20)).isoformat()
+                if corruption not in ("hash","invalid_json"):
+                    rec["receipt_sha256"]=sha({k:v for k,v in rec.items() if k!="receipt_sha256"})
+                dest.write_text("not JSON" if corruption=="invalid_json" else json.dumps(rec))
+                original=dest.read_bytes()
+                def forbidden(_url):
+                    self.fail("source request on invalid existing receipt")
+                with self.assertRaisesRegex(SidecarError,"EXISTING_RECEIPT_"):
+                    capture_once(root,blob_reader=forbidden,now=NOW)
+                self.assertEqual(dest.read_bytes(),original)
 
     def test_one_get_no_paid_provider(self):
         urls=[]

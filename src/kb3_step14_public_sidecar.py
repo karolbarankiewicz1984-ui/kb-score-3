@@ -87,6 +87,87 @@ def collect(blob_reader=None,now=None):
     return clean_future_schedule(blob,observed_at)
 
 
+# A same-day repeat is a no-op only if the ORIGINAL receipt is valid.
+# The receipt is never recomputed or overwritten with a later observation.
+_EXPECTED_FLAGS = {
+    "schema": SCHEMA, "source": SOURCE,
+    "pitchapi_primary_source_unchanged": True, "pitchapi_crosswalk_verified": False,
+    "model_features_included": False, "match_results_read_or_recorded": False,
+    "test_labels_read": False, "eligible_training_examples": 0,
+    "historical_pit_certified": False, "training_allowed": False,
+    "gate14_pass": False, "independently_audited_historical_publication": False,
+}
+_ROW_FIELDS = {"date", "time_provider_local_unverified",
+               "home_team_public_name", "away_team_public_name"}
+
+
+def validate_existing(record, day):
+    if not isinstance(record, dict):
+        raise SidecarError("EXISTING_RECEIPT_INVALID")
+    fields = set(_EXPECTED_FLAGS) | {
+        "observed_at_utc", "source_blob_sha256_AUDIT_ONLY_NO_MODEL_INPUT",
+        "target_free_projection_sha256", "matches_future_min_3_calendar_days",
+        "fixtures_target_free_only", "receipt_sha256",
+    }
+    if set(record) != fields or sha({k:v for k,v in record.items()
+                                    if k != "receipt_sha256"}) != record["receipt_sha256"]:
+        raise SidecarError("EXISTING_RECEIPT_TAMPERED")
+    if any(type(record[k]) is not type(v) or record[k] != v
+           for k, v in _EXPECTED_FLAGS.items()):
+        raise SidecarError("EXISTING_RECEIPT_UNSAFE")
+    try:
+        observed = datetime.fromisoformat(record["observed_at_utc"].replace("Z", "+00:00"))
+        if observed.utcoffset() != timedelta(0) or observed.date() != day:
+            raise ValueError("wrong day")
+        rows = record["fixtures_target_free_only"]
+        if (type(rows) is not list or type(record["matches_future_min_3_calendar_days"]) is not int
+                or len(rows) != record["matches_future_min_3_calendar_days"]
+                or sha(rows) != record["target_free_projection_sha256"]):
+            raise ValueError("bad projection")
+        seen = set()
+        for row in rows:
+            if type(row) is not dict or set(row) != _ROW_FIELDS:
+                raise ValueError("non-target-free row")
+            d = date.fromisoformat(row["date"])
+            h, a, t = row["home_team_public_name"], row["away_team_public_name"], row["time_provider_local_unverified"]
+            if (d <= day + timedelta(days=2) or not all(type(x) is str and 0 < len(x) <= 120 for x in (h, a))
+                    or h == a or (t is not None and (type(t) is not str or len(t) > 8))
+                    or (d, h, a) in seen):
+                raise ValueError("invalid or duplicate row")
+            seen.add((d, h, a))
+        digest = record["source_blob_sha256_AUDIT_ONLY_NO_MODEL_INPUT"]
+        if type(digest) is not str or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+            raise ValueError("invalid source digest")
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise SidecarError("EXISTING_RECEIPT_INVALID") from exc
+    return record
+
+
+def read_existing(path, day):
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeError) as exc:
+        raise SidecarError("EXISTING_RECEIPT_INVALID") from exc
+    return validate_existing(record, day)
+
+
+def capture_once(directory, *, blob_reader=None, now=None):
+    """Reuse the verified UTC-day receipt BEFORE any source request."""
+    checked = datetime.now(timezone.utc) if now is None else now
+    if type(checked) is not datetime or checked.utcoffset() != timedelta(0):
+        raise SidecarError("CLOCK_MUST_BE_UTC")
+    dest = Path(directory) / f"{checked.date().isoformat()}.json"
+    if dest.exists():
+        record = read_existing(dest, checked.date())
+        observed = datetime.fromisoformat(record["observed_at_utc"].replace("Z", "+00:00"))
+        if observed > checked:
+            raise SidecarError("EXISTING_RECEIPT_FUTURE")
+        return str(dest), False, record
+    record = collect(blob_reader=blob_reader, now=now)
+    out, created = store_once(record, directory)
+    return out, created, record
+
+
 def store_once(record,directory):
     base=Path(directory)
     day=record["observed_at_utc"][:10]
@@ -95,7 +176,7 @@ def store_once(record,directory):
     base.mkdir(parents=True,exist_ok=True)
     dest=base/f"{day}.json"
     if dest.exists():
-        old=json.loads(dest.read_text(encoding="utf-8"))
+        old=read_existing(dest,date.fromisoformat(day))
         if old.get("receipt_sha256")==record["receipt_sha256"]:
             return str(dest),False
         raise SidecarError("APPEND_ONLY_DATE_ALREADY_CAPTURED")
@@ -111,8 +192,7 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--directory",required=True)
     x=p.parse_args()
-    snapshot=collect()
-    out,created=store_once(snapshot,x.directory)
+    out,created,snapshot=capture_once(x.directory)
     print(json.dumps({"record":out,"created":created,
                       "future_schedule_entries":snapshot["matches_future_min_3_calendar_days"],
                       "score_fields_exported":0,"training_allowed":False},
