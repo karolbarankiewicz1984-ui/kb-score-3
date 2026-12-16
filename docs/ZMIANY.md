@@ -1,5 +1,9 @@
 # KB Score 3.0 — ZMIANY I DECYZJE
 
+## 16.12.2026 — odbiór aktywacji prywatnego magazynu M0
+
+Właściciel na Androidzie uzyskał RECONCILE_PASS, SEED_READBACK_PASS i KB3_M0_PRIVATE_STORAGE_ACTIVATED. Niezależnie potwierdzono manifest i commit [03a93a4](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/03a93a42048e8fbc644d30c1c36d1892d67d0199) (07:07:54 UTC). 450 cech, 172 prognozy, 169 rozliczeń, 3 oczekujące. Wznowiono cztery workflow. Nie powtarzać seed/odzysku; odbiór pierwszego naturalnego cyklu nadal otwarty. Ostatni dowód A8/A9 05:55 CET: 636/364/272, 6 cykli, 18048 s, #216. Dalsza kolejność: potwierdzenie bieżącej diagnostyki, zweryfikowany backup lokalny, aktualizacja do merge #226, odczyt kolejki, panel i nowa obserwacja 48 h. [Aktywny rejestr](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md). GATE16/GATE17 PENDING, bez dodatkowych API i zmiany hosta.
+
 ## 16.12.2026 UTC — korekta publikacji Step17 i kontrola aktywacji M0
 
 Sprawdzono #208–225 i main `3bcf4212d20e184784e44dd013dac9a9212c9e86`. Run `49702889092` zaczął się 02:35:43 UTC, zarezerwował 16.12 i otrzymał sekret z inną dobą. Receipt ma 31/33 wywołań, 197 zweryfikowanych meczów xG, +7 obserwacji i 8/8 lig. Przyczyna braku aktualnej publikacji wymaga śladu telefonu z czasu runu. PR #226, commit `0ea369c710409908ae920d8d653844448a7ea2ba`, dodaje publikację po północy w istniejącej pętli, warunkowe ponowienie i weryfikację wieku źródła. Nie zmieniono harmonogramów, budżetu, modeli ani zamrożeń. GATE16 i GATE17 pozostają PENDING. Android/UserLAnd pozostaje jedynym hostem A8/A9.
