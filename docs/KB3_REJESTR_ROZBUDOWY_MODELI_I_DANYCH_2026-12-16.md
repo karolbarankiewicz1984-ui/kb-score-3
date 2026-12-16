@@ -10,9 +10,26 @@
 - R11b: po potwierdzeniu dostępu i akceptacji limitu pilotażu mapowanie lig/sezonów, izolowany prywatny cache i mała próbka Ekstraklasy 2023/24–2024/25 oraz meczów wspólnych; sprawdzić xG, sędziów, absencje, statystyki. Rozdzielić identyfikatory źródeł, definicje, czasy dostępności, koszty zapytań. Nie nadpisywać bazy PitchAPI, nie zmieniać budżetu innych źródeł, modeli, formalnych gate ani writera. Brak automatycznej integracji produkcyjnej; surowe dane nie trafiają do publicznego GitHub.
 - Stan: **dostęp i autoryzacja potwierdzone, kontrolowany pilot i integracja oczekują**. Wstępny pilot zamiast kolejnego zakupu.
 
-### R11b — następny krok (16.12.2026)
+### R11b — katalog pokrycia Ekstraklasy potwierdzony (16.12.2026)
 
 Jedno zapytanie do katalogu pokrycia Ekstraklasy: `GET /v1/coverage/leagues/competition_lvmv7dytkozr` (ID potwierdzone w [katalogu dostawcy](https://soccer-data.co/competitions/ekstraklasa), [schemat](https://soccer-data.co/docs/reference/coverage/league)). Zapis prywatnej odpowiedzi na telefonie, wynik liczbowy: sezon, liczba zakończonych meczów oraz pokrycie team_stats, xg, lineups, player_stats dla sezonów 2022/23–2026/27. Pokrycie katalogowe nie dowodzi uprawnienia do faktycznego odczytu ani poprawności indywidualnych obserwacji. Następnie próbki rzeczywistych meczów, kontrola limitu i licencji; nie pobierać hurtowo przed weryfikacją. Na razie bez zmian kodu, modeli, writera, workflow i istniejących danych.
+
+**Wynik wykonania na OPPO/UserLAnd, 21:43 CET (zrzut właściciela, `COVERAGE: OK`):**
+
+| Sezon | Finished | Team stats | xG | Lineups | Player stats |
+|---|---:|---:|---:|---:|---:|
+| 20/21 | 240 | 238 | 0 | 240 | 240 |
+| 21/22 | 306 | 306 | 0 | 306 | 306 |
+| 22/23 | 306 | 305 | 305 | 305 | 305 |
+| 23/24 | 306 | 305 | 305 | 306 | 306 |
+| 24/25 | 306 | 306 | 306 | 306 | 306 |
+| 25/26 | 306 | 306 | 306 | 306 | 306 |
+| 26/27 | 160 | 160 | 160 | 160 | 160 |
+| Razem | 1930 | 1926 | 1382 | 1929 | 1929 |
+
+Pokrycie deklarowane przez autoryzowany endpoint, nie dowód odczytu wszystkich meczów w planie Pro. 23/24 + 24/25: 612 zakończonych, 611 ze stats i xG, potencjalne uzupełnienie braków; 22/23 dodatkowo 305 xG w katalogu. Zapis prywatnej odpowiedzi na telefonie `~/KB3/private/soccer-coverage-*.json`. Nie sumować z PitchAPI przed deduplikacją. R11b katalog ZAKOŃCZONY.
+
+**R11c — pilot próbkowy oczekujący:** maks. 12 GET, po jednym zakończonym meczu z sezonów 23/24, 24/25, 25/26 (ostatnie spotkanie wg domyślnego sortowania), każdy: lista jednego meczu, szczegóły (tożsamość, czas, wynik 90 min, sędzia), `/stats` (faule, rożne, żółte, czerwone, strzały, celne, xG), `/lineups` (typ, liczba XI). Użyć ID z lokalnego receipt coverage, zapisać tylko lokalne odpowiedzi i czasy odczytu; brak zawodników/absencji i shotmap w pierwszym pilocie. Archiwalna lineup `played` nie jest dowodem wiedzy przed kickoff. Stop przy HTTP 401/403/429 lub błędzie, brak retry; nie modyfikować produkcji. Po weryfikacji próbki porównanie wspólnego meczu PitchAPI i analiza budżetu, zanim zacznie się hurtowe pobieranie.
 
 ## 1. Ustalenia i ograniczenia właściciela
 
