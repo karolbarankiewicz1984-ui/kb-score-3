@@ -1,0 +1,77 @@
+{
+  "schema": "kb3-step14-independent-recheck-v1",
+  "checked_at_utc": "2026-12-16",
+  "mode": "EVIDENCE_ONLY_NO_ORIGINAL_M1_NO_TEST",
+  "contract": {
+    "features": 121,
+    "flags": 38,
+    "train": 760,
+    "validation": 380
+  },
+  "prior_native_fixture_identity_verified": 1140,
+  "original_historical_pit_train_certified": 0,
+  "original_historical_pit_validation_certified": 0,
+  "original_pitchapi_team_xg_first_publication_proven": false,
+  "independent_159_field_no_leakage_pass": false,
+  "reviewed": [
+    "docs/STEP14_COMPREHENSIVE_HISTORIC_PREMATCH_RECONSTRUCTION_2026-10-28.md",
+    "data/audits/STEP14_INDEPENDENT_RECHECK_2026-12-09.json",
+    "data/audits/STEP14_PITCHAPI_ORIGINAL_XG_FIRST_PUBLICATION_AND_SEMANTICS_STATUS_2026-10-28.json"
+  ],
+  "observed_actions": [
+    {
+      "id": 49816880588,
+      "conclusion": "success",
+      "scope": "research backfill"
+    },
+    {
+      "id": 49835297843,
+      "conclusion": "success",
+      "scope": "prospective archive"
+    },
+    {
+      "id": 49843673791,
+      "conclusion": "failure",
+      "scope": "public schedule sidecar"
+    },
+    {
+      "id": 49700411076,
+      "conclusion": "failure",
+      "scope": "three league capture"
+    }
+  ],
+  "backfill": {
+    "report": "data/pit_sidecar/historical_multistat/2026-12-16/run-49816880588-1-summary/ACCELERATED_CAPTURE_REPORT.json",
+    "blob_sha": "f93181b3b31c3b0de31d8a0f8f3612825394bf16",
+    "cumulative_match_stats": 7688,
+    "effective_xg_verified": 6841,
+    "delta_since_dec9": {
+      "match_stats": 24,
+      "verified_xg": 23
+    },
+    "xg_disagreements_persist": 1,
+    "yellow_cards_event_confirmed": 6,
+    "provider_original_pit_certified": false
+  },
+  "public_reference_review": [
+    {
+      "url": "https://pitchapi.dev/docs/changelog",
+      "entry_date": "2026-12-04",
+      "finding": "Incremental export since timestamp selects changed matches and replaces rows, including corrections; documentation does not establish historical first publication or original row versions."
+    },
+    {
+      "url": "https://pitchapi.dev/docs/matches",
+      "finding": "Team stats reference documents full-match and half totals, not first publication witness."
+    },
+    {
+      "url": "https://pitchapi.dev/guides/historical-xg-data",
+      "finding": "Historical archive availability is not historical as-of availability; provider-specific xG is not interchangeable."
+    }
+  ],
+  "limitations": "Prior identity and certification counts carried forward, not recomputed. Public documentation review and committed research report verified; no raw encrypted payload or new independently timestamped historical witness verified. Failed workflow causes not investigated. No new original PIT rows certified.",
+  "gate14": "PENDING",
+  "original_m1_fit_allowed": false,
+  "original_m1_fit_performed": false,
+  "test_accessed_by_this_audit": false,
+  "full_independent_audit_pass": false
+}
