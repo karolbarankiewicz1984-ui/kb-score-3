@@ -1,5 +1,133 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## 16.12.2026 UTC — Step17 na granicy doby i odbiór aktywacji SQLite
+
+**Wykonane i zweryfikowane.** Sprawdzono scalone PR #208–225 oraz aktualny `main` `3bcf4212d20e184784e44dd013dac9a9212c9e86`. W sprawie kolejki obowiązują mechanizmy z #213, #214, #216, #218, #220 i #222. Dla bazy potwierdzono #219 `8f30b41a0219073ba3ce94083da6bcdd7e114ac9`, #222 `d97dd9cc2d8c3b47de74be1892e4bcc8ab9f6542` i #225 `a638acb3b1801c96410dd9ba93696c3a575cd1af`.
+
+- **Step17.** Run `49702889092`, attempt 1, GitHub utworzył i uruchomił 16.12 o 02:35:43 UTC. Job live zaczął się 02:36:03 UTC, rezerwacja `kb3-step17-attempt-2026-12-16` wskazuje `63a8af2f8ece2a714ad3ea4852845ad9b0c2c3c7`, obserwacja ma czas 02:36:23.653109 UTC. Sekret był obecny, priorytet włączony, budżet 33. Raport ma 31/33 wywołań, 197 zweryfikowanych meczów xG, +7 obserwacji, 8/8 lig i `UTC_DAY_MISMATCH`, requested=0, attempted=0. SHA-256 receipt `c6d0285a9adfe3ad806592c62823070c4c2c82d4f222f728ca4bed571c1c83b1`. [Log live](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49702889092/job/153104425541) · [Receipt](../data/pit_sidecar/step17_native_xg_eight/2026-12-16/XG_READINESS_RECEIPT.json)
+- **Przyczyna bezpośrednia.** Do Step17 trafił sekret z polem `day` różnym od 16.12 UTC. Rezerwacja i odczyt odbyły się tej samej doby. Wcześniejsze runy były tworzone o różnych porach UTC, m.in. 13.12 o 22:09:58, 15.12 o 02:33:41 i 16.12 o 02:35:43. Porównanie z deklaracją crona 06:41 UTC nie wskazuje czasu emisji konkretnego planowanego zdarzenia. GitHub zamraża sekret repo przy kolejkowaniu runu. Późniejszy upload kolejki obsłuży następny run. [Semantyka sekretów GitHub](https://docs.github.com/en/actions/reference/security/secrets#when-github-actions-reads-secrets)
+- **Watchdog.** O 03:42:07 UTC potwierdził obecność źródła i artefaktu 16956615877. `SOURCE_AVAILABLE`, 31 wywołań capture, `dispatch_performed=false`, 0 wywołań dostawcy z watchdog. Wykrywa dostępność źródła, więc obecność receipt z pustą kolejką nie powoduje ponowienia. [Run 49712131451](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49712131451)
+- **Wymagane dalsze dane.** Log i receipt nie ujawniają dnia sekretu ani powodu, dla którego aktualna partia nie była w GitHub przed 02:35:43 UTC. Odczyt metadanych sekretu z integracji zwrócił 403. Ostatni dostępny dowód z telefonu jest z 15.12, przed incydentem. Potrzeba znacznika lokalnej publikacji i ewentualnego logu telefonu z okna wokół północy do chwili kolejkowania, aby odróżnić zawieszenie, zatrzymanie, błąd `gh`, przesunięcie zegara i ręczną publikację. Dzisiejszy `updated_at` pozwala ocenić ostatnią zmianę. Przy późniejszej aktualizacji nie dowodzi stanu w chwili incydentu.
+
+**Kod zweryfikowany offline, wymaga wdrożenia na telefonie.** Commit `0ea369c710409908ae920d8d653844448a7ea2ba` rozdziela godzinny cykl i publikację w istniejącej pętli z heartbeat co 15 s. Gdy pracujący UserLAnd przekroczy północ, aktualna kolejka powstaje z ostatniego zweryfikowanego COMPLETE, z przeliczeniem kwalifikacji na aktualny czas. Raport musi mieć mniej niż 3 h, źródło mniej niż 36 h. Po błędzie `gh` ponowienie najwcześniej po minucie, ponownie z kontrolą świeżości. Po restarcie publikację poprzedza normalny pełny cykl. Potwierdzony znacznik zawiera dobę, hash i lokalny UTC zakończenia zapisu. Deduplikacja porównuje dobę i SHA partii. Cofnięcie zegara poza dobę ostatniego znacznika wstrzymuje publikację. Step17 zachował ścisłe dopasowanie doby. Odrzuca też brak czasu zweryfikowanego źródła, wiek źródła co najmniej 36 h, źródło starsze od ostatniej obserwacji i datę źródła z przyszłości. Ręczny eksport jest ograniczony do bieżącej doby UTC. Rezerwacja, budżet 33, triggery rozliczeń i harmonogramy GitHub oraz pełnego cyklu zachowano. Jeżeli telefon śpi w chwili kolejkowania lub upload kończy się po kolejkowaniu, nie ma gwarancji odczytu aktualnej partii w tym runie.
+
+**Testy.** 408 testów offline PASS w 32,218 s. Testy symulują przejście UTC przy aktywnym heartbeat, timeout i ponowienie, restart z istniejącym znacznikiem, opóźniony Step17 oraz przedawniony raport po pauzie nawet przy powolnym zegarze monotonicznym. Sprawdzono ścieżkę z potwierdzoną tożsamością meczu, odrzucanie starej lub nieudokumentowanej partii i rezerwację przed pierwszym zapytaniem po północy. GATE16 i GATE17 pozostają PENDING. Nie uruchomiono przechwytywania PitchAPI ani odzysku ZIP. W czterech lokalnych próbach z atrapami Git, gh i Pythona sprawdzono prawidłowe wznowienie workflow, błąd wznowienia, niepewny wynik push i istniejący wskaźnik ukryty przez sparse checkout. Każda próba sprawdziła kod wyjścia i warunki komunikatu sukcesu.
+
+[PR #226](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/226) · pierwsza seria CI PASS dla [Step17](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49723034666), [P2](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49723034646), [QA na istniejących danych](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49723034632) i [magazynu](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49723034620). Zadanie Step17 live pominięte.
+
+### UserLAnd — odczyt bez sekretów
+
+Uruchom w istniejącej instalacji. Wklej wynik, jeśli ustalamy przyczynę historyczną lub odbieramy wdrożenie. Czas modyfikacji pliku jest przybliżonym lokalnym śladem dla starszych wersji.
+
+```bash
+(
+  set -e
+  unset GH_TOKEN GITHUB_TOKEN
+  cd "$HOME/KB3/code/settlement-p0"
+  date -u '+%Y-%m-%dT%H:%M:%SZ'
+  git rev-parse HEAD
+  "$HOME/KB3/venv/bin/python" - "$HOME/KB3/native-cycle" <<'PY'
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import sys
+
+state = Path(sys.argv[1])
+for name, fields in {
+    "step17-queue-published.json": ("day", "published_at_utc"),
+    "worker/heartbeat.json": ("phase", "as_of"),
+    "last-attempt.json": ("status", "as_of"),
+}.items():
+    path = state / name
+    if path.is_file():
+        value = json.loads(path.read_bytes())
+        updated = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat()
+        print(name, json.dumps({**{k: value.get(k) for k in fields}, "file_mtime_utc": updated}))
+    else:
+        print(name, "MISSING")
+PY
+  gh api repos/karolbarankiewicz1984-ui/kb-score-3/actions/secrets/KB3_STEP17_SETTLEMENT_BATCH --jq .updated_at
+)
+```
+
+### UserLAnd — aktualizacja jedynego writera A8/A9
+
+Po scaleniu i zielonym CI. Poczekaj na IDLE i zatrzymaj poprzedni proces `Ctrl+C` w sesji `kb3-p0`. Poniższy blok wymaga zamkniętej sesji. Odświeża istniejący checkout kodu, odkłada prywatną kopię JSON i przypina nowy SHA. W razie zatrzymania na kontroli konfiguracji nie uruchamiaj drugiej instancji. Po wznowieniu sprawdź znacznik publikacji powyższym blokiem i następny naturalny receipt.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  cd "$HOME/KB3/code/settlement-p0"
+  ! tmux has-session -t '=kb3-p0' 2>/dev/null || { echo 'Zatrzymaj poprzednią sesję kb3-p0 przed zmianą kodu.' >&2; exit 1; }
+  [[ -z $(git status --porcelain --untracked-files=no) ]]
+  kb3_old=$(git rev-parse HEAD)
+  kb3_config="$HOME/KB3/private/A89_P0_CONFIG.json"
+  kb3_py="$HOME/KB3/venv/bin/python"
+  git fetch --filter=blob:none origin main
+  kb3_new=$(git rev-parse FETCH_HEAD)
+  git merge-base --is-ancestor 0ea369c710409908ae920d8d653844448a7ea2ba "$kb3_new"
+  "$kb3_py" - "$kb3_config" "$kb3_old" <<'PY'
+import json
+from pathlib import Path
+import sys
+path, old = Path(sys.argv[1]), sys.argv[2]
+value = json.loads(path.read_bytes())
+if value.get("code_sha") != old:
+    raise SystemExit("Kod i konfiguracja wskazują różne rewizje")
+if not (value.get("step17_publish_with_gh") is True or value.get("step17_secret_token_file")):
+    raise SystemExit("Publikacja Step17 jest wyłączona w konfiguracji właściciela")
+PY
+  git switch --detach "$kb3_new"
+  "$kb3_py" - "$kb3_config" "$kb3_new" <<'PY'
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import sys
+from tempfile import NamedTemporaryFile
+
+path, revision = Path(sys.argv[1]), sys.argv[2]
+raw = path.read_bytes()
+value = json.loads(raw)
+backup = path.with_name(path.name + ".before-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+with backup.open("xb") as stream:
+    stream.write(raw)
+value["code_sha"] = revision
+with NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as stream:
+    json.dump(value, stream, indent=2)
+    stream.write("\n")
+os.replace(stream.name, path)
+PY
+  bash scripts/kb3_userland.sh
+)
+```
+
+### UserLAnd — aktywacja prywatnego magazynu M0 po kontroli
+
+**Wymaga działania właściciela.** Na sprawdzonym main wskaźnik jest nieobecny. SHA bazy `8f28216dcba43b05118f57a9cf354e38f7a689527786eb8e56886b3fb817a3d9`. Integralność i FK OK, 447 cech, 169 prognoz zgodnych z dowodami, 169 rozliczeń. Źródło i delta z 8aeb00f8 sprawdzone ponownie. Repo prywatne pozostaje niedostępne dla integracji. Poprzedni backup/odzysk weryfikowano według wpisu właściciela. Gotowy seed uzgadnia wyłącznie do **450/172/169/3** po kontroli pinów plików istniejących na telefonie. Realną autoryzację, weryfikację obu obrazów i odczyt bloków wykona telefon. Wynik emitowany jest po potwierdzeniu wskaźnika i wznowieniu workflow. Skrypt zatrzyma się również, jeśli wskaźnik jest już w drzewie Git mimo sparse checkout. Do aktywacji używa lokalnej sesji `gh` i osobnego ograniczonego tokenu wpisanego w ukrytym polu. Nie pobiera ZIP i nie powtarza odzysku. A8/A9 korzysta z osobnej bazy i pozostaje na Androidzie.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  read -erp 'Katalog wcześniejszego odzysku zawierający capture.zip i original/: ' kb3_recovery
+  kb3_recovery=$(cd "$kb3_recovery" && pwd -P)
+  [[ -f "$kb3_recovery/capture.zip" && -f "$kb3_recovery/original/kb3_forward_m0.sqlite" ]]
+  kb3_work=$(mktemp -d "$HOME/KB3/private/m0-activate.XXXXXXXX")
+  git clone --depth 1 --filter=blob:none --sparse --branch main \
+    https://github.com/karolbarankiewicz1984-ui/kb-score-3.git "$kb3_work/code"
+  cd "$kb3_work/code"
+  git sparse-checkout set scripts src config migrations data/forward_m0 \
+    data/forecasts/m0_shadow_1x2 data/pit_sidecar/m0_postmatch \
+    data/pit_sidecar/pitchapi_three_league_daily
+  KB3_ACTIVATE_PYTHON="$HOME/KB3/venv/bin/python" bash scripts/kb3_activate_m0_store.sh \
+    "$kb3_recovery/original/kb3_forward_m0.sqlite" "$kb3_recovery/capture.zip"
+)
+```
+
+Jeśli lokalne nazwy plików się różnią, użyj bloku #225 poniżej, który pozwala podać obie ścieżki. Po błędzie push sprawdź, czy wskaźnik dotarł. Gdy wskaźnik jest na main, potwierdź odczyt, sekret i zmienną przed wznowieniem wypisanych workflow. Gdy go brak, przywróć wcześniej aktywne workflow z listy. Ewentualny rollback po uruchomieniu wymaga zachowania i odczytu bieżącego wskaźnika i pełnego porównania nowszych wierszy. Pliki źródłowe i poprzednie bloki pozostają dostępne. Końcowy komunikat sukcesu i liczniki ustalają moment przełączenia. Pierwszy naturalny run jest odrębnym odbiorem.
+
 ## 15.12.2026 — uzgodnienie odzyskanej SQLite i aktywacja z UserLAnd
 
 Odzysk na telefonie jest już zaliczony. Potwierdzono `main` `abf0fcd1be13259dd4c053f9799eca41a5ba4437`. Plik SQLite jest identyczny z obrazem dopisanym przez `8aeb00f8`, SHA-256 `8f28216dcba43b05118f57a9cf354e38f7a689527786eb8e56886b3fb817a3d9`. Kontrola forecast JSON na main zwróciła 169 zgodnych SHA. Sprawdzono dokładnie trzy nowe wiersze z receipt postmatch, ich SHA, powiązania z prognozami, szyfrogram, manifest i łańcuch źródeł. [Commit postmatch](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/8aeb00f8efe99d10d412d255c9375ddb53beb8fc)

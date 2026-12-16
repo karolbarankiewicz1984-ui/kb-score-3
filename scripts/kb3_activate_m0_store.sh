@@ -3,6 +3,7 @@
 set -euo pipefail
 umask 077
 export GIT_NO_REPLACE_OBJECTS=1
+unset GH_TOKEN GITHUB_TOKEN
 
 repo=karolbarankiewicz1984-ui/kb-score-3
 storage_repo="$repo-data"
@@ -15,7 +16,10 @@ forecast=data/forecasts/m0_shadow_1x2/2026-12-15/FROZEN_M0_SHADOW_1X2.json
 [[ $(git remote get-url origin) == "https://github.com/$repo.git" && -z $(git status --porcelain) ]]
 expected=$(git rev-parse HEAD)
 [[ $(git ls-remote origin refs/heads/main) == "$expected"$'\trefs/heads/main' ]]
-[[ ! -e $pointer ]]
+if [[ -e $pointer ]] || git cat-file -e "HEAD:$pointer" 2>/dev/null; then
+    echo 'KB3_M0_POINTER_ALREADY_PRESENT' >&2
+    exit 1
+fi
 gh api "repos/$storage_repo" --jq 'select(.private and .visibility == "private" and .default_branch == "main" and .permissions.push) | .full_name' |
     { read -r name && [[ $name == "$storage_repo" ]]; }
 
@@ -57,7 +61,7 @@ resume() {
     local status=$? workflow
     unset KB3_M0_PRIVATE_TOKEN
     if [[ $published == true && $ready != true ]]; then
-        printf '%s\n' 'Wskaźnik opublikowany. Wznów poniższe workflow dopiero po odczycie zmiennej true i potwierdzeniu sekretu.' >&2
+        printf '%s\n' 'Sprawdź, czy push dotarł. Jeżeli wskaźnik jest na main, potwierdź zmienną true i sekret przed wznowieniem workflow.' >&2
         printf '%s\n' "${paused[@]}" >&2
         exit 1
     fi
@@ -67,6 +71,9 @@ resume() {
             status=1
         fi
     done
+    if [[ $status == 0 && $ready == true ]]; then
+        printf '%s\n' 'KB3_M0_PRIVATE_STORAGE_ACTIVATED'
+    fi
     exit "$status"
 }
 trap resume EXIT
@@ -111,4 +118,3 @@ gh variable set KB3_M0_PRIVATE_STORAGE_AUTHORIZED --body true --repo "$repo"
 remote_blob=$(gh api "repos/$repo/contents/$pointer?ref=main" --jq .sha)
 [[ $remote_blob == "$(git rev-parse HEAD:"$pointer")" ]]
 ready=true
-printf '%s\n' 'KB3_M0_PRIVATE_STORAGE_ACTIVATED'

@@ -1,5 +1,11 @@
 # KB Score 3.0 — ZMIANY I DECYZJE
 
+## 16.12.2026 UTC — korekta publikacji Step17 i kontrola aktywacji M0
+
+Sprawdzono #208–225 i main `3bcf4212d20e184784e44dd013dac9a9212c9e86`. Run `49702889092` zaczął się 02:35:43 UTC, zarezerwował 16.12 i otrzymał sekret z inną dobą. Receipt ma 31/33 wywołań, 197 zweryfikowanych meczów xG, +7 obserwacji i 8/8 lig. Przyczyna braku aktualnej publikacji wymaga śladu telefonu z czasu runu. PR #226, commit `0ea369c710409908ae920d8d653844448a7ea2ba`, dodaje publikację po północy w istniejącej pętli, warunkowe ponowienie i weryfikację wieku źródła. Nie zmieniono harmonogramów, budżetu, modeli ani zamrożeń. GATE16 i GATE17 pozostają PENDING. Android/UserLAnd pozostaje jedynym hostem A8/A9.
+
+Po aktualizacji aktywator M0 zgłasza sukces dopiero po odczycie wskaźnika i przywróceniu workflow. Main ma nadal 447 cech, 169 prognoz i 169 rozliczeń, integralność i FK OK. Brak wskaźnika. Seed z #225 wymaga lokalnej kontroli 450/172/169/3 i prywatnego odczytu właściciela. Regresja 408 testów PASS, w tym GATE08, rzeczywiste wiersze z dwóch obrazów main i emulacja prywatnego odczytu. Bez ponawiania odzysku lub zapytań PitchAPI. Do wykonania pozostają wdrożenie poprawki na telefonie, aktywacja magazynu i odbiór kolejnego naturalnego cyklu. [Dowody i polecenia UserLAnd](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md#16122026-utc--step17-na-granicy-doby-i-odbiór-aktywacji-sqlite)
+
 ## 15.12.2026 — odzyskanie kopii, migracja i panel właściciela
 
 Scalono #219–222. [Aktywny rejestr z dowodami i procedurą](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md) zawiera wyniki prób odtworzenia, testy, ograniczenia i następne działania. Weryfikacja prywatnego magazynu, przełączenie writera, rzeczywiste rozliczenia A8/A9, HTTPS na urządzeniach i obserwacja 48 godzin pozostają otwarte. Bez zmian ADR, modeli, TEST, limitów i bramek.
