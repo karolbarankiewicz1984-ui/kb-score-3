@@ -4,11 +4,15 @@
 
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
-- Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan, rzeczywiste limity i poprawność autoryzacji jeszcze niezweryfikowane; żadnego klucza nie pozyskano do czatu ani repozytorium.
+- Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
 - Kierunek rekomendowany po rozmowie: Local First na OPPO Find X9 Pro (UserLAnd): dane, obliczenia, trening lekkich modeli, prognozy, rozliczenia i panel lokalnie. Brak nowego serwera/VPS; GitHub głównie kod i dokumentacja. Pełne przeniesienie obecnych zadań GitHub Actions wymaga odrębnego planu, weryfikacji bibliotek ARM64 i odbioru ciągłości; nie wyłączać działających workflow na tym etapie.
-- Następny etap R11a: lokalny sekret w `~/KB3/private/soccer-data.key` (tryb 0600, bez Git i logów); pojedynczy test GET `https://api.soccer-data.co/v1/competitions?per_page=1` z nagłówkiem `X-Api-Key` zgodnie z [dokumentacją](https://soccer-data.co/docs/authentication). Klucz wprowadza właściciel lokalnie, bez echa. HTTP 200 potwierdza autoryzację, nie pełne pokrycie ani plan. Test nie jest jeszcze wykonany.
+- Następny etap R11a: lokalny sekret w `~/KB3/private/soccer-data.key` (tryb 0600, bez Git i logów); pojedynczy test GET `https://api.soccer-data.co/v1/competitions?per_page=1` z nagłówkiem `X-Api-Key` zgodnie z [dokumentacją](https://soccer-data.co/docs/authentication). Klucz wprowadza właściciel lokalnie, bez echa. HTTP 200 potwierdza autoryzację, nie pełne pokrycie ani plan. Test wykonany przez właściciela na OPPO/UserLAnd 16.12.2026 o 21:41 CET: screenshot `HTTP: 200` oraz `SOCCER DATA API: OK`, skrypt zakończył się bez błędu; zapis lokalnego sekretu potwierdzony pośrednio przez wykonanie skryptu. Nie pobrano ani nie ujawniono klucza. R11a ZAKOŃCZONY.
 - R11b: po potwierdzeniu dostępu i akceptacji limitu pilotażu mapowanie lig/sezonów, izolowany prywatny cache i mała próbka Ekstraklasy 2023/24–2024/25 oraz meczów wspólnych; sprawdzić xG, sędziów, absencje, statystyki. Rozdzielić identyfikatory źródeł, definicje, czasy dostępności, koszty zapytań. Nie nadpisywać bazy PitchAPI, nie zmieniać budżetu innych źródeł, modeli, formalnych gate ani writera. Brak automatycznej integracji produkcyjnej; surowe dane nie trafiają do publicznego GitHub.
-- Stan: **dostęp zgłoszony, integracja i test oczekują**. Wstępny pilot zamiast kolejnego zakupu.
+- Stan: **dostęp i autoryzacja potwierdzone, kontrolowany pilot i integracja oczekują**. Wstępny pilot zamiast kolejnego zakupu.
+
+### R11b — następny krok (16.12.2026)
+
+Jedno zapytanie do katalogu pokrycia Ekstraklasy: `GET /v1/coverage/leagues/competition_lvmv7dytkozr` (ID potwierdzone w [katalogu dostawcy](https://soccer-data.co/competitions/ekstraklasa), [schemat](https://soccer-data.co/docs/reference/coverage/league)). Zapis prywatnej odpowiedzi na telefonie, wynik liczbowy: sezon, liczba zakończonych meczów oraz pokrycie team_stats, xg, lineups, player_stats dla sezonów 2022/23–2026/27. Pokrycie katalogowe nie dowodzi uprawnienia do faktycznego odczytu ani poprawności indywidualnych obserwacji. Następnie próbki rzeczywistych meczów, kontrola limitu i licencji; nie pobierać hurtowo przed weryfikacją. Na razie bez zmian kodu, modeli, writera, workflow i istniejących danych.
 
 ## 1. Ustalenia i ograniczenia właściciela
 
