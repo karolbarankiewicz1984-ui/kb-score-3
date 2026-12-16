@@ -1,5 +1,9 @@
 # KB Score 3.0 — ZMIANY I DECYZJE
 
+## 16.12.2026 — backup A8/A9 i aktualizacja telefonu do #226
+
+Właściciel potwierdził KB3_BACKUP_OK i KB3_UPDATE_OK o 08:55 CET. Handoff 636/364/272, SHA256 f46534954214fd48959cd2ca0a28d6d6244d366731ca5a26970a8349319ed51c. Zachowano lokalną kopię stanu i konfiguracji. Przypięto 61b6cb5024ba2101491c1097aa83635359a1d10e i uruchomiono istniejącego writera. Nie powtarzać aktualizacji. Pozostaje odbiór pierwszego COMPLETE, publikacji kolejki Step17, zachowania danych i panelu (istniejąca sesja UI mogła nie zostać przeładowana), następnie nowe 48 h. [Dowody i kolejność](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md). GATE16/GATE17 PENDING.
+
 ## 16.12.2026 — odbiór aktywacji prywatnego magazynu M0
 
 Właściciel na Androidzie uzyskał RECONCILE_PASS, SEED_READBACK_PASS i KB3_M0_PRIVATE_STORAGE_ACTIVATED. Niezależnie potwierdzono manifest i commit [03a93a4](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/03a93a42048e8fbc644d30c1c36d1892d67d0199) (07:07:54 UTC). 450 cech, 172 prognozy, 169 rozliczeń, 3 oczekujące. Wznowiono cztery workflow. Nie powtarzać seed/odzysku; odbiór pierwszego naturalnego cyklu nadal otwarty. Ostatni dowód A8/A9 05:55 CET: 636/364/272, 6 cykli, 18048 s, #216. Dalsza kolejność: potwierdzenie bieżącej diagnostyki, zweryfikowany backup lokalny, aktualizacja do merge #226, odczyt kolejki, panel i nowa obserwacja 48 h. [Aktywny rejestr](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md). GATE16/GATE17 PENDING, bez dodatkowych API i zmiany hosta.
