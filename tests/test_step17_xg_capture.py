@@ -130,6 +130,7 @@ class EightXgTests(unittest.TestCase):
     wrong=identity(mismatch)
     wrong["away_id"]=wrong["home_id"][:-1]+"Q"
     batch=json.dumps({"schema":"kb3-step17-settlement-priority-v1","day":NOW.date().isoformat(),
+                      "source_host_utc":stamp(NOW - timedelta(hours=4)),
                       "fixtures":[identity(newer),wrong,identity(older)]})
     proceedings=[]
     original=fake.matches.stats
@@ -160,7 +161,11 @@ class EightXgTests(unittest.TestCase):
  def test_empty_batch_reasons_are_distinct(self):
     from src.kb3_p2_settlement_priority import classify_batch, SCHEMA
     batch = {"schema": SCHEMA, "day": NOW.date().isoformat(), "fixtures": []}
+    self.assertEqual(classify_batch(json.dumps(batch), NOW), ([], "SOURCE_HOST_MISSING"))
+    batch["source_host_utc"] = stamp(NOW)
     self.assertEqual(classify_batch(json.dumps(batch), NOW), ([], "NO_DUE_FIXTURES"))
+    batch["source_host_utc"] = stamp(NOW - timedelta(hours=36))
+    self.assertEqual(classify_batch(json.dumps(batch), NOW), ([], "SOURCE_EXPIRED"))
     batch["source_host_utc"] = stamp(NOW - timedelta(hours=1))
     self.assertEqual(classify_batch(json.dumps(batch), NOW, latest_source_observed=NOW),
                      ([], "SOURCE_BEHIND"))
@@ -190,6 +195,7 @@ class EightXgTests(unittest.TestCase):
     fake=native_priority_client()
     matches=[m for m in fake.rows[("POL","2026/2027")] if m["status"]=="finished"][:2]
     batch=json.dumps({"schema":"kb3-step17-settlement-priority-v1","day":NOW.date().isoformat(),
+                      "source_host_utc":stamp(NOW - timedelta(hours=4)),
                       "fixtures":[{"scope":"POL","match_id":m["id"],"home_id":m["home_team"]["id"],
                                    "away_id":m["away_team"]["id"],"kickoff_utc":m["time_utc"]}
                                   for m in matches]})

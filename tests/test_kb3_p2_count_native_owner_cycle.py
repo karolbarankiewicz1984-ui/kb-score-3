@@ -9,7 +9,7 @@ from urllib.error import URLError
 
 from scripts.kb3_p2_native_host_bridge import ProofStore,latest_source,source_records,stamp,publish,write_once
 from scripts.kb3_p2_native_owner_cycle import (atomic, continuity, cycle, locked, publish_step17_queue,
-                                                run, reviews, a7_fits_match)
+                                                run, reviews, a7_fits_match, follow, step17_batch)
 from scripts.kb3_p2_native_settlement import priority_fixtures
 from src.kb3_p2_settlement_priority import SCHEMA, due_batch
 from src.kb3_p2_count_research import Observation,digest
@@ -25,8 +25,8 @@ class Step17QueuePublisherTests(unittest.TestCase):
         with TemporaryDirectory() as td:
             path = Path(td)
             config = {"state": td, "step17_publish_with_gh": True}
-            fixture = {"scope": "POL", "match_id": "m_example", "home_id": "t_home",
-                       "away_id": "t_away", "kickoff_utc": stamp(T - timedelta(days=2))}
+            fixture = {"scope": "POL", "match_id": "m_123456", "home_id": "t_123456",
+                       "away_id": "t_123457", "kickoff_utc": stamp(T - timedelta(days=2))}
             report = {"status": "COMPLETE", "as_of": stamp(T), "source_host_utc": stamp(T),
                       "settlement_queue": {"example": {"fixture": fixture, "verified_finish": True,
                           "markets": {"freeze": "FINISHED_STATS_UNAVAILABLE"}, "last_fetch": None}}}
@@ -53,7 +53,7 @@ class Step17QueuePublisherTests(unittest.TestCase):
                 self.assertNotIn("GH_TOKEN", send.call_args.kwargs["env"])
                 self.assertNotIn("GITHUB_TOKEN", send.call_args.kwargs["env"])
                 self.assertEqual(json.loads(send.call_args.kwargs["input"])["fixtures"], [fixture])
-                self.assertEqual(set(json.loads(marker.read_text())), {"day", "batch_sha256"})
+                self.assertEqual(json.loads(marker.read_text())["published_at_utc"], stamp(T))
 
                 tomorrow = T + timedelta(days=1)
                 clock.return_value = tomorrow
@@ -61,6 +61,82 @@ class Step17QueuePublisherTests(unittest.TestCase):
                 self.assertEqual(send.call_count, 2)
                 empty = json.loads(send.call_args.kwargs["input"])
                 self.assertEqual((empty["day"], empty["fixtures"]), (tomorrow.date().isoformat(), []))
+
+    def test_follow_publishes_at_midnight_retries_and_deduplicates_after_restart(self):
+        midnight = T.replace(hour=0) + timedelta(days=1)
+        start = midnight - timedelta(seconds=15)
+        with TemporaryDirectory() as td:
+            state = Path(td)
+            config = {"state": td, "step17_publish_with_gh": True}
+            tick = 0
+            attempts = []
+            fixture = {"scope": "POL", "match_id": "m_123456", "home_id": "t_123456",
+                       "away_id": "t_123457", "kickoff_utc": stamp(start - timedelta(days=2))}
+
+            def clock():
+                return start + timedelta(seconds=tick)
+
+            def sleep(seconds):
+                nonlocal tick
+                tick += seconds
+                if tick >= 90:
+                    raise KeyboardInterrupt
+
+            def report(config, *, backfill):
+                return {"status": "COMPLETE", "as_of": stamp(clock()),
+                        "source_host_utc": stamp(start - timedelta(hours=2)),
+                        "settlement_queue": {"example": {"fixture": fixture, "verified_finish": True,
+                             "markets": {"freeze": "FINISHED_STATS_UNAVAILABLE"}, "last_fetch": None}},
+                        "provider_api_calls": 0}
+
+            def send(*args, **kwargs):
+                attempts.append(json.loads(kwargs["input"]))
+                if len(attempts) == 2:
+                    raise subprocess.TimeoutExpired("gh", 30)
+
+            target = "scripts.kb3_p2_native_owner_cycle"
+            with patch(f"{target}.now", side_effect=clock), patch(f"{target}.time.monotonic", lambda: tick), \
+                    patch(f"{target}.time.sleep", side_effect=sleep), patch(f"{target}.run", side_effect=report) as cycle, \
+                    patch(f"{target}.subprocess.run", side_effect=send), patch("builtins.print"):
+                with self.assertRaises(KeyboardInterrupt):
+                    follow(config)
+                self.assertEqual(cycle.call_count, 1)
+                self.assertEqual(attempts[1], attempts[2])
+                from src.kb3_p2_settlement_priority import classify_batch
+                delayed = midnight + timedelta(hours=2, minutes=36)
+                self.assertEqual(classify_batch(json.dumps(attempts[0]), delayed), ([], "UTC_DAY_MISMATCH"))
+                self.assertEqual(classify_batch(json.dumps(attempts[2]), delayed), ([fixture], "ELIGIBLE"))
+                with self.assertRaisesRegex(ValueError, "DAY_OUT_OF_RANGE"):
+                    step17_batch(report(config, backfill=False), delayed.date() + timedelta(days=1), clock())
+                marker = json.loads((state / "step17-queue-published.json").read_text())
+                self.assertEqual(marker["day"], midnight.date().isoformat())
+                self.assertEqual(marker["published_at_utc"], stamp(midnight + timedelta(minutes=1)))
+                with self.assertRaises(KeyboardInterrupt):
+                    follow(config)
+                self.assertEqual(cycle.call_count, 2)
+                self.assertEqual(len(attempts), 3)
+
+    def test_follow_after_suspend_does_not_publish_stale_report(self):
+        with TemporaryDirectory() as td:
+            tick = 0
+            def clock():
+                # Wall clock advanced overnight while monotonic and the worker paused.
+                return T.replace(hour=23) if tick == 0 else T.replace(hour=3) + timedelta(days=1)
+            def sleep(seconds):
+                nonlocal tick
+                tick += seconds
+                if tick >= 30:
+                    raise KeyboardInterrupt
+            report = {"status": "COMPLETE", "as_of": stamp(clock()), "source_host_utc": stamp(clock()),
+                      "settlement_queue": {}, "provider_api_calls": 0}
+            target = "scripts.kb3_p2_native_owner_cycle"
+            with patch(f"{target}.now", side_effect=clock), patch(f"{target}.time.monotonic", lambda: tick), \
+                    patch(f"{target}.time.sleep", side_effect=sleep), patch(f"{target}.run", return_value=report), \
+                    patch(f"{target}.subprocess.run") as send, patch("builtins.print"):
+                with self.assertRaises(KeyboardInterrupt):
+                    follow({"state": td, "step17_publish_with_gh": True})
+                send.assert_called_once()
+                self.assertEqual(json.loads(send.call_args.kwargs["input"])["day"], T.date().isoformat())
 
     def test_existing_optional_token_config_still_overrides_gh_auth(self):
         with TemporaryDirectory() as td:

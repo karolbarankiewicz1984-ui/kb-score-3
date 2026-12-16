@@ -10,7 +10,7 @@ from scripts.kb3_p2_native_host_bridge import (
     REPO, ProofStore, gh_token, latest_cached_source, latest_source, publish, source_records, stamp, now, write_once,
 )
 from scripts.kb3_p2_native_settlement import priority_fixtures, queue_totals, reconcile
-from src.kb3_p2_settlement_priority import MAX_IDENTITIES, SCHEMA
+from src.kb3_p2_settlement_priority import MAX_IDENTITIES, MAX_SOURCE_AGE, SCHEMA
 from scripts.kb3_p2_native_retro_train import checked_cohort, evaluate, count_nll
 from scripts.kb3_p2_source_audit import ROOT
 from src.kb3_p2_native_forward import NativeResearch, NativeLedger, FIELDS
@@ -320,32 +320,41 @@ def run(config, *, backfill=False, archive_only=False):
 
 
 
-def step17_batch(report, day, at):
-    require(report.get("status") == "COMPLETE" and "settlement_queue" in report
+def fresh_step17_report(report, at):
+    return (report.get("status") == "COMPLETE" and "settlement_queue" in report
+            and not report.get("archive_only")
             and timedelta(0) <= at - as_utc(report["as_of"]) < timedelta(hours=3)
-            and timedelta(0) <= at - as_utc(report["source_host_utc"]) < timedelta(hours=36)
-            and not report.get("archive_only"),
-            "SETTLEMENT_QUEUE_REQUIRES_FRESH_COMPLETE_SOURCE")
-    require(at.date() <= day <= at.date() + timedelta(days=1),
+            and timedelta(0) <= at - as_utc(report["source_host_utc"]) < MAX_SOURCE_AGE)
+
+
+def step17_batch(report, day, at):
+    require(fresh_step17_report(report, at), "SETTLEMENT_QUEUE_REQUIRES_FRESH_COMPLETE_SOURCE")
+    require(day == at.date(),
             "SETTLEMENT_PRIORITY_DAY_OUT_OF_RANGE")
     return {"schema": SCHEMA, "day": day.isoformat(),
             "source_host_utc": report["source_host_utc"],
             "fixtures": priority_fixtures(report["settlement_queue"], at)[:MAX_IDENTITIES]}
 
 
-def publish_step17_queue(config, report):
+def step17_publication_enabled(config):
+    return bool(config.get("step17_publish_with_gh") is True or config.get("step17_secret_token_file"))
+
+
+def publish_step17_queue(config, report, *, at=None):
     """Publish the current UTC batch from the existing scheduled local worker."""
     token_file = config.get("step17_secret_token_file")
-    use_gh_session = config.get("step17_publish_with_gh") is True
-    if not (use_gh_session or token_file) or report["status"] != "COMPLETE":
+    if not step17_publication_enabled(config) or report["status"] != "COMPLETE":
         return
-    at = now()
+    at = at if at is not None else now()
     batch = step17_batch(report, at.date(), at)
     state = Path(config["state"]).resolve()
     marker = state / "step17-queue-published.json"
     receipt = {"day": batch["day"], "batch_sha256": digest(batch)}
-    if marker.is_file() and read(marker) == receipt:
-        return
+    if marker.is_file():
+        previous = read(marker)
+        require(date.fromisoformat(previous["day"]) <= at.date(), "STEP17_PUBLICATION_CLOCK_ROLLBACK")
+        if all(previous.get(field) == value for field, value in receipt.items()):
+            return
     env = os.environ.copy()
     # Prefer the stored gh session over inherited token overrides in session mode.
     env.pop("GH_TOKEN", None)
@@ -362,8 +371,10 @@ def publish_step17_queue(config, report):
     subprocess.run(["gh", "secret", "set", "KB3_STEP17_SETTLEMENT_BATCH", "--repo", REPO],
                    input=canonical(batch), env=env,
                    capture_output=True, check=True, timeout=30)
+    receipt["published_at_utc"] = stamp(now())
     atomic(marker, receipt)
     print(json.dumps({"status": "STEP17_QUEUE_PUBLISHED", "day": batch["day"],
+                      "published_at_utc": receipt["published_at_utc"],
                       "fixtures": len(batch["fixtures"])}), flush=True)
 
 
@@ -407,37 +418,55 @@ def follow(config):
         atomic(evidence_path, evidence)
         next_run = 0.0
         last_start = float("-inf")
+        queue_report = None
+        published_day = None
+        next_publish = 0.0
         while True:
             requested = request_path.is_file()
-            if time.monotonic() >= next_run or (requested and time.monotonic() - last_start >= 60):
+            tick = time.monotonic()
+            scheduled = tick >= next_run
+            complete = False
+            if scheduled or (requested and tick - last_start >= 60):
                 request_path.unlink(missing_ok=True)
                 atomic(state / "worker" / "heartbeat.json", {"phase": "RUNNING", "as_of": stamp()})
                 last_start = time.monotonic()
                 # Preserve the hourly full cycle even under repeated manual requests.
-                scheduled = last_start >= next_run
-                complete = False
+                queue_report = None
                 try:
                     status = run(config, backfill=not scheduled)
                     complete = status["status"] == "COMPLETE"
                     print(json.dumps({k: status[k] for k in ("status", "as_of", "provider_api_calls")}),
                           flush=True)
-                    if scheduled:
-                        try:
-                            publish_step17_queue(config, status)
-                        except (OSError, ValueError, subprocess.SubprocessError) as exc:
-                            complete = False
-                            print("STEP17_QUEUE_PUBLISH_FAILED", safe_error(exc),
-                                  file=sys.stderr, flush=True)
+                    if complete:
+                        queue_report = status
+                        if scheduled:
+                            published_day = None
+                            next_publish = 0.0
                     try:
                         refresh_teams(config, status)
                     except Exception as exc:
                         print("TEAM_MAP_REFRESH_FAILED", safe_error(exc), file=sys.stderr, flush=True)
                 except Exception as exc:
                     print(safe_error(exc), file=sys.stderr, flush=True)
-                if scheduled:
-                    evidence = continuity(evidence, now(), time.monotonic(), complete)
+            at = now()
+            if (queue_report is not None and step17_publication_enabled(config)
+                    and published_day != at.date() and time.monotonic() >= next_publish):
+                try:
+                    if not fresh_step17_report(queue_report, at):
+                        queue_report = None
+                        raise ValueError("SETTLEMENT_QUEUE_REQUIRES_FRESH_COMPLETE_SOURCE")
+                    publish_step17_queue(config, queue_report, at=at)
+                    published_day = at.date()
+                except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                    complete = False
+                    evidence = continuity({}, at, time.monotonic(), False)
                     atomic(evidence_path, evidence)
-                    next_run = last_start + 3600
+                    next_publish = time.monotonic() + 60
+                    print("STEP17_QUEUE_PUBLISH_FAILED", safe_error(exc), file=sys.stderr, flush=True)
+            if scheduled:
+                evidence = continuity(evidence, now(), time.monotonic(), complete)
+                atomic(evidence_path, evidence)
+                next_run = last_start + 3600
             atomic(state / "worker" / "heartbeat.json", {"phase": "IDLE", "as_of": stamp()})
             time.sleep(15)
 
@@ -450,12 +479,13 @@ def inspect_state(config, export_day=None):
     snapshot = json.loads(project(state))
     if export_day is None:
         marker = state / "step17-queue-published.json"
-        status = {"enabled": bool(config.get("step17_publish_with_gh") is True
-                                  or config.get("step17_secret_token_file")),
+        status = {"enabled": step17_publication_enabled(config),
                   "published_for_current_utc_day": False}
         if marker.is_file():
-            day = date.fromisoformat(read(marker)["day"])
-            status.update(last_published_day=day.isoformat(), published_for_current_utc_day=day == now().date())
+            receipt = read(marker)
+            day = date.fromisoformat(receipt["day"])
+            status.update(last_published_day=day.isoformat(), published_for_current_utc_day=day == now().date(),
+                          last_published_at_utc=receipt.get("published_at_utc"))
         return {"step17_publication": status, **{k: snapshot[k] for k in (
             "as_of", "source_host_utc", "last_attempt", "worker", "synchronization_error",
             "archive_only", "frozen", "settled", "pending",
