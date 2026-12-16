@@ -1,5 +1,9 @@
 # KB Score 3.0 — ZMIANY I DECYZJE
 
+## 16.12.2026 — odbiór pierwszego cyklu po aktualizacji Android
+
+09:55 CET: #226, COMPLETE, active/IDLE, brak błędów synchronizacji, 636/364/272 i oba inventory SHA zgodne z handoff. Zachowanie danych PASS. Znacznik Step17 wskazuje 16.12 UTC, ale published_at=null — odbiór nowego uploadu i naturalnego Step17 pozostaje otwarty. Nowy continuity.since 07:44:18 UTC, jeden COMPLETE i 0 s, 48 h niezaliczone. Panel ma sesję z 11.12; odbiór lub odświeżenie wyłącznie panelu, bez restartu writera. [Aktywny rejestr](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md). Nie powtarzać backupu ani aktualizacji. GATE16/GATE17 PENDING.
+
 ## 16.12.2026 — backup A8/A9 i aktualizacja telefonu do #226
 
 Właściciel potwierdził KB3_BACKUP_OK i KB3_UPDATE_OK o 08:55 CET. Handoff 636/364/272, SHA256 f46534954214fd48959cd2ca0a28d6d6244d366731ca5a26970a8349319ed51c. Zachowano lokalną kopię stanu i konfiguracji. Przypięto 61b6cb5024ba2101491c1097aa83635359a1d10e i uruchomiono istniejącego writera. Nie powtarzać aktualizacji. Pozostaje odbiór pierwszego COMPLETE, publikacji kolejki Step17, zachowania danych i panelu (istniejąca sesja UI mogła nie zostać przeładowana), następnie nowe 48 h. [Dowody i kolejność](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md). GATE16/GATE17 PENDING.
