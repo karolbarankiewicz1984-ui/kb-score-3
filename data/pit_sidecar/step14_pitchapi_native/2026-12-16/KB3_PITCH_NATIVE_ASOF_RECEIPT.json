@@ -1,0 +1,23 @@
+{
+  "captured_asof_later_future_targets_only": true,
+  "captured_at_utc": "2026-12-16T00:45:30.753634Z",
+  "ciphertext_sha256": "febcf1c4c4e2138a78b5b3aa87bbb598887c33288e911a92e816f8b65d3ca9ea",
+  "finished_prior_match_shot_stats_pairs_observed": 2,
+  "fixture_source_snapshot_sha256": "1e823aa3bfe88eb22e07651366fc139ab63f14ca0ace22ba03e9a961d41994a3",
+  "full_source_payloads_encrypted_with_existing_owner_PUBLIC_key": true,
+  "future_target_schedules_in_sealed_original": 4,
+  "gate14_pass": false,
+  "native_shot_stat_side_identity_checked": 2,
+  "old_2023_2025_original_PIT_recovered": false,
+  "owner_private_RSA_key_needed_in_Github": false,
+  "provider_call_count": 6,
+  "provider_call_hard_ceiling": 6,
+  "provider_original_first_publication_known": false,
+  "real_network_observation_ended_utc": "2026-12-16T00:45:30.738680Z",
+  "real_network_observation_started_utc": "2026-12-16T00:45:29.476029Z",
+  "real_train_M1_allowed": false,
+  "schema": "kb3-step14-C-prospective-PitchAPI-real-as-observed-receipt-v1",
+  "season": "2026/2027",
+  "source_archive_chain_sha256": "508ef979a9c9ceb4299546fd230fe727fe729007e423b6cea930dc9609ef0be5",
+  "target_results_written_as_public_values": false
+}
