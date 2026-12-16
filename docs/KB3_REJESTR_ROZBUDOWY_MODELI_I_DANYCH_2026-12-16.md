@@ -1,0 +1,107 @@
+# KB3 — rejestr rozbudowy modeli, TOP i źródeł danych
+
+**Utworzono: 16.12.2026 (Europe/Warsaw).** Rejestr projektowy, żywy dokument — aktualizować po każdej decyzji, badaniu, zakupie lub wdrożeniu. Nie zastępuje formalnego planu 29 kroków ani [rejestru operacyjnego](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md). Decyzje o nowych modelach pozostają oddzielone od bieżącej eksploatacji.
+
+## 1. Ustalenia i ograniczenia właściciela
+
+- Cel: większa sprawdzona skuteczność i wiarygodność prawdopodobieństw, dzienna zakładka **TOP KB3** w panelu. Priorytet piłka nożna i rynki użyteczne: 1X2, podwójna szansa, bramki, BTTS, faule, kartki, rożne, strzały; pozostałe tylko po weryfikacji kontraktów rynkowych.
+- TOP: przed kickoff, dzień Europe/Warsaw, proponowany próg prawdopodobieństwa 67% (nie udokumentowana trafność ani ocena 67/100), sprawdzenie zgodności kierunków modeli, maks. 3 propozycje na mecz, bez wymuszania liczby. Kurs >=1,20 tylko jeśli realny, zweryfikowany dla dokładnego rynku, bukmachera, linii, okresu i selekcji. Bez kursu osobna lista badawcza, nie lista zweryfikowanych ofert. Nie traktować korelacji między rynkami jako niezależnych zdarzeń.
+- Telefon OPPO Find X9 Pro + Android/UserLAnd pozostaje jedynym aktywnym writerem A8/A9. Trening cięższych challengerów w izolacji (np. istniejący GitHub Actions w granicach limitów), bez nowego VPS i bez restartu writera w trakcie odbioru ciągłości. Model, parametry, budżety, chroniony TEST i niezmienne księgi nietknięte.
+- Nie zatwierdzono żadnego zakupu, subskrypcji ani dodatkowych płatnych wywołań. Pierwsze prace offline. Korzystać z aktualnych źródeł i istniejących kontraktów; nie duplikować kodu/research PR. P0 rozliczenia i odbiór #226 oraz #227 nadal priorytetem. Nie obchodzić guardów.
+- Do czasu dowodu na niezależnych zamrożeniach każdy nowy model/zmiana wagi/kalibrator jest RESEARCH/SHADOW. Brak automatycznej promocji Championa.
+
+## 2. Inwentaryzacja danych (potwierdzony punkt odniesienia)
+
+Odczyt [raportu 16.12 — 7688 obserwacji](../data/pit_sidecar/historical_multistat/2026-12-16/run-49816880588-1-summary/ROLLING_AFTER_RECHECK.json) i [podsumowania pozyskania](../data/pit_sidecar/historical_multistat/2026-12-16/run-49816880588-1-summary/ACCELERATED_CAPTURE_REPORT.json): 9038 zindeksowanych zakończonych meczów; 7688 z obserwacjami statystyk; 1350 bez statystyk; 6841 zweryfikowanych xG w archiwum retrospektywnym; 847 niezweryfikowanych (w tym 846 rozbieżności shots vs stats). 8 krajowych lig (BEL/ESP/FRA/GER/ITA/NED/POL/TUR) + UCL.
+
+| Pole obu drużyn | Kompletne rekordy |
+|---|---:|
+| Faule, rożne, strzały ogółem/celne/niecelne, czerwone kartki | po 7688 |
+| Żółte kartki (po badawczych overlay recheck) | 7264 |
+| Zweryfikowane xG | 6841 |
+| Pozostałe: spalone, obrony, podania, przechwyty, strzały z pola karnego i spoza | dostępne w raporcie źródłowym |
+
+| Pary obu drużyn z pełnym oknem | last5 | last10 | last15 |
+|---|---:|---:|---:|
+| Core (strzały, faule, rożne, żółte kartki) | 5583 | 4566 | 3740 |
+| Zweryfikowane xG | 2117 | 685 | 224 |
+
+Dane są **retrospektywne badawcze**, bez potwierdzenia oryginalnego czasu publikacji wszystkich historycznych wartości. Nie certyfikują stricte PIT. UCL ma ograniczone pokrycie pełnych okien (10 core5/284), POL: 374 obserwacje, 228 core5, 69 xG5; brak katalogu POL 2023/24 i 2024/25 wg istniejącego raportu. Oddzielać sezony i dostawców, bez uzupełniania braków zerami.
+
+Inne rozłączne zakresy dowodów, **nie sumować ksiąg**:
+- M0 trzy ligi: manifest prywatny po migracji 172 prognozy / 169 rozliczeń / 3 pending; odzysk obserwacji 16.12 i pierwszy naturalny cykl otwarte.
+- M0-720 8 lig: [receipt 16.12](../data/pit_sidecar/m0_720_eight/2026-12-16/settle-034559295589/RECEIPT.json) 431 rozliczeń / 63 oczekujące; oddzielne FIT/HOLDOUT i gate.
+- A8/A9: potwierdzone 636 frozen / 364 settled / 272 pending rano 16.12; zapisy rynku, nie niezależne mecze. Odczyt słownika 19:28: 169 nazw, 148/148 drużyn z ledgeru, 37 dojrzałych pending, 36 potwierdzonych finished w cache, 0 statystyk w odpowiednich receipts, 0 provider calls. Nie przesądza, że dostawca w ogóle nie ma tych statystyk. Odbiór nazw w panelu jeszcze należy potwierdzić.
+- [Step17 16.12](../data/pit_sidecar/step17_native_xg_eight/2026-12-16/XG_READINESS_RECEIPT.json): 197 zweryfikowanych xG prospektywnego źródła, 0/31 pełnych par xG last5, 31/33 calls; kolekcja priorytetowa 0 prób (UTC_DAY_MISMATCH). #226 naprawa publikacji kolejki wymaga naturalnego odbioru. 33 to wewnętrzny limit konkretnego workflow, nie dowód limitu dostawcy/konta.
+- [Ablacja xG5 na 627 tych samych meczach](../data/audits/step17_xg5_ablation/STEP17_XG5_ABLATION_49758837204_1.json): bez xG 50,24% top1, Brier sum3 0,613614, LL 1,024370; z xG 49,12%, Brier 0,613956, LL 1,025323; ECE5 niższe z xG. Badanie retrospektywne, nie sukces produkcyjny. Nie powtarzać identycznej ablacji w nowym kodzie.
+
+## 3. Istniejące mechanizmy i kolejność prac
+
+Poisson i Negative Binomial (A8/A9), M0, Elo-only, CatBoost no-xG działają/badawczo zbierają porównania; V3-R, xG5 i ensemble wciąż badawcze/zależne od danych. Wykorzystać istniejące narzędzia audytu, kalibracji, freeze, last5/10/15, ledger rynkowy, split i porównania; **nie duplikować** #181, #190, GATE16/GATE17, historycznych badań V3-R, testów i mapowania.
+
+| ID | Zadanie | Stan / zależności |
+|---|---|---|
+| R00 | Stabilność i rozliczenia: źródło + kolejka + zachowanie historii | W TRAKCIE w rejestrze głównym; odbiór naturalny, nie powtarzać migracji |
+| R01 | Audyt 7688 historycznych obserwacji + dostępność przy rzeczywistych cutoff; kontrola chronionego TEST i definicji | DO ZROBIENIA — rozszerzyć istniejący audyt, zero API; zidentyfikować braki per liga/rynek/okno |
+| R02 | Wspólny zbiór cech chronologicznych (core5/10/15, home/away, siła rywala, forma) | DO ZROBIENIA — wykorzystać istniejące cechy V3-R, bez redefinicji |
+| R03 | TOP KB3 — oddzielna wersjonowana warstwa prezentacji read-only | DO ZROBIENIA — stopniowo, bez zmian prognoz; warunki z sekcji 1, jawny status kalibracji i brak kursu |
+| R04 | Dixon-Coles + referencyjny dwuwymiarowy Poisson i regresja logistyczna | KANDYDAT — najpierw sprawdzić istniejący code search, potem warianty na wynikach; osobny challenger bramkowy |
+| R05 | Hierarchiczny model count (Poisson/NB, częściowe współdzielenie parametrów lig/drużyn, home/away) | KANDYDAT — A8/A9 oddzielnie: faule, kartki, rożne, strzały; per rynek, braki jawne, dopiero później sędzia |
+| R06 | LightGBM, porównawczo XGBoost na tych samych cechach i podziale | KANDYDAT — alternatywy do istniejącego CatBoost, najpierw proste baseline'y; nie zmieniać champion |
+| R07 | Dynamiczna siła drużyn, decay i korekta siły przeciwników | KANDYDAT — rozszerzyć istniejącego Elo, nie implementować od zera |
+| R08 | Ensemble i selektor per liga/rynek, z regularizacją wag | ISTNIEJĄCY PROTOTYP — najpierw jednolity paired benchmark; żadnych wag dopasowanych na holdout/test |
+| R09 | Kalibracja sigmoid/Platt, temperature (M0 już ma wersję) i izotoniczna | ROZSZERZENIE ISTNIEJĄCEGO — tylko uzasadniona liczebność, rozdzielone fit/holdout, bez autozmian |
+| R10 | Wykrywanie niepewności, drift, korelacje i ochrona przed przeciekiem | ROZSZERZENIE ISTNIEJĄCEGO — analizować też coverage i selekcję TOP; nie liczyć zależnych rynków jako niezależnych |
+| R11 | Rozbudowa danych: sędziowie, składy, absencje, statystyki za 90 minut, xG/advanced, rest days | DO AUDYTU — najpierw aktualny PitchAPI; dodatkowy provider wyłącznie po akceptacji zakupu |
+| R12 | Zweryfikowane historyczne i przedmeczowe ceny, szczególnie Superbet.pl/STS | DO AUDYTU — istniejący OddsPapi MultiModel, legalny współdzielony dostęp, limit, dopasowanie tożsamości i czasu |
+| R13 | Prospektywny benchmark champion/challenger, osobne niezmienne prognozy | WYMAGANY — identyczne mecze i cutoff, prequential/walk-forward, Brier/LL, reliability, coverage, trafność, CI klastrowane po meczu/tygodniu; ROI jedynie chronologicznie zweryfikowane kursy z symulacją, nie gwarancja skuteczności |
+| R14 | Kontrolowana decyzja o promocji i integracji TOP | ZABLOKOWANE do dowodów, ręczna decyzja, bez ingerencji w działający writer przed odbiorem |
+
+Kolejność: R00 i R01, następnie R02/R03 badawczo, R04/R05/R06/R07, R08–R10, R13, dopiero R14. R11/R12 po audycie istniejących źródeł równolegle jako badanie dostępności, nie płatne pobieranie. Oceniać trafność przy identycznym pokryciu oraz ilu przypadków filtr TOP odmawia, nie optymalizować wyłącznie trafności. Istniejące GATE16/17 i 15/29 pozostają bez zmian.
+
+## 4. Rozpoznanie dostawców, 16.12.2026 (oficjalne informacje, nie test konta)
+
+### A. PitchAPI — pierwszy wybór: obecne źródło
+
+- [Aktualny cennik](https://pitchapi.dev/pricing): Free 15 000 req/dzień, bieżący + poprzedni sezon; Pro 4,99 EUR/miesiąc + VAT, deklarowany brak dziennej kwoty, limit trwały 2400 req/min i dostęp do archiwum w ramach faktycznego katalogu (globalnie do 2021); Data 9,99 EUR/miesiąc + VAT z eksportem. Dostawca deklaruje konta sprzed uruchomienia płatnych planów zachowujące **Pro permanentnie**. Nie wiemy, jaki jest stan konkretnego konta właściciela, więc zweryfikować panel/metadata limitów przed zmianą.
+- [Dokumentacja](https://pitchapi.dev/docs) / [bulk exports](https://pitchapi.dev/docs/exports): 16 datasetów NDJSON/Parquet, w tym matches, team/player stats, shots, events, lineups, advanced, heatmaps; 25 zadań eksportu/dzień, 7 dni retencji jobów, limit 2 GiB/plik. Przydatne do hurtowego uzupełniania archiwów za zgodą; nie omijać ograniczeń, licencja/kwoty wspólne dla konta.
+- [Ekstraklasa](https://pitchapi.dev/leagues/ekstraklasa-poland): katalog deklaruje tylko 2025/26 i 2026/27 (612 spotkań), a nie wcześniejsze sezony. Zmiana planu nie tworzy brakujących danych. Dokumentacja lineups odróżnia składy prognozowane od potwierdzonych. Nie potwierdzono kompletnej historii absencji, sędziów ani kursów bukmacherskich.
+- [Warunki](https://pitchapi.dev/terms): deklarują możliwość badań, przechowywania i publikacji pochodnych; mimo tego zachować istniejące prywatne archiwum. SDK/endpoint i nazwy pól sprawdzić w izolacji (stare piny nie muszą obsługiwać nowych eksportów).
+
+**Wniosek:** najpierw weryfikacja rzeczywistego planu i nowej oferty oraz budżetu całego konta, nie zmieniać automatycznie limitu 33. Data za 9,99 EUR/mies. może ułatwić pozyskanie historii bez tysięcy pojedynczych zapytań, ale nie rozwiąże braku starych sezonów POL, PIT, tożsamości ani definicji.
+
+### B. Soccer Data (soccer-data.co) — najbardziej interesujący drugi dostawca do pilotażu
+
+- [Pro i pozostałe plany](https://soccer-data.co/pricing): Pro 4,99 USD pierwszy miesiąc, potem 19 USD/mies., 1000 req/dzień, 5 lat historii; Growth 70 USD/mies., 3000 req/dzień i 10 lat; Business 120 USD/mies., 10 tys./dzień i 10 lat. Ceny deklarowane, faktyczna należność i podatki na stronie płatności, automatyczne odnowienie do weryfikacji.
+- [Zakres danych](https://soccer-data.co/docs/introduction): wyniki, statystyki meczowe i zawodników, mapy strzałów xG, składy, sędziowie oraz [absencje/zawieszenia](https://soccer-data.co/docs/reference/teams/injuries). [Statystyki meczu](https://soccer-data.co/docs/reference/matches/stats) rozróżniają obie strony i okresy, w tym faule, rożne, kartki, strzały ogółem/celne, null. [Sędzia](https://soccer-data.co/docs/reference/matches/referee) możliwy do powiązania z meczem — historyczna kariera sumaryczna zawiera późniejsze mecze, zakaz użycia jako historycznej cechy bez odtworzenia cutoff.
+- [Katalog rozgrywek](https://soccer-data.co/competitions), [Ekstraklasa](https://soccer-data.co/competitions/ekstraklasa) (14.12.2026): statystyki 2020/21–2026/27, xG od 2022/23; dla brakujących 2023/24 99,7% mecze z xG i 2024/25 100% wg deklaracji dostawcy; 306 spotkań w każdym z tych dwóch sezonów. Pro deklaruje 5 lat, sprawdzić realny dostęp. To kandydat do uzupełnienia 612 spotkań katalogowych POL, nie gwarancja 612 poprawnych wierszy. Pokrycie faktyczne wszystkich pól, sędziów/absencji oraz źródłowe definicje wymaga próbki na 9 zakresach.
+- [Kursy](https://soccer-data.co/docs/reference/odds/prematch): Bet365, Paddy Power, BetMGM UK, Pinnacle i Betfair Exchange (zależnie od meczu), starsze przeważnie tylko kursy zamknięcia od jednego operatora, opening od 2026/27. Brak potwierdzenia Superbet.pl/STS; nie uznawać ceny zamknięcia za cenę znaną dawniej niż faktyczny cutoff. 
+- [Warunki](https://soccer-data.co/terms): dozwolone prywatne przechowywanie i pochodne analizy/model outputs przy spełnieniu warunków; zakaz redystrybucji surowych danych. Zachowanie i dalsze wykorzystanie po zakończeniu opłaconego planu zależy od utrzymania otwartego konta; zamknięcie konta kończy licencję. Przed zakupem potwierdzić warunki treningu, prywatnego backupu i długotrwałego użycia; do publicznego GitHub wyłącznie agregaty/pochodne i bez surowych danych. Źródło nie zostało jeszcze przetestowane ani niezależnie zweryfikowane.
+
+**Wniosek:** Pro jest najciekawszym tanim kandydatem na dodatkowe źródło Ekstraklasy, sędziów, absencji i historycznych statystyk. Nie kupować przed akceptacją pilotażu; nie zastępować PitchAPI bez porównania jakości.
+
+### C. Sportmonks — rozbudowane, ale droższe
+
+- [Cennik](https://www.sportmonks.com/football-api/plans-pricing/): Starter 29 EUR/mies. 5 lig, Growth 99 EUR/mies. 30 lig (79 EUR/mies. przy rocznym rozliczeniu); można sprawdzić koszt dodatkowych lig, historyczny dodatek od 29 EUR jednorazowo za dostęp sprzed standardowego trzysezonowego okna. [xG Basic](https://www.sportmonks.com/football-api/xg-data/) 15 EUR/mies. w rozliczeniu rocznym, xG po meczu wystarcza do naszych prognoz prematch; Advanced 159 EUR/mies. w rozliczeniu rocznym niepotrzebny. Wszystko przed VAT; dokładny koszt konfiguracji 9 zakresów w koszyku, bez sumowania miesięcznych i rocznych stawek jako jednolitej oferty. Trial 14 dni ma automatyczne obciążenie po terminie jeśli nie anulowany.
+- Dane meczowe, sędziowie, kontuzje, zawieszenia, składy, zawodnicy. **[Lista xG](https://docs.sportmonks.com/v3/tutorials-and-guides/tutorials/expected/coverage) nie wymienia Ekstraklasy**, a strona xG deklaruje historię od 2024. Nie założyć, że zakup doda xG POL lub wcześniejsze sezony. Potwierdzić dostęp per liga/season.
+- [Premium historical odds](https://docs.sportmonks.com/v3/endpoints-and-entities/endpoints/premium-odds-feed/premium-pre-match-odds/get-all-historical-odds) retencja tylko do 7 dni po rozpoczęciu; nie zastąpi wielosezonowego archiwum. Przed zakupem zweryfikować listę bukmacherów i rynków.
+
+### D. Pozostali
+
+- [API-Football](https://www.api-football.com/pricing) Pro 16 USD/mies. + VAT, 7500 req/dzień; statystyki, wydarzenia, składy i kontuzje, lecz nie potwierdzono odpowiedniego xG, pokrycia/definicji w naszych ligach ani PIT. [Dokumentacja](https://www.api-football.com/documentation-v3) deklaruje jedynie 7 dni historii kursów przedmeczowych. W KB3 wcześniej wycofany jako główne źródło — ewentualnie ponowna ocena celowego dodatku, bez automatycznego powrotu.
+- [Sportradar Soccer Extended](https://developer.sportradar.com/soccer/docs/soccer-api-vs-soccer-extended-api) / [pokrycie per sezon](https://developer.sportradar.com/soccer/docs/soccer-ig-data-coverage-tiers): rozbudowane dane zdarzeń (w tym xG), ale warstwy pokrycia i wycena indywidualnie; nie uzasadniono kosztu w prywatnym projekcie.
+- [Opta/Stats Perform](https://www.statsperform.com/faqs/stats-perform-faqs-betting/) standardy zdarzeń, zaawansowane dane i produkty B2B. Oferta indywidualna; nie jest źródłem gwarantowanych cen Superbet/STS (provider nie publikuje kursów). Nie kupować bez pisemnie potwierdzonego zakresu i kosztu.
+
+### E. OddsPapi — istniejący w MultiModelu
+
+[Dokumentacja cen historycznych](https://oddspapi.io/en/docs/get-historical-odds), [FAQ](https://oddspapi.io/en/faq), [katalog](https://oddspapi.io/en/coverage). Oficjalna FAQ deklaruje historyczne ceny również na Free, niezużywające kwoty; **sprawdzić rzeczywiste konto/kontrakt, wersję endpointu, daty i bukmacherów, nie omijać istniejących limitów 200/250 i nie wykonywać dodatkowych wywołań bez zgody**. Superbet PL istnieje w aktualnym MultiModelu; STS nie potwierdzono. Najpierw legalne współdzielenie już zamrożonych danych oraz mapowanie identycznej tożsamości rynku. Nie traktować kursu z innego bukmachera jako ceny Superbet.
+
+## 5. Kryterium zakupu/pilotażu (wymaga odrębnej decyzji)
+
+1. Sprawdzić aktualny plan PitchAPI i wspólną kwotę konta; zweryfikować istniejący cache, braki per liga/rynek i definicje. **Nie kupować innego API, jeśli to samo źródło uzupełni braki.**
+2. Ewentualny 1-miesięczny test Soccer Data Pro (lub PitchAPI Data jeśli główny problem to masowy eksport) zatwierdzić osobno wraz z ceną po podatku, warunkami odnowienia, budżetem i licencją. Żadna subskrypcja nie została włączona.
+3. Reprezentatywna próbka 9 zakresów, priorytet POL 2023/24 i 2024/25, zaległe mecze A8/A9 z aktualnej prywatnej kolejki oraz wspólne kontrolne mecze PitchAPI: zachować oryginalne chronologiczne dowody; dokładne porównanie home/away, 90 min vs dodatkowy czas, status, czas, goals, faule, rożne, kartki (druga żółta, ławka), strzały ogółem i celne oraz xG (różny model dostawcy), składy/absencje/sędziowie. Przy rozbieżności kwarantanna, nie uśredniać i nie nadpisywać.
+4. Sprawdzić rzeczywisty moment pierwszej publikacji wartości i wersje/korekty; jeśli brak pierwotnego PIT, tylko retrospektywne badania. Historyczny referee career/absencje/lineup snapshot nie mogą zdradzać przyszłości. Zapis nowych obserwacji przed kickoff w osobnym prywatnym archiwum. 
+5. Raport kosztu: przyrost poprawnych unikatowych meczów, pokrycie 90 min i last5/10, liczba możliwych rozliczeń, koszt pozyskania, liczba wywołań, zakres uprawnień, dostęp po zakończeniu planu. Kontynuacja tylko dla realnej wartości względem istniejących danych, w dalszej kolejności test nowego modelu/cechy na rzeczywistych, porównywalnych prognozach. 
+
+**Decyzja robocza:** rozpocząć bez dodatkowych zakupów. Priorytetowo sprawdzić obecne PitchAPI (nowa oferta i możliwość archiwum), a jeśli potrzebny drugi dostawca — Soccer Data Pro jako najciekawszy niedrogi pilot, zwłaszcza dla brakujących sezonów Ekstraklasy i sędziów/absencji. Nadal potrzebne odrębne zweryfikowane kursy Superbet/STS. Nie potwierdzono jednego API zapewniającego wszystkie wymagane dane, ich historyczny PIT, rynki i operatorów w każdej lidze.
