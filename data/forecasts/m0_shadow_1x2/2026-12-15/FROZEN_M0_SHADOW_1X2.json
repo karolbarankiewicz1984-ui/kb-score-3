@@ -1,0 +1,115 @@
+{
+  "actual_derived_forecasts": 3,
+  "actual_generated_utc": "2026-12-15T01:40:32.890687Z",
+  "calibration_status": "NOT_STARTED",
+  "eligible_for_betting_claims": false,
+  "historic_provider_original_PIT_verified": false,
+  "individual_forecasts": [
+    {
+      "away": "Lazio",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1608.36007,
+        "home": 1536.7108
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 1.2244050513167448,
+        "home": 1.3618859201918057
+      },
+      "feature_cutoff_utc": "2026-12-15T01:40:31.995245Z",
+      "feature_sha256": "fe02feaf46e4a4582c31379430b543242e6ff6aae4db9439e81fee42aa9d6d09",
+      "feature_snapshot_id": "c94724de242f868ab984e124f1397e1686b409820ea56f96246f7e8226d587a2",
+      "forecast_sha256": "82e814e718b00c1feca9cd796d5edb57b8429aacaa8079361667e63556197078",
+      "generated_at_utc": "2026-12-15T01:40:32.890687Z",
+      "home": "Frosinone",
+      "kickoff_utc": "2026-12-18T17:30:00Z",
+      "league": "ITA",
+      "match_id": "m_3g9kon",
+      "p_1x2": {
+        "1": 0.40026677837322183,
+        "2": 0.3357511244829073,
+        "X": 0.26398209714387083
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    },
+    {
+      "away": "Werder Bremen",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1464.95624,
+        "home": 1656.02692
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 0.9729477456318604,
+        "home": 1.7138638816795624
+      },
+      "feature_cutoff_utc": "2026-12-15T01:40:31.995245Z",
+      "feature_sha256": "649866832b18fae3a14fe26806d6fb2ce531fa440936f006706a9bb535fd0a26",
+      "feature_snapshot_id": "e0dea53803c4bce7f2ea2a82b168c5d0bd9c25c39f9f8e281a697fc5c486ccb6",
+      "forecast_sha256": "29b08ba04d8ecfd5284ed17d5fe2cdcb7f0fe6850286ade919f12d42afdcdc45",
+      "generated_at_utc": "2026-12-15T01:40:32.890687Z",
+      "home": "Bayern München",
+      "kickoff_utc": "2026-12-18T19:30:00Z",
+      "league": "GER",
+      "match_id": "m_2MOmPS",
+      "p_1x2": {
+        "1": 0.5478729346544645,
+        "2": 0.21339051809106446,
+        "X": 0.23873654725447102
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    },
+    {
+      "away": "Inter",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1655.37578,
+        "home": 1423.73188
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 1.4083944320092057,
+        "home": 1.1839723035692182
+      },
+      "feature_cutoff_utc": "2026-12-15T01:40:31.995245Z",
+      "feature_sha256": "9383518b294be683c09586fc2f27f941f5a29d57d1fd3a3b0cd463ac87a5cae9",
+      "feature_snapshot_id": "a98c65fbaa0fdb34361d044e7c95893b7b1f650f7c5b494d1d9d2d3f462c7484",
+      "forecast_sha256": "5f57b21bc41776f2283d1620b8a03b9851f0b8a12e2190df509d1a45d7d94ed6",
+      "generated_at_utc": "2026-12-15T01:40:32.890687Z",
+      "home": "Lecce",
+      "kickoff_utc": "2026-12-18T19:45:00Z",
+      "league": "ITA",
+      "match_id": "m_16Pqtw",
+      "p_1x2": {
+        "1": 0.3162755101236214,
+        "2": 0.4213414230888423,
+        "X": 0.26238306678753626
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    }
+  ],
+  "mode": "M0_SHADOW_PROVISIONAL_UNFITTED",
+  "original_2026_27_Premier_League_TEST_touched": false,
+  "original_M1_training_or_calibration": false,
+  "report_sha256": "3a81bdcffa16092357db468eb6072401027fe49242300eee0490235dc313461d",
+  "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+  "source": "REAL_PITCHAPI_OBSERVED_BEFORE_TARGET_FROM_SQLITE",
+  "total_immutable_forecasts": 172
+}
