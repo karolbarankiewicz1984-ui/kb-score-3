@@ -1,5 +1,9 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## 16.12.2026 — rejestr rozbudowy modeli, TOP i źródeł danych
+
+Utworzono [osobny rejestr rozbudowy KB3](KB3_REJESTR_ROZBUDOWY_MODELI_I_DANYCH_2026-12-16.md): stan danych, proponowane eksperymenty, dziennik decyzji, porównanie płatnych API i kryteria odbioru. Najpierw wykorzystać dotychczasowe dane i dokończyć odbiór rozliczeń; rozważyć pilotaż Soccer Data Pro dla braków historycznych (zwłaszcza Ekstraklasa), sędziów i absencji oraz PitchAPI Data wyłącznie w razie potrzeby eksportu hurtowego. Prawdziwe kursy Superbet/STS wymagają osobnego potwierdzenia pokrycia przez dostawcę. Bez zakupu, zmiany kluczy, budżetów, kodu, TEST, GATE ani writera Android. Nowe modele i TOP najpierw eksperymentalnie; przed pracą sprawdzać rejestry pod kątem duplikatów.
+
 ## 16.12.2026 — P1 Step14 C, obsługa powtórnego zapisu (PR #227)
 
 [Run 49843673791](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49843673791) 16.12 17:16 CET zakończył się APPEND_ONLY_DATE_ALREADY_CAPTURED. Main już zawierał poprawny receipt z 16.12 01:28:30.758139 UTC (230 przyszłych pozycji), dlatego ponowny GET był zbędny. [#227](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/227), merge `a9eefd6bb3235d96ec57e835f9e507be284485af`: preflight sprawdza checksum, źródło/schemat, dobę UTC i kompletność target-free, zachowuje oryginalne bajty, przy poprawnym rekordzie zero HTTP; nieprawidłowy rekord nadal hard fail. Konflikt w store_once nadal chroniony. Push/PR tylko testy, naturalny harmonogram/manual na main bez zmiany crona; uprawnienia write tylko dla live job. 7/7 testów lokalnych + test na rzeczywistym receipt bez HTTP; [CI PR 49868992946](https://github.com/karolbarankiewicz1984-ui/kb-score-3/actions/runs/49868992946) SUCCESS, live skipped. Odbiór naturalnego cyklu nadal otwarty. Bez zmiany modeli, TEST, GATE14/16/17, kluczy, budżetów i writera Android.
