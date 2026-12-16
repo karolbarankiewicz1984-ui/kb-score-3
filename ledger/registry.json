@@ -2,6 +2,40 @@
   "active": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1",
   "audit": [],
   "models": {
+    "1b12c7d6201ebcdb32cde3cc0c46ef1a0ba0cf53dc1d3fced3a4a40ac4440be2": {
+      "freezes": {},
+      "review": {
+        "candidate": "1b12c7d6201ebcdb32cde3cc0c46ef1a0ba0cf53dc1d3fced3a4a40ac4440be2",
+        "compared_to": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1",
+        "coverage": null,
+        "eligible_settled_parents": 0,
+        "horizon": "EARLY_90MIN_OR_MORE",
+        "market": "1X2_90MIN",
+        "matched_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "paired": 0,
+        "paired_ci": {
+          "brier_sum3": {
+            "ci95": null,
+            "n": 0,
+            "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+            "week_blocks": 0
+          },
+          "log_loss": {
+            "ci95": null,
+            "n": 0,
+            "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+            "week_blocks": 0
+          }
+        },
+        "recommendation": "KEEP_ACTIVE",
+        "scores": {
+          "active": null,
+          "candidate": null
+        }
+      },
+      "settlements": {},
+      "status": "STAGED"
+    },
     "5679952ddf2233ed0e6522e2d49967a68da85693abb8a7f4df3060bf3eea5ec1": {
       "freezes": {
         "00a51961a497035503e8937b3a31a3f11277a4bfbe3da0d260e634158119baff": {
