@@ -28,6 +28,10 @@ HOST = "api.soccer-data.co"
 CAP_DAY, CAP_MINUTE, ACCEPTANCE_CAP = 800, 30, 50
 MAX_BODY = 8 * 1024 * 1024
 WINDOWS = {"day": 1000, "minute": 60}
+QUOTA_HEADERS = {
+    window: {field: prefix + "-" + field.capitalize() for field in ("limit", "remaining", "reset")}
+    for window, prefix in (("minute", "X-RateLimit"), ("day", "X-Daily-Quota"))
+}
 STOP_HTTP = {401, 403, 429}
 TRANSIENT_HTTP = {0, 500, 502, 503, 504}
 
@@ -62,6 +66,12 @@ def secure_dir(path):
     require(not path.is_symlink(), "PRIVATE_DIRECTORY_REQUIRED")
     outside_repo(path.resolve())
     path.mkdir(parents=True, mode=0o700, exist_ok=True)
+    verify_private_dir(path)
+
+
+def verify_private_dir(path):
+    require(not path.is_symlink(), "PRIVATE_DIRECTORY_REQUIRED")
+    outside_repo(path.resolve())
     info = path.stat()
     require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid()
             and info.st_mode & 0o077 == 0, "PRIVATE_DIRECTORY_MODE_REQUIRED")
@@ -80,8 +90,10 @@ CREATE TABLE IF NOT EXISTS receipts (
     status INTEGER, decision TEXT NOT NULL, request_id INTEGER UNIQUE REFERENCES attempts(id),
     quota TEXT, source_file TEXT, retry_not_before REAL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS legacy_receipt
-    ON receipts(endpoint,sha,source_file,file_mtime_utc) WHERE origin='LEGACY_LOCAL_FILE';
+-- Keep old decisions while allowing the corrected parser to validate the same bytes.
+DROP INDEX IF EXISTS legacy_receipt;
+CREATE UNIQUE INDEX IF NOT EXISTS legacy_receipt_decision
+    ON receipts(endpoint,sha,source_file,file_mtime_utc,decision) WHERE origin='LEGACY_LOCAL_FILE';
 CREATE TABLE IF NOT EXISTS checkpoints (
     endpoint TEXT PRIMARY KEY, receipt_id INTEGER NOT NULL REFERENCES receipts(id),
     normalized TEXT NOT NULL
@@ -148,6 +160,12 @@ class Request:
     per_page: int = 100
 
     @property
+    def pilot_endpoint(self):
+        require(self.kind == "list" and self.page == self.per_page == 1, "INVALID_PILOT_LIST")
+        return "/v1/matches?" + urlencode({"season_id": self.season_id, "status": "finished",
+                                            "per_page": 1})
+
+    @property
     def endpoint(self):
         if self.kind == "coverage":
             return "/v1/coverage/leagues/" + schema.COMPETITION
@@ -174,8 +192,8 @@ def known_fixture(db, match_id):
     return json.loads(row[0]) if row else None
 
 
-def verified_body(db, request, raw, now):
-    payload = obj(schema.decode(raw))
+def verified_body(db, request, raw, now, *, legacy=False):
+    payload = obj(schema.decode(raw, exact=request.kind == "shotmap"))
     schema.check_private_payload(payload)
     if request.kind == "coverage":
         return schema.coverage(payload)
@@ -210,40 +228,50 @@ def verified_body(db, request, raw, now):
                     "FINISHED_COUNT_CONFLICT")
         return {"total_pages": maximum, "ids": sorted(ids), "fixtures": matches}
 
+    known = known_fixture(db, request.match_id)
+    require(known is not None and known["season"] == request.season, "MATCH_NOT_IN_CHECKPOINT")
+    if request.kind == "shotmap":
+        return schema.shotmap(payload, known)
     item = obj(data)
     if request.kind == "details":
         details = schema.fixture(item, request.season, request.season_id, now)
-        require(details == known_fixture(db, request.match_id), "DETAILS_IDENTITY_CONFLICT")
+        require(details == known, "DETAILS_IDENTITY_CONFLICT")
         return {"fixture": details}
-    match_id = item.get("match_id", payload.get("match_id"))
-    require(schema.native(match_id, "match") == request.match_id, "RESPONSE_MATCH_ID_MISMATCH")
-    for parent in (payload, item):
-        if "competition" in parent or "competition_id" in parent:
-            require(schema.related(parent, "competition") == schema.COMPETITION, "OUTSIDE_POL_SCOPE")
-        if "season" in parent or "season_id" in parent:
-            require(schema.related(parent, "season") == request.season_id, "OUTSIDE_APPROVED_SCOPE")
-        if "match_id" in parent:
-            require(parent["match_id"] == request.match_id, "RESPONSE_MATCH_ID_MISMATCH")
+
+    match_id_supplied = verify_subresource_identity(payload, item, known, request)
     if request.kind == "stats":
-        values = obj(obj(item["periods"]).get("full_time")) if "periods" in item else item
-        known = known_fixture(db, request.match_id)
+        values = schema.stats(item)
+        if not match_id_supplied and legacy:
+            # The R11c filename binds a subresource without an echo to its
+            # paired list and details. A free-standing legacy file cannot do so.
+            require(cached(db, Request("details", match_id=request.match_id)) is not None,
+                    "STATS_ID_OR_PILOT_DETAILS_REQUIRED")
+        return values
+    return schema.lineups(item, known)
+
+
+def verify_subresource_identity(payload, item, known, request):
+    parents = [payload, item]
+    event_objects = [obj(parent["event"]) for parent in parents if "event" in parent]
+    match_ids = [parent["match_id"] for parent in (*parents, *event_objects) if "match_id" in parent]
+    match_ids.extend(event["id"] for event in event_objects if "id" in event)
+    for match_id in match_ids:
+        require(schema.native(match_id, "match") == request.match_id, "RESPONSE_MATCH_ID_MISMATCH")
+    for parent in (*parents, *event_objects):
+        if "competition_id" in parent:
+            require(parent["competition_id"] == schema.COMPETITION, "OUTSIDE_POL_SCOPE")
+        if "season_id" in parent:
+            require(parent["season_id"] == request.season_id, "OUTSIDE_APPROVED_SCOPE")
         for side in schema.SIDES:
-            supplied_id = obj(values.get(side)).get("team_id")
-            require(supplied_id is None or supplied_id == known[side], "STAT_TEAM_ID_MISMATCH")
-        return schema.stats(item)
-    if request.kind == "shotmap":
-        values = cached(db, Request("stats", match_id=request.match_id))
-        require(values is not None, "STATS_REQUIRED_FOR_SHOTMAP")
-        return schema.compare_xg(values, item.get("shots"))
-    for side in schema.SIDES:
-        lineup = obj(item.get(side))
-        require(lineup.get("type") == "played", "UNVERIFIED_LINEUP_TYPE")
-        require(len(rows(lineup.get("starting_xi"))) == 11, "INVALID_STARTING_XI")
-    return {"type": "played", "starting_xi_per_side": 11}
+            field = side + "_team_id"
+            if field in parent:
+                require(parent[field] == known[side], "SUBRESOURCE_TEAM_ID_MISMATCH")
+    return bool(match_ids)
 
 
 def record(db, request, raw, now, status, *, attempt=None, quota=None, file_mtime=None,
-           allow_body=True, validation_time=None, source_file=None, retry_not_before=None):
+           allow_body=True, validation_time=None, source_file=None, retry_not_before=None,
+           source_endpoint=None):
     """Commit receipts and successful checkpoints together after a reserved attempt."""
     sha = digest(raw)
     origin = "LEGACY_LOCAL_FILE" if attempt is None else "LIVE_GET"
@@ -252,7 +280,8 @@ def record(db, request, raw, now, status, *, attempt=None, quota=None, file_mtim
     retain = False
     if status == 200 and allow_body:
         try:
-            normalized = verified_body(db, request, raw, validation_time or now)
+            normalized = verified_body(db, request, raw, now if validation_time is None else validation_time,
+                                       legacy=attempt is None)
             retain = True
             existing = db.execute(
                 """SELECT r.sha FROM checkpoints c JOIN receipts r ON r.id=c.receipt_id
@@ -260,10 +289,7 @@ def record(db, request, raw, now, status, *, attempt=None, quota=None, file_mtim
             if existing and existing[0] != sha:
                 decision = "CONFLICTING_RESPONSE"
             if request.kind == "shotmap":
-                if "DISCREPANCY" in normalized.values():
-                    decision = "XG_DISCREPANCY"
-                elif "INCOMPLETE" in normalized.values():
-                    decision = "XG_INCOMPLETE"
+                decision = normalized["decision"]
         except Stop as exc:
             decision = str(exc)
     elif not allow_body:
@@ -278,7 +304,7 @@ def record(db, request, raw, now, status, *, attempt=None, quota=None, file_mtim
                (endpoint,sha,raw_sha,recorded_utc,observed_utc,file_mtime_utc,origin,
                 status,decision,request_id,quota,source_file,retry_not_before)
                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (request.endpoint, sha, sha if retain else None, schema.stamp(now),
+            (source_endpoint or request.endpoint, sha, sha if retain else None, schema.stamp(now),
              schema.stamp(now) if attempt is not None and status else None,
              schema.stamp(file_mtime) if file_mtime is not None else None, origin,
              status if attempt is not None else None, decision, attempt,
@@ -293,45 +319,144 @@ def record(db, request, raw, now, status, *, attempt=None, quota=None, file_mtim
     return decision
 
 
+def import_entry(db, directory, entry, now, *, pilot=False):
+    entry = obj(entry)
+    filename = entry.get("file")
+    require(isinstance(filename, str)
+            and re.fullmatch(r"(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.json", filename),
+            "INVALID_LEGACY_FILENAME")
+    path = directory / filename
+    require(path.resolve().is_relative_to(directory.resolve()), "PRIVATE_PATH_REQUIRED")
+    kind = entry.get("kind")
+    if kind == "coverage":
+        request = Request(kind)
+    else:
+        label = entry.get("season")
+        seasons = cached(db, Request("coverage")) or {}
+        require(isinstance(label, str) and label in seasons, "MISSING_APPROVED_SEASON")
+        season_id = seasons[label]["id"]
+        if kind == "list":
+            size = integer(entry.get("per_page", 1), 1, 100)
+            page = integer(entry.get("page", 1), 1, 306)
+            require(label != schema.SHARED_SEASON or (size == 1 and page == 1),
+                    "SHARED_SEASON_SAMPLE_ONLY")
+            request = Request(kind, label, season_id, page=page, per_page=size)
+        else:
+            require(kind in schema.STAGES, "INVALID_LEGACY_ENDPOINT")
+            match_id = schema.native(entry.get("match_id"), "match")
+            match = known_fixture(db, match_id)
+            require(match is not None and match["season"] == label, "MATCH_NOT_IN_CHECKPOINT")
+            request = Request(kind, label, season_id, match_id)
+    payload, mtime = private_file(path)
+    endpoint = request.pilot_endpoint if pilot and kind == "list" else None
+    outcome = record(db, request, payload, now, 200, file_mtime=mtime,
+                     validation_time=min(mtime, now), source_file=filename, source_endpoint=endpoint)
+    return request, outcome
+
+
 def import_legacy(db, manifest, now):
-    """Import original bytes using an explicit endpoint inventory, without guessing."""
+    """Import an explicit inventory for archives outside the R11b/R11c layout."""
     raw, _ = private_file(manifest)
     results = {}
-    report = schema.decode(raw)
-    for entry in rows(report):
-        entry = obj(entry)
-        filename = entry.get("file")
-        require(isinstance(filename, str)
-                and re.fullmatch(r"(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.json", filename),
-                "INVALID_LEGACY_FILENAME")
-        path = manifest.parent / filename
-        kind = entry.get("kind")
-        if kind == "coverage":
-            request = Request(kind)
-        else:
-            label = entry.get("season")
-            seasons = cached(db, Request("coverage")) or {}
-            require(isinstance(label, str) and label in seasons, "MISSING_APPROVED_SEASON")
-            season_id = seasons[label]["id"]
-            if kind == "list":
-                size = integer(entry.get("per_page", 1), 1, 100)
-                page = integer(entry.get("page", 1), 1, 306)
-                require(label != schema.SHARED_SEASON or (size == 1 and page == 1),
-                        "SHARED_SEASON_SAMPLE_ONLY")
-                request = Request(kind, label, season_id, page=page, per_page=size)
-            else:
-                require(kind in schema.STAGES, "INVALID_LEGACY_ENDPOINT")
-                match_id = schema.native(entry.get("match_id"), "match")
-                match = known_fixture(db, match_id)
-                require(match is not None and match["season"] == label, "MATCH_NOT_IN_CHECKPOINT")
-                request = Request(kind, label, season_id, match_id)
-        payload, mtime = private_file(path)
-        outcome = record(db, request, payload, now, 200, file_mtime=mtime,
-                         validation_time=min(mtime, now), source_file=filename)
+    for entry in rows(schema.decode(raw)):
+        _, outcome = import_entry(db, manifest.parent, entry, now)
         results[outcome] = results.get(outcome, 0) + 1
         if outcome != "ACCEPTED":
             break
     return results
+
+
+PILOT_FILES = (("list", "list"), ("detail", "details"), ("stats", "stats"), ("lineups", "lineups"))
+
+
+def pilot_inventory(directory):
+    catalogs = sorted(directory.glob("soccer-coverage-*.json"))
+    folders = sorted(path for path in directory.glob("soccer-pilot-*")
+                     if path.is_dir() or path.is_symlink())
+    packs = []
+    for folder in folders:
+        for label in (*schema.BASE_SEASONS, schema.SHARED_SEASON):
+            prefix = label[2:4] + "-" + label[-2:]
+            entries = []
+            for suffix, kind in PILOT_FILES:
+                path = folder / (prefix + "-" + suffix + ".json")
+                entries.append({"file": path.relative_to(directory).as_posix(), "kind": kind,
+                                "season": label, "found": path.exists() or path.is_symlink()})
+            packs.append(entries)
+    return catalogs, packs
+
+
+def import_pilot(db, directory, now):
+    """Discover the R11b/R11c inventory and derive each match ID from its saved list."""
+    if directory.exists() or directory.is_symlink():
+        verify_private_dir(directory)
+    catalogs, packs = pilot_inventory(directory)
+    quarantine = {}
+    accepted = 0
+    before = db.execute("SELECT COUNT(*) FROM receipts").fetchone()[0]
+
+    def count(code):
+        quarantine[code] = quarantine.get(code, 0) + 1
+
+    def load(entry):
+        nonlocal accepted
+        try:
+            request, outcome = import_entry(db, directory, entry, now, pilot=True)
+        except Stop as exc:
+            count(str(exc))
+            return None
+        except OSError:
+            count("PILOT_FILE_UNREADABLE")
+            return None
+        if outcome != "ACCEPTED":
+            count(outcome)
+            return None
+        accepted += 1
+        return request
+
+    for path in catalogs:
+        load({"file": path.name, "kind": "coverage"})
+    for entries in packs:
+        match_id = None
+        details_verified = False
+        for entry in entries:
+            if not entry["found"]:
+                continue
+            if entry["kind"] == "list":
+                request = load(entry)
+                if request:
+                    ids = cached(db, request)["ids"]
+                    if len(ids) == 1:
+                        match_id = ids[0]
+                    else:
+                        count("PILOT_LIST_ONE_MATCH_REQUIRED")
+            elif match_id is None:
+                count("PILOT_LIST_REQUIRED")
+            elif entry["kind"] == "details":
+                details_verified = load({**entry, "match_id": match_id}) is not None
+            elif details_verified:
+                load({**entry, "match_id": match_id})
+            else:
+                count("PILOT_DETAILS_REQUIRED")
+
+    found = sum(entry["found"] for entries in packs for entry in entries)
+    missing = (len(packs) * len(PILOT_FILES) - found if packs else 12) + int(not catalogs)
+    if missing:
+        quarantine["PILOT_FILES_MISSING"] = missing
+    after = db.execute("SELECT COUNT(*) FROM receipts").fetchone()[0]
+    return {"coverage_files_found": len(catalogs), "pilot_files_found": found,
+            "accepted_files": accepted, "new_receipts": after - before, "quarantine": quarantine}
+
+
+def preview_pilot(directory, now):
+    db = sqlite3.connect(":memory:")
+    try:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.executescript(SQL)
+        imports = import_pilot(db, directory, now)
+        return {**plan(db), "pilot_import": imports}
+    finally:
+        db.close()
 
 
 def season_state(db, label, item):
@@ -383,8 +508,15 @@ def plan(db):
     if db is not None:
         result["lifetime_attempts"] = db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0]
         result["quarantine"] = dict(db.execute(
-            """SELECT decision, COUNT(*) FROM receipts
-               WHERE decision!='ACCEPTED' AND decision NOT LIKE 'HTTP_%' GROUP BY decision"""))
+            """SELECT r.decision, COUNT(*) FROM receipts r
+               WHERE r.decision!='ACCEPTED' AND r.decision NOT LIKE 'HTTP_%'
+               AND NOT EXISTS (
+                 SELECT 1 FROM receipts newer
+                 WHERE newer.origin='LEGACY_LOCAL_FILE' AND newer.id>r.id
+                   AND newer.endpoint=r.endpoint AND newer.sha=r.sha
+                   AND newer.source_file IS r.source_file AND newer.file_mtime_utc IS r.file_mtime_utc
+                   AND newer.decision='ACCEPTED'
+               ) GROUP BY r.decision"""))
     return result
 
 
@@ -402,7 +534,7 @@ def next_request(db, phase):
     if pending:
         require(phase == "stats", "FINISH_BASE_COLLECTION_FIRST")
         return pending[0]
-    for stage in schema.STAGES:
+    for stage in ("stats", "details", "lineups"):
         for label, season_id, mid in matches:
             request = Request(stage, label, season_id, mid)
             if cached(db, request) is None:
@@ -435,7 +567,7 @@ def quota_snapshot(value, observed):
     return result
 
 
-def response_quota(headers, names, observed):
+def response_quota(headers, observed):
     value = {}
     normalized = {}
     for name, header in headers:
@@ -443,7 +575,7 @@ def response_quota(headers, names, observed):
     for window in WINDOWS:
         values = {}
         for field in ("limit", "remaining", "reset"):
-            header = normalized.get(names[window][field].lower(), [])
+            header = normalized.get(QUOTA_HEADERS[window][field].lower(), [])
             require(len(header) == 1 and re.fullmatch(r"[0-9]{1,10}", header[0]),
                     "UNKNOWN_RESPONSE_QUOTA")
             values[field] = int(header[0])
@@ -454,22 +586,14 @@ def response_quota(headers, names, observed):
 def approval_file(path, now):
     raw, _ = private_file(path)
     config = obj(schema.decode(raw))
-    for field in ("terms_reviewed", "pro_account_verified", "exclusive_account_use", "wire_contract_reviewed"):
+    for field in ("terms_reviewed", "pro_account_verified", "exclusive_account_use",
+                  "wire_contract_reviewed", "userland_offline_reviewed"):
         require(config.get(field) is True, "OWNER_REVIEW_REQUIRED")
     require(config.get("phase") in schema.STAGES, "INVALID_COLLECTION_PHASE")
+    require(config["phase"] != "shotmap", "SHOTMAP_REGULATION_DEFINITION_UNVERIFIED")
     if config["phase"] != "stats":
         require(config.get("definitions_reviewed") is True, "FIELD_DEFINITIONS_REVIEW_REQUIRED")
     integer(config.get("max_attempts"), 1, ACCEPTANCE_CAP)
-    names = obj(config.get("quota_headers"))
-    all_names = set()
-    for window in WINDOWS:
-        fields = obj(names.get(window))
-        for field in ("limit", "remaining", "reset"):
-            name = fields.get(field)
-            require(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9-]{1,64}", name),
-                    "INVALID_QUOTA_HEADER_MAPPING")
-            require(name.lower() not in all_names, "DUPLICATE_QUOTA_HEADER")
-            all_names.add(name.lower())
     if "initial_quota" in config:
         seed = obj(config["initial_quota"])
         observed = schema.utc(seed.get("observed_utc")).timestamp()
@@ -619,7 +743,7 @@ def collect(db, path, *, send=transport, clock=time.time):
         quota = None
         if status:
             try:
-                quota = response_quota(headers, config["quota_headers"], now)
+                quota = response_quota(headers, now)
                 # Account usage can only decrease within the same quota window.
                 for window, item in quota.items():
                     if item["reset"] == prior[window]["reset"]:
@@ -715,7 +839,8 @@ def compare(db, manifest, mapping, history_db=None):
             label = fixture["season"]
             details = body_at(db, Request("details", match_id=mid))
             values = cached(db, Request("stats", match_id=mid))
-            score = obj(obj(details.get("score")).get("full_time"))
+            score = schema.regulation_score(details)
+            require(score == fixture.get("regulation"), "DETAILS_IDENTITY_CONFLICT")
             require(values is not None, "RESEARCH_INPUT_MISSING")
             secondary = {"scope": "POL", "season": label, "secondary_match_id": mid,
                          "source_name": "SOCCER_DATA", "source_uri": "https://" + HOST
@@ -724,7 +849,7 @@ def compare(db, manifest, mapping, history_db=None):
                          "yellow_semantics": review.get("yellow_semantics"),
                          "license_reviewed_for_intended_use": review.get("license_reviewed")}
             for side in schema.SIDES:
-                name = obj(details.get(side)).get("name")
+                name = obj(details.get(side + "_team")).get("name")
                 require(isinstance(name, str) and name.strip(), "TEAM_NAME_MISSING")
                 team = crosswalk.get(("POL", label, "SOCCER_DATA", name))
                 require(team is not None and team["soccer_team_id"] == fixture[side],
@@ -780,9 +905,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--store", type=Path, default=DEFAULT_STORE)
     commands = parser.add_subparsers(dest="command")
-    commands.add_parser("plan")
+    planning = commands.add_parser("plan")
+    planning.add_argument("--from-private", type=Path, nargs="?", const=PRIVATE)
     legacy = commands.add_parser("import-legacy")
-    legacy.add_argument("--manifest", type=Path, required=True)
+    legacy_inputs = legacy.add_mutually_exclusive_group()
+    legacy_inputs.add_argument("--manifest", type=Path)
+    legacy_inputs.add_argument("--from-private", type=Path, default=PRIVATE)
     live = commands.add_parser("collect")
     live.add_argument("--approval", type=Path)
     live.add_argument("--execute", action="store_true")
@@ -795,10 +923,19 @@ def main():
     try:
         if args.command == "import-legacy":
             with archive(store, write=True) as db:
-                results = import_legacy(db, args.manifest, time.time())
-            print(json_text({"classification": "RETROSPECTIVE_RESEARCH", "imports": results}))
-            return int(any(code != "ACCEPTED" for code in results))
-        if args.command == "compare":
+                if args.manifest is None:
+                    imports = import_pilot(db, args.from_private.expanduser(), time.time())
+                    result = {**plan(db), "pilot_import": imports}
+                    failed = bool(imports["quarantine"])
+                else:
+                    imports = import_legacy(db, args.manifest.expanduser(), time.time())
+                    result = {**plan(db), "imports": imports}
+                    failed = any(code != "ACCEPTED" for code in imports)
+            print(json_text(result))
+            return int(failed)
+        if args.command == "plan" and args.from_private is not None:
+            report = preview_pilot(args.from_private.expanduser(), time.time())
+        elif args.command == "compare":
             with archive(store) as db:
                 report = compare(db, args.pilot_manifest, args.crosswalk, args.pitch_history)
         elif args.command == "collect" and args.execute:

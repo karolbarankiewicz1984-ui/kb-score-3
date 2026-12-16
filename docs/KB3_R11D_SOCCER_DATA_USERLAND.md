@@ -5,39 +5,42 @@
 W osobnym katalogu dystrybucji UserLAnd uruchom poniższe polecenie. Wymaga Git i Pythona 3.10+.
 
 ```sh
-git clone --depth 1 -b codex/r11d-soccer-data https://github.com/karolbarankiewicz1984-ui/kb-score-3.git "$HOME/kb3-r11d" && cd "$HOME/kb3-r11d" && python3 -m scripts.kb3_soccer_data_collector plan
+git clone --depth 1 -b codex/r11d-soccer-data https://github.com/karolbarankiewicz1984-ui/kb-score-3.git "$HOME/kb3-r11d" && cd "$HOME/kb3-r11d" && python3 -m scripts.kb3_soccer_data_collector plan --from-private
 ```
 
 Kolektor korzysta z biblioteki standardowej Pythona. Domyślne polecenie i `collect` bez `--execute` uruchamiają `plan`. Polecenia offline działają bez odczytu klucza. Plik klucza dla `collect --execute` to istniejący `~/KB3/private/soccer-data.key` z trybem 0600. Archiwum ma domyślną ścieżkę `~/KB3/private/soccer-data/`. Opcja globalna `--store` przyjmuje osobną prywatną ścieżkę poza repozytorium. Katalog archiwum musi należeć do użytkownika i mieć tryb 0700. Użyj systemu plików dystrybucji UserLAnd, który obsługuje uprawnienia, blokady i atomowe transakcje SQLite.
 
 ### Import R11b i R11c oraz plan
 
-Przygotuj prywatny plik `~/KB3/private/r11d-import.json` z inwentarzem zapisanych odpowiedzi. Każda pozycja opisuje oryginalny plik w katalogu inwentarza lub jego podkatalogu. W kolejności umieść coverage, listę identyfikującą każdy mecz, a następnie jego szczegóły, stats i składy. Poniższy przykład używa fikcyjnego ID i nazw. Wstaw rzeczywiste lokalne ścieżki.
-
-```json
-[
-  {"file": "soccer-coverage-local.json", "kind": "coverage"},
-  {"file": "soccer-pilot-local/list.json", "kind": "list", "season": "2023/2024", "per_page": 1, "page": 1},
-  {"file": "soccer-pilot-local/details.json", "kind": "details", "season": "2023/2024", "match_id": "match_synthetic"},
-  {"file": "soccer-pilot-local/stats.json", "kind": "stats", "season": "2023/2024", "match_id": "match_synthetic"},
-  {"file": "soccer-pilot-local/lineups.json", "kind": "lineups", "season": "2023/2024", "match_id": "match_synthetic"}
-]
-```
-
-Pliki wejściowe powinny być dostępne wyłącznie dla właściciela, na przykład w trybie 0600. Zachowaj ich oryginalne bajty. Puste pole czasu obserwacji w pokwitowaniu importu oznacza pośredni dowód odczytu. Czas modyfikacji pliku oraz czas importu UTC mają osobne pola. Sam katalog i wynik pilota opisuje [rejestr R11](KB3_REJESTR_ROZBUDOWY_MODELI_I_DANYCH_2026-12-16.md).
+Istniejącą kopię z PR zaktualizujesz przez `git -C "$HOME/kb3-r11d" pull --ff-only`. `plan --from-private` rozpoznaje pliki i przechodzi ten sam import w pamięci, bez zapisu archiwum. Bez tej opcji `plan` odczytuje dotychczasowe punkty wznowienia z dysku. `import-legacy` zapisuje rozpoznane pliki w prywatnym archiwum.
 
 ```sh
-python3 -m scripts.kb3_soccer_data_collector import-legacy --manifest "$HOME/KB3/private/r11d-import.json"
-python3 -m scripts.kb3_soccer_data_collector plan
+python3 -m scripts.kb3_soccer_data_collector plan --from-private
+python3 -m scripts.kb3_soccer_data_collector import-legacy
 ```
 
-Plan używa lokalnego coverage i zapisanych punktów wznowienia. Dla 306 + 306 zakończonych meczów bez cache wylicza osiem stron i do 612 wywołań stats. Całość z details, shotmap i lineups to do 2456 prób przed retry, czyli co najmniej cztery doby przy pułapie 800. Zaimportowane odpowiedzi dla konkretnego ID zmniejszają koszt. Strona próbki z jednym meczem zachowuje własne pokwitowanie, a przegląd pełnego terminarza korzysta ze stron po 100. Dla 2025/26 kolektor dopuszcza wyłącznie lokalny import pojedynczej strony próbki i powiązanych plików. Live obejmuje tylko zakończone mecze Ekstraklasy 2023/24 i 2024/25, w fazach stats, details, shotmap i lineups. Paginacja kończy się na `meta.total_pages` i zatrzymuje się przy niespójności z coverage.
+Obie operacje wykrywają pliki w `~/KB3/private` bez przepisywania identyfikatorów.
+
+- `soccer-coverage-*.json`
+- `soccer-pilot-*/{23-24,24-25,25-26}-{list,detail,stats,lineups}.json`
+
+Inny prywatny katalog wejścia można podać przez `--from-private ŚCIEŻKA`. Import rozpoznaje mecz z listy i sprawdza jego ID, obie drużyny, sezon, UTC i wynik w czasie regulaminowym względem szczegółów. Poprawna para listy i szczegółów pozwala powiązać stats bez powtórzonego ID z zapisanym żądaniem R11c. Każde ID obecne w odpowiedzi podlega weryfikacji. W polu raportu `pilot_import.quarantine` są braki, niezgodności i pliki odrzucone. Przy kompletnej paczce sprawdź `coverage_files_found=1`, `pilot_files_found=12`, `accepted_files=13` i pustą kwarantannę. Ponowny import tych samych plików ma `new_receipts=0`. Opcja `import-legacy --manifest PLIK` nadal przyjmuje ręczny spis plików w niestandardowym układzie.
+
+Katalog wejścia i pliki powinny być dostępne wyłącznie dla właściciela, odpowiednio w trybie 0700 i 0600. Zachowaj oryginalne bajty. Pokwitowanie listy R11c zapisuje parametry użyte w pilocie, czyli `season_id`, `status=finished` i `per_page=1`. Osobny klucz punktu wznowienia służy do deduplikacji. Puste pole czasu obserwacji oznacza dowód pośredni. Czas modyfikacji pliku oraz czas importu UTC mają osobne pola. [Rejestr R11](KB3_REJESTR_ROZBUDOWY_MODELI_I_DANYCH_2026-12-16.md)
+
+Plan używa lokalnego coverage i zapisanych punktów wznowienia. Dla 306 + 306 zakończonych meczów bez cache wylicza osiem stron i do 612 wywołań stats. Teoretyczny zakres z details, shotmap i lineups to do 2456 prób przed retry, czyli co najmniej cztery doby przy pułapie 800. Zaimportowane odpowiedzi dla konkretnego ID zmniejszają koszt. Strona próbki z jednym meczem zachowuje własne pokwitowanie, a przegląd pełnego terminarza korzysta ze stron po 100. Dla 2025/26 kolektor dopuszcza wyłącznie lokalny import pojedynczej strony próbki i powiązanych plików. Dostępne fazy to stats, details i lineups zakończonych meczów Ekstraklasy 2023/24 i 2024/25. Shotmap pozostaje zablokowany. Paginacja kończy się na `meta.total_pages` i zatrzymuje się przy niespójności z coverage.
 
 ### Późniejszy odbiór collect
 
-Przed pierwszym wywołaniem właściciel potwierdza własne konto Pro, zasady prywatnego przechowywania i przeznaczenie analizy, zgodność lokalnych odpowiedzi R11b/R11c z parserem oraz realne nagłówki limitów. Konto musi być używane wyłącznie przez ten kolektor podczas zbierania. Informacja o nominalnym planie nie wystarcza do wyznaczenia pozostałego salda. Jeśli wcześniejsze dowody i panel nie zawierają obu aktualnych sald, collect pozostanie zablokowany bez próbnego żądania.
+Najpierw wykonaj offline `plan --from-private` i `import-legacy` na telefonie oraz sprawdź liczebności i kwarantannę. Przed pierwszym wywołaniem właściciel potwierdza zasady prywatnego przechowywania, przeznaczenie analizy i rzeczywisty plan konta. Konto musi być używane wyłącznie przez ten kolektor podczas zbierania.
 
-W prywatnym pliku `r11d-approval.json` ustaw `phase` na `stats`, wpisz uzgodnioną liczbę w `max_attempts` od 1 do 50 i po weryfikacji ustaw `terms_reviewed`, `pro_account_verified`, `exclusive_account_use`, `wire_contract_reviewed` na `true`. W `quota_headers` podaj obiekty `day` i `minute`, każdy z polami `limit`, `remaining`, `reset` zawierającymi rzeczywiste, rozłączne nazwy nagłówków. Parser akceptuje liczby całkowite oraz czas resetu w sekundach epoki Unix. Dla pierwszej próby podaj też `initial_quota` z `observed_utc` i obiektami `day` i `minute`, których pola `limit`, `remaining`, `reset` są wartościami liczbowymi z aktualnego dowodu. Reset dzienny musi przypadać o północy UTC. `fixed_minute_reset_reviewed` można włączyć wyłącznie po potwierdzeniu stałych okien 60 s i faktycznych nagłówków z poprzedniej odpowiedzi.
+Kolektor stosuje udokumentowane `X-RateLimit-Limit/Remaining/Reset` dla minuty oraz `X-Daily-Quota-Limit/Remaining/Reset` dla doby UTC. Nagłówki z faktycznego konta pozostają do sprawdzenia. Parser wymaga liczb całkowitych, a reset odczytuje jako czas w sekundach epoki Unix. Nieznany format lub saldo zatrzyma kolektor. W `initial_quota` potrzebne są `observed_utc` i obiekty `day`, `minute` z liczbowymi polami `limit`, `remaining`, `reset` z aktualnego dowodu. Reset dzienny musi przypadać o północy UTC. `fixed_minute_reset_reviewed` można włączyć po potwierdzeniu stałych okien 60 s i nagłówków z poprzedniej odpowiedzi.
+
+#### Osobny test nagłówków do późniejszej akceptacji
+
+Po offline na telefonie, przy niezależnie potwierdzonym dodatnim saldzie obu okien, właściciel może osobno zaakceptować **jedną próbę** następnej brakującej strony w fazie stats. Ustaw `max_attempts` na 1. Ta próba trafia do normalnej księgi i zapisuje punkt wznowienia, jeśli odpowiedź przejdzie walidację. Sprawdź prywatnie sześć liczb limitu, salda i resetu w pokwitowaniu, bez kopiowania klucza ani treści. Brak salda początkowego blokuje również ten test. Odbiór pierwszej próby i każda dalsza paczka wymagają oddzielnej akceptacji.
+
+W prywatnym pliku `r11d-approval.json` ustaw fazę `stats`, uzgodniony `max_attempts` i zweryfikowane pola `terms_reviewed`, `pro_account_verified`, `exclusive_account_use`, `wire_contract_reviewed` oraz `userland_offline_reviewed`. Po odbiorze na telefonie zatwierdzone pola mają wartość `true`.
 
 Po zaakceptowaniu odbioru uruchom poniższe polecenie.
 
@@ -61,15 +64,17 @@ python3 -m scripts.kb3_soccer_data_collector compare --pilot-manifest "$HOME/KB3
 
 Crosswalk zawiera `matches` z polami `pitchapi_match_id`, `soccer_match_id`, `verified`, `evidence_uri`, oraz `teams` z polami `season`, `name`, `soccer_team_id`, `original_pitchapi_team_id`, `verified`, `evidence_uri`. Ustaw `license_reviewed` po weryfikacji licencji. Pole `yellow_semantics` przyjmuje `FULLTIME_YELLOW_EVENTS_INCLUDING_SECOND_YELLOW` wyłącznie po udokumentowaniu zgodności definicji, w tym drugiej żółtej i kartek ławki. `field_definition_evidence` mapuje nazwę każdego porównywanego pola na odnośnik do sprawdzonej definicji. Wymagane są wynik 90 minut, liga, sezon, identyfikatory obu klubów oraz różnica czasu rozpoczęcia do 15 minut. Rozdzielnie raportowane są brak wartości i wartość zero.
 
-Porównanie strzałów, fauli, rożnych i czerwonych wymaga potwierdzenia definicji pola i pełnych 90 minut bez dogrywki. Sędzia pozostaje w prywatnym zapisie details, a XI typu `played` jest obserwacją retrospektywną. Modele xG dostawców porównuje się osobno. W Soccer Data shotmap i stats muszą mieć kompletne liczby strzałów obu stron w tych samych 90 minutach. Tolerancja xG wynosi `0.005 × (liczba strzałów + 1)` na stronę, co wynika z zaokrąglenia każdego strzału i sumy do dwóch miejsc. Warunek wymaga potwierdzenia precyzji definicji przed fazą shotmap. Odchylenie lub brak pokrycia trafia do kwarantanny. Dane zachowują klasę `RETROSPECTIVE_RESEARCH`, bez poświadczenia historycznego czasu publikacji oraz bez zapisu do baz PitchAPI.
+Porównanie strzałów, fauli, rożnych i czerwonych wymaga potwierdzenia definicji pola i pełnych 90 minut bez dogrywki. Stats korzysta z `data.overview.<stat>.all` przypisanego do zweryfikowanego meczu ligowego. Sędzia pozostaje w prywatnym zapisie details, a XI typu `played` jest obserwacją retrospektywną.
+
+Parser shotmap weryfikuje identyfikator meczu, drużyny, listę strzałów i `meta.is_final`. Prywatne pokwitowanie zachowuje precyzję źródła w oryginalnych bajtach. Sama minuta i finalność odpowiedzi nie potwierdzają zakresu regulaminowego czasu i sposobu rozliczania samobójów ani serii rzutów karnych. Do czasu potwierdzenia tych definicji kolektor blokuje fazę shotmap, a lokalnie zaimportowany shotmap kieruje do kwarantanny. Modele xG dostawców pozostają odrębnymi obserwacjami. Dane mają klasę `RETROSPECTIVE_RESEARCH`, bez poświadczenia historycznego czasu publikacji oraz bez zapisu do baz PitchAPI.
 
 ### Raport offline
 
-**PASS — 22 testy kolektora i 14 istniejących testów pilota oraz watchdoga.** Zestaw kolektora używa syntetycznych odpowiedzi, blokuje połączenia i sprawdza blokadę między dwoma procesami. Zweryfikowano limity UTC i ruchomej minuty, 401/403/429, limit i odstęp retry, wznowienie, deduplikację, paginację, chroniony zakres, błędny JSON, tożsamość, typy pól, null/zero, xG i filtrowanie sekretu.
+**PASS — 29 testów kolektora i 14 istniejących testów pilota oraz watchdoga.** Zestaw kolektora używa syntetycznych odpowiedzi, blokuje połączenia i sprawdza blokadę między dwoma procesami. Zweryfikowano limity UTC i ruchomej minuty, 401/403/429, limit i odstęp retry, wznowienie, deduplikację, paginację, chroniony zakres, błędny JSON, tożsamość, typy pól, null/zero, xG i filtrowanie sekretu.
 
 ```sh
 python3 -m unittest discover -s tests -p 'test_kb3_soccer_data_collector.py'
 python3 -m unittest discover -s tests -p 'test_kb3_secondary_pilot_watchdog.py'
 ```
 
-Testy wykonano na Linuxie z Pythonem 3.12. Zgodność faktycznych plików R11b/R11c, parametrów GET, formatu nagłówków i działania w UserLAnd pozostaje do sprawdzenia lokalnie na telefonie. Środowisko testowe nie miało dostępu do plików właściciela ani do publicznej dokumentacji dostawcy. Kształty pól wejściowych w `kb3_soccer_data_schema.py` i testach opisują obsługiwany kontrakt offline. Gdy kontrakt odbiega od prywatnych odpowiedzi, walidacja zatrzymuje operację.
+Testy wykonano na Linuxie z Pythonem 3.12. Dane testowe są syntetyczne i mają strukturę odpowiedzi opisaną w sekcji odbioru PR #228. Test kompletnej paczki importuje 13 plików, przy powtórzeniu zapisuje 0 pokwitowań i potwierdza prawdziwe parametry listy R11c. Odbiór prywatnych plików w UserLAnd oraz odczyt salda z faktycznego konta pozostają do wykonania na telefonie. Podczas poprawek wykonano zero wywołań Soccer Data API.

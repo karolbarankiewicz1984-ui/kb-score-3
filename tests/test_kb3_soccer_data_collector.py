@@ -21,10 +21,10 @@ SECRET = "synthetic-secret-1234"
 def fixture(year=2023, number=0):
     return {"id": f"match_{year}m{number}", "competition_id": s.COMPETITION,
             "season_id": f"season_{year}", "status": "finished",
-            "kickoff_utc": f"{year}-10-01T14:00:00Z",
-            "home": {"id": "team_home", "name": "Synthetic Home"},
-            "away": {"id": "team_away", "name": "Synthetic Away"},
-            "score": {"full_time": {"home": 2, "away": 1}}}
+            "utc_date": f"{year}-10-01T14:00:00Z",
+            "home_team": {"id": "team_home", "name": "Synthetic Home"},
+            "away_team": {"id": "team_away", "name": "Synthetic Away"},
+            "score": {"regulation": {"home": 2, "away": 1}}}
 
 
 def listing(matches, page=1, total=1):
@@ -32,10 +32,34 @@ def listing(matches, page=1, total=1):
 
 
 def stats(mid="match_2023m0"):
-    return {"data": {"match_id": mid, "period": "full_time",
-                     "home": {"yellow_cards": 2, "expected_goals": 0.35,
-                              "total_shots": 1, "fouls": 0},
-                     "away": {"yellow_cards": 1, "expected_goals": 0, "total_shots": 0}}}
+    return {"match_id": mid, "data": {"overview": {
+        "yellow_cards": {"all": {"home": 2, "away": 1}, "first_half": None},
+        "expected_goals": {"all": {"home": 0.35, "away": 0}, "second_half": None},
+        "total_shots": {"all": {"home": 1, "away": 0}},
+        "fouls": {"all": {"home": 0, "away": None}},
+    }}}
+
+
+def coverage(finished=1):
+    return {"data": {"id": s.COMPETITION, "seasons": [
+        {"year": label[2:4] + "/" + label[-2:], "id": f"season_{label[:4]}",
+         "events": {"finished": finished}, "data_types": {"team_stats": {"covered_events": finished}}}
+        for label in (*s.BASE_SEASONS, s.SHARED_SEASON, "2026/2027")
+    ]}}
+
+
+def lineups():
+    return {"data": {"type": "played",
+                     **{side: {"id": "team_" + side,
+                               "starting_xi": [{"id": f"player_{side}{i}"} for i in range(11)]}
+                        for side in s.SIDES}}}
+
+
+def shotmap(mid="match_2023m0"):
+    return {"match_id": mid,
+            "event": {"home_team_id": "team_home", "away_team_id": "team_away"},
+            "data": [{"team_id": "team_home", "expected_goals": 0.34213, "minute": 93}],
+            "meta": {"is_final": True}}
 
 
 def contend(path, pipe):
@@ -60,23 +84,24 @@ class CollectorTests(unittest.TestCase):
         for fixture_patch in (key_patch, network_patch):
             fixture_patch.start()
             self.addCleanup(fixture_patch.stop)
-        self.headers = {window: {name: f"X-Synthetic-{window}-{name}"
-                                 for name in ("limit", "remaining", "reset")}
-                        for window in c.WINDOWS}
+        self.headers = {"minute": {"limit": "X-RateLimit-Limit",
+                                   "remaining": "X-RateLimit-Remaining",
+                                   "reset": "X-RateLimit-Reset"},
+                        "day": {"limit": "X-Daily-Quota-Limit",
+                                "remaining": "X-Daily-Quota-Remaining",
+                                "reset": "X-Daily-Quota-Reset"}}
+
 
     def private(self, filename, content):
         path = self.root / filename
+        path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
         path.write_bytes(content if isinstance(content, bytes) else json.dumps(content).encode())
         path.chmod(0o600)
         os.utime(path, (NOW, NOW))
         return path
 
     def coverage(self, db, finished=1):
-        content = {"data": {"competition_id": s.COMPETITION,
-                            "seasons": [{"name": label, "id": f"season_{label[:4]}",
-                                         "finished": finished, "team_stats": finished}
-                                        for label in (*s.BASE_SEASONS, s.SHARED_SEASON)]}}
-        self.assertEqual(self.record(db, c.Request("coverage"), content), "ACCEPTED")
+        self.assertEqual(self.record(db, c.Request("coverage"), coverage(finished)), "ACCEPTED")
 
     def record(self, db, request, content):
         raw = content if isinstance(content, bytes) else json.dumps(content).encode()
@@ -95,7 +120,7 @@ class CollectorTests(unittest.TestCase):
     def approval(self, now=NOW, **overrides):
         data = {"terms_reviewed": True, "pro_account_verified": True,
                 "exclusive_account_use": True, "wire_contract_reviewed": True,
-                "phase": "stats", "max_attempts": 5, "quota_headers": self.headers,
+                "userland_offline_reviewed": True, "phase": "stats", "max_attempts": 5,
                 "initial_quota": {"observed_utc": s.stamp(now), **self.quota(now)}}
         return self.private("approval.json", {**data, **overrides})
 
@@ -265,9 +290,9 @@ class CollectorTests(unittest.TestCase):
     def test_quota_headers_are_unique_and_case_insensitive(self):
         _, headers, _ = self.reply({})
         mixed = [(name.swapcase(), value) for name, value in headers]
-        self.assertEqual(c.response_quota(mixed, self.headers, NOW), self.quota())
+        self.assertEqual(c.response_quota(mixed, NOW), self.quota())
         with self.assertRaisesRegex(c.Stop, "UNKNOWN_RESPONSE_QUOTA"):
-            c.response_quota(mixed + headers[:1], self.headers, NOW)
+            c.response_quota(mixed + headers[:1], NOW)
 
     def test_utc_day_and_rolling_minute(self):
         with c.archive(self.home, write=True) as db:
@@ -326,7 +351,7 @@ class CollectorTests(unittest.TestCase):
             for body, decision in (
                 (b"{broken", "INVALID_JSON"),
                 (listing([{**fixture(), "competition_id": "competition_eng"}]), "OUTSIDE_POL_SCOPE"),
-                (listing([{**fixture(), "kickoff_utc": "2027-01-01T10:00:00Z"}]),
+                (listing([{**fixture(), "utc_date": "2027-01-01T10:00:00Z"}]),
                  "OUTSIDE_HISTORIC_WINDOW"),
                 (listing([{**fixture(), "id": None}]), "INVALID_PROVIDER_ID"),
                 (listing([{**fixture(), "status": "scheduled"}]), "MATCH_NOT_FINISHED"),
@@ -347,24 +372,146 @@ class CollectorTests(unittest.TestCase):
             self.assertEqual(self.record(db, request, value), "ACCEPTED")
             self.assertEqual(c.cached(db, request)["home"]["fouls"], 0)
             self.assertIsNone(c.cached(db, request)["away"]["fouls"])
-            value["data"]["home"]["fouls"] = 1
+            value["data"]["overview"]["fouls"]["all"]["home"] = 1
             self.assertEqual(self.record(db, request, value), "CONFLICTING_RESPONSE")
             self.assertEqual(c.cached(db, request)["home"]["fouls"], 0)
 
-    def test_invalid_side_period_and_bool_are_rejected(self):
-        for field, change, error in (("home", [], "INVALID_OBJECT"),
-                                     ("period", "first_half", "UNVERIFIED_STATS_PERIOD"),
-                                     ("away", {"fouls": False}, "INVALID_INTEGER")):
-            with self.subTest(field=field), self.assertRaisesRegex(c.Stop, error):
-                s.stats({**stats()["data"], field: change})
+    def test_stats_rejects_bad_types_and_ignores_partial_periods(self):
+        for totals, error in (([], "INVALID_OBJECT"), ({"home": 1}, "STAT_SIDES_REQUIRED"),
+                              ({"home": False, "away": None}, "INVALID_INTEGER")):
+            with self.subTest(totals=totals), self.assertRaisesRegex(c.Stop, error):
+                s.stats({"overview": {"fouls": {"all": totals}}})
+        periods = {"all": None, "first_half": {"home": 4, "away": 6}}
+        self.assertIsNone(s.stats({"overview": {"fouls": periods}})["home"]["fouls"])
 
-    def test_shotmap_rounding_and_quarantine(self):
-        values = s.stats(stats()["data"])
-        shot = {"id": "shot_1", "side": "home", "period": "first_half", "xg": 0.34}
-        self.assertEqual(s.compare_xg(values, [shot]), {"home": "WITHIN_ROUNDING",
-                                                       "away": "WITHIN_ROUNDING"})
-        self.assertEqual(s.compare_xg(values, [{**shot, "xg": 0.2}])["home"], "DISCREPANCY")
-        self.assertEqual(s.compare_xg(values, [{**shot, "xg": None}])["home"], "INCOMPLETE")
+    def test_details_must_agree_with_list_on_regulation_and_identity(self):
+        with c.archive(self.home, write=True) as db:
+            self.coverage(db)
+            self.record(db, c.next_request(db, "stats"), listing([fixture()]))
+            request = c.Request("details", s.BASE_SEASONS[0], "season_2023", "match_2023m0")
+            for changes, decision in (
+                ({"score": {"regulation": {"home": 4, "away": 1}}}, "DETAILS_IDENTITY_CONFLICT"),
+                ({"score": {"regulation": {"home": 2, "away": 1},
+                            "extra_time": {"home": 0, "away": 0}}}, "NON_REGULATION_MATCH"),
+                ({"home_team": {"id": "team_wrong", "name": "Synthetic Wrong"}},
+                 "DETAILS_IDENTITY_CONFLICT"),
+                ({"score": {"regulation": {"home": True, "away": 1}}}, "INVALID_INTEGER"),
+            ):
+                self.assertEqual(self.record(db, request, {"data": {**fixture(), **changes}}), decision)
+            self.assertEqual(self.record(db, request, {"data": fixture()}), "ACCEPTED")
+
+    def test_lineups_uses_top_level_type_and_requires_two_matching_teams(self):
+        with c.archive(self.home, write=True) as db:
+            self.coverage(db)
+            self.record(db, c.next_request(db, "stats"), listing([fixture()]))
+            request = c.Request("lineups", s.BASE_SEASONS[0], "season_2023", "match_2023m0")
+            for field, value, decision in (("id", "team_wrong", "LINEUP_TEAM_ID_MISMATCH"),
+                                            ("starting_xi", [], "INVALID_STARTING_XI")):
+                payload = lineups()
+                payload["data"]["home"][field] = value
+                self.assertEqual(self.record(db, request, payload), decision)
+            self.assertEqual(self.record(db, request, lineups()), "ACCEPTED")
+
+    def test_shotmap_validates_wire_and_keeps_source_precision_in_quarantine(self):
+        with c.archive(self.home, write=True) as db:
+            self.coverage(db)
+            self.record(db, c.next_request(db, "stats"), listing([fixture()]))
+            request = c.Request("shotmap", s.BASE_SEASONS[0], "season_2023", "match_2023m0")
+            raw = json.dumps(shotmap()).replace("0.34213", "0.3421300000000000001").encode()
+            self.assertEqual(self.record(db, request, raw), "SHOTMAP_REGULATION_DEFINITION_UNVERIFIED")
+            self.assertIsNone(c.cached(db, request))
+            self.assertEqual(db.execute("SELECT body FROM raw WHERE sha=?", (c.digest(raw),))
+                             .fetchone()[0], raw)
+            payload = shotmap()
+            payload["meta"]["is_final"] = False
+            self.assertEqual(self.record(db, request, payload), "SHOTMAP_NOT_FINAL")
+            payload = shotmap()
+            payload["data"][0]["team_id"] = "team_foreign"
+            self.assertEqual(self.record(db, request, payload), "SHOTMAP_TEAM_ID_MISMATCH")
+            with self.assertRaisesRegex(c.Stop, "SHOTMAP_REGULATION_DEFINITION_UNVERIFIED"):
+                c.collect(db, self.approval(phase="shotmap", definitions_reviewed=True),
+                          send=lambda *_args: self.fail(), clock=lambda: NOW)
+
+    def test_collect_requires_explicit_offline_phone_acceptance(self):
+        with c.archive(self.home, write=True) as db:
+            self.coverage(db)
+            with self.assertRaisesRegex(c.Stop, "OWNER_REVIEW_REQUIRED"):
+                c.collect(db, self.approval(userland_offline_reviewed=False),
+                          send=lambda *_args: self.fail(), clock=lambda: NOW)
+
+    def pilot_files(self):
+        self.private("soccer-coverage-test.json", coverage(306))
+        for year in (2023, 2024, 2025):
+            prefix = f"soccer-pilot-test/{year % 100}-{(year + 1) % 100}"
+            row = fixture(year)
+            self.private(prefix + "-list.json", listing([row], total=306))
+            self.private(prefix + "-detail.json", {"data": row})
+            # The save is associated through the checked companion list and detail.
+            self.private(prefix + "-stats.json", {"data": stats()["data"]})
+            self.private(prefix + "-lineups.json", lineups())
+
+    def test_auto_import_13_files_preserves_pilot_endpoint_and_deduplicates(self):
+        self.pilot_files()
+        preview = c.preview_pilot(self.root, NOW)
+        counts = preview["pilot_import"]
+        self.assertEqual((counts["coverage_files_found"], counts["pilot_files_found"],
+                          counts["accepted_files"]), (1, 12, 13))
+        self.assertEqual(counts["quarantine"], {})
+        self.assertFalse(self.home.exists())
+        self.assertEqual(preview["base_upper_bound"], 618)
+        with c.archive(self.home, write=True) as db:
+            self.assertEqual(c.import_pilot(db, self.root, NOW)["new_receipts"], 13)
+            self.assertEqual(c.import_pilot(db, self.root, NOW)["new_receipts"], 0)
+            endpoint, canonical, observed = db.execute(
+                """SELECT r.endpoint,c.endpoint,r.observed_utc FROM receipts r
+                   JOIN checkpoints c ON c.receipt_id=r.id WHERE r.source_file=?""",
+                ("soccer-pilot-test/23-24-list.json",)).fetchone()
+            self.assertEqual(endpoint, "/v1/matches?season_id=season_2023&status=finished&per_page=1")
+            self.assertIn("competition_id=", canonical)
+            self.assertIn("&page=1", canonical)
+            self.assertIsNone(observed)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0], 0)
+            self.assertEqual(c.next_request(db, "stats").per_page, 100)
+
+    def test_auto_import_reports_incomplete_and_conflicting_packs(self):
+        self.pilot_files()
+        (self.root / "soccer-pilot-test/24-25-lineups.json").unlink()
+        self.private("soccer-pilot-test/23-24-detail.json", {"data": fixture(2023, number=7)})
+        report = c.preview_pilot(self.root, NOW)["pilot_import"]
+        self.assertEqual(report["accepted_files"], 9)
+        self.assertEqual(report["quarantine"], {"PILOT_FILES_MISSING": 1,
+                                                "DETAILS_IDENTITY_CONFLICT": 1,
+                                                "PILOT_DETAILS_REQUIRED": 2})
+
+    def test_failed_prototype_receipt_does_not_prevent_reimport(self):
+        path = self.private("soccer-coverage-test.json", coverage())
+        raw = path.read_bytes()
+        with c.archive(self.home, write=True) as db:
+            with db:
+                db.execute(
+                    """INSERT INTO receipts(endpoint,sha,recorded_utc,file_mtime_utc,
+                       origin,decision,source_file) VALUES (?,?,?,?,?,?,?)""",
+                    (c.Request("coverage").endpoint, c.digest(raw), s.stamp(NOW), s.stamp(NOW),
+                     "LEGACY_LOCAL_FILE", "OUTSIDE_POL_SCOPE", path.name))
+                db.execute("DROP INDEX legacy_receipt_decision")
+                db.execute(
+                    """CREATE UNIQUE INDEX legacy_receipt
+                       ON receipts(endpoint,sha,source_file,file_mtime_utc)
+                       WHERE origin='LEGACY_LOCAL_FILE'""")
+        with c.archive(self.home, write=True) as db:
+            self.assertEqual(c.import_pilot(db, self.root, NOW)["accepted_files"], 1)
+            self.assertEqual(c.plan(db)["quarantine"], {})
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM receipts").fetchone()[0], 2)
+
+    def test_cli_plan_previews_and_import_persists_without_key(self):
+        self.pilot_files()
+        for command in ("plan", "import-legacy"):
+            with patch("sys.argv", ["collector", "--store", str(self.home), command,
+                                    "--from-private", str(self.root)]), \
+                 redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(c.main(), 0)
+                self.assertEqual(json.loads(output.getvalue())["pilot_import"]["accepted_files"], 13)
+            self.assertEqual(self.home.exists(), command == "import-legacy")
 
     def test_live_echoed_key_is_not_archived_or_printed(self):
         with c.archive(self.home, write=True) as db:
@@ -387,7 +534,7 @@ class CollectorTests(unittest.TestCase):
             self.record(db, request("details"), {"data": fixture()})
             primary = self.private("pilot.json", {"schema": SCHEMA, "samples": [
                 {"scope": "POL", "season": label, "pitchapi_match_id": "123",
-                 "kickoff_utc": fixture()["kickoff_utc"], "home_team_id": "21",
+                 "kickoff_utc": fixture()["utc_date"], "home_team_id": "21",
                  "away_team_id": "22", "fulltime_home_goals": 2, "fulltime_away_goals": 1}]})
             review = {"license_reviewed": True,
                       "yellow_semantics": "FULLTIME_YELLOW_EVENTS_INCLUDING_SECOND_YELLOW",
