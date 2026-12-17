@@ -161,6 +161,26 @@ Zrzut właściciela z odczytu istniejącego raportu. Wszystkie 5 pól: FIT/CAL/V
 
 Diagnoza (nie decyzja o promocji): NB wypada lepiej w faulach i żółtych kartkach, Poisson w strzałach; rożne różnica niejednoznaczna wg CI, celne remis. Żaden skorygowany wariant nie pokonał najlepszego prostego wariantu jednocześnie w Brier i LL; nie przyjmować skomplikowania jako poprawy. W szczególności najlepszy LL fauli (.7366) i celnych (.7020) przekracza referencję stałego 50/50 ln(2)=.693147 (analogicznie Brier .5423/.5088 > .5 przy konwencji sum3). Referencja ta nie jest dopasowanym na FIT modelem częstości ani dowodem rentowności; raport bez kursów. Pojedynczy holdout, tylko Ekstraklasa i predeklarowane linie, CI eksploracyjne (wielokrotne porównania); żadnej zmiany champion, żadnego wyboru/ponownego strojenia na oglądanym holdoucie. Skorygowane parametry i temperatura wymagają niezależnej przyszłej weryfikacji. Następny krok: odczytać istniejące `temperature_candidate` i liczby OVER/UNDER; porównać metryki po kalibracji, nie przeliczać, nie usuwać raportu, nie pobierać API.
 
+### R11e — odczyt kalibracji, 17.12.2026 09:42 CET
+
+Właściciel odczytał istniejący raport, bez powtórzenia testu. Temperatura dopasowana wyłącznie na CAL 2023/24 poprawiła Brier i Log Loss we wszystkich 20 kombinacjach rynek × wariant na 306 meczach holdoutu 2024/25. Agregaty po kalibracji, Brier (sum po klasach) / Log Loss:
+
+| Pole | OVER / UNDER | Poisson | NB | Poisson + cechy | NB + cechy |
+|---|---:|---|---|---|---|
+| Faule | 145/161 | .5206/.7140 | .5122/.7054 | .5034/.6975 | .5024/.6962 |
+| Rożne | 168/138 | .4967/.6899 | .4985/.6916 | .5032/.6968 | .5032/.6968 |
+| Żółte kartki | 118/188 | .4932/.6864 | .4867/.6798 | .5092/.7029 | .5111/.7051 |
+| Strzały | 227/79 | .4142/.6060 | .4202/.6123 | .4775/.6698 | .4775/.6698 |
+| Strzały celne | 153/153 | .5018/.6950 | .5018/.6950 | .5003/.6935 | .5003/.6935 |
+
+Kandydaci diagnostyczni (nie promować): po kalibracji rożne/strzały Poisson, kartki NB, faule adjusted NB, celne obie adjusted identyczne; dwie ostatnie grupy nadal słabsze od stałej prognozy 50/50 (Brier=.5, LL=.693147). Kalibracja poprawia prawdopodobieństwa, lecz nie dowodzi wartości predykcyjnej cech, trafności, ROI ani skuteczności poza tą ligą/okresem. CI R11e dotyczą nieskalibrowanych prognoz; nie przenosić ich na wyniki temperatury. Dla strzałów asymetria 227/79 (74,2% OVER) podkreśla potrzebę benchmarku empirycznego uczonego tylko na danych wcześniejszych, nie na częstości holdoutu. Wynik wszystkich 20 wariantów ujawniony, dlatego 2024/25 nie jest już niezależnym holdoutem do późniejszego doboru. Nie stroić i nie powtarzać R11e; zachować raport.
+
+### R11f — projekt kolejnego niezależnego benchmarku, do przygotowania przed dostępem do nowych danych
+
+Proponowany odrębny holdout tego samego dostawcy (Soccer Data POL 2025/26), poza wcześniej obejrzanym wspólnym pilotem z 23.05.2026 (wykluczyć go z oceny; nie dodawać jako nowy niezależny dowód). Najpierw przygotować i zamrozić protokół/kod/wersje kandydatów przed pobieraniem statystyk; wykorzystać development 23/24–24/25 z rozdziałem fit/kalibracja, nie ponawiać oceny 24/25 jako holdout. Porównać co najmniej stałe 50/50, empiryczną częstość OVER/UNDER wyuczoną wyłącznie przed cutoffem, dotychczasowe proste Poisson/NB i z góry wybrane kalibrowane challengery; dopuszczalne zaplanowane testy rolling/regularizacji bez strojenia po wyniku. Raport sparowanych metryk i CI po kalibracji, calibration/reliability, pokrycie; jawna mała próbka/wiele testów, brak kursów/ROI, formal_pit=false. Wykorzystać istniejące narzędzia R11d/e, bez duplikatów, umieścić w osobnym draft PR. 
+
+Nie pobierać samodzielnie dalszej historii: 2025/26 ma tylko 1 pilot Soccer Data; PitchAPI ma 306 obserwacji, ale definicje różnią się i nie można użyć ich jako same-source holdout. Oszacować po odczycie cache i coverage koszt listy+brakujących stats (około 305 stats oraz 4 strony listy przy 306 meczach, plus kontrola quota/ew. rezerwa). Osobna zgoda właściciela, zachować rzeczywisty limit konta 1000/d i wewnętrzny 800/d, 30/min oraz stary budżet kampanii 650 (nie rozszerzać samowolnie); po dzisiejszym poborze najbezpieczniej planować kolejny dzień po potwierdzonym reset UTC i aktualnym saldzie. Bez details/lineups/shotmap i bez zmian produkcyjnych.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
