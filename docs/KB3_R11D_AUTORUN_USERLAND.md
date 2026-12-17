@@ -119,3 +119,39 @@ Testy po korekcie: 15 testów automatu (w tym odtworzenie probe 8,
 140 stats, stare 404, jawne potwierdzenie jednego braku i dokończenie
 pozostałych pozycji; 631 syntetycznych GET, nie 597 pełnych rekordów),
 plus 30 dotychczasowych testów collect. Bez rzeczywistych GET.
+
+## Odłożenie dwukrotnie sprawdzonego NOT_FOUND (17.12.2026)
+
+Na OPPO kampania wznowiła się do 157 nowych stats, 440 do rozstrzygnięcia,
+167 prób kampanii. Jedyny jawny recheck starego 404 zakończył się
+`HTTP_404_NOT_FOUND`, nie `STATS_NOT_AVAILABLE`. To brak rozstrzygnięcia
+dostępności tego meczu (nie dowód trwałego braku). Oba żądania pozostają
+w księdze i w budżecie. Nie wykonywać kolejnej próby w ciemno.
+
+Właściciel może jawnie odłożyć ten konkretny mecz do późniejszego audytu
+i kontynuować pozostałe 439:
+
+```sh
+python3 -m scripts.kb3_soccer_data_autorun --execute --approve-stats 597 --approve-calls 650 --defer-latest-stats-not-found
+```
+
+Wymaga dokładnie dwóch nierozstrzygniętych prób dla tego samego kolejnego
+meczu (pierwsza HTTP_404, druga HTTP_404_NOT_FOUND), odrębnego wpisu
+jawnego przeglądu pierwszej próby, znanej listy historycznej, braku
+checkpointu i co najmniej 61 s od drugiej odpowiedzi. Nie uruchamia
+trzeciego GET tego meczu; zapisuje osobny niezmienny marker
+`deferred_stats`, odrębny od potwierdzonego `unavailable_stats`.
+Pozostałe pozycje są pobierane normalnie w tym samym budżecie. Raport
+pokazuje `stats_deferred` i `remaining_including_deferred`; zero
+pozycji dostępnych do pobrania przy odłożonym meczu kończy się
+`PHASE_COMPLETE_WITH_DEFERRED_STATS`, nie pełnym odbiorem. Details i
+lineups pozostają zablokowane do odrębnego rozstrzygnięcia tego przypadku.
+Następny etap: porównać listę i identyfikator z detail/katalogiem lub
+uzyskać potwierdzenie dostawcy; nie generować fikcyjnych danych.
+
+Test odwzorowuje 140 stats + probe 8, 17 stats + pierwszy 404, jawny
+recheck NOT_FOUND i odłożenie przed pobraniem reszty. 596 nowych stats,
+jeden nierozstrzygnięty odłożony mecz, 630 symulowanych GET, brak
+trzeciego żądania tej pozycji i brak checkpointu dla niej. Odmowa
+odłożenia pojedynczego niezweryfikowanego NOT_FOUND. 17 testów automatu
+oraz 30 dotychczasowych testów collect wykonanych offline.

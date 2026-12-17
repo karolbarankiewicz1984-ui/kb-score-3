@@ -87,6 +87,18 @@ def unresolved_attempts(db, pending_review_id=None):
     records = attempt_rows(db)
     absent_receipts = {row[0] for row in db.execute("SELECT receipt_id FROM unavailable_stats")}
     reviews = {row[0] for row in db.execute("SELECT request_id FROM auto_stats_404_reviews")}
+    by_id = {row[0]: row for row in records}
+    deferred_ids = set()
+    for endpoint, first_id, retry_id, reason in db.execute(
+            "SELECT endpoint,first_request_id,notfound_request_id,reason FROM deferred_stats"):
+        first, retry = by_id.get(first_id), by_id.get(retry_id)
+        c.require(first is not None and retry is not None and first_id in reviews
+                  and first_id < retry_id and first[1] == retry[1] == endpoint
+                  and first[2:4] == (404, "HTTP_404")
+                  and retry[2:4] == (404, "HTTP_404_NOT_FOUND")
+                  and reason == "OWNER_DEFERRED_NOT_FOUND",
+                  "DEFERRED_STATS_EVIDENCE_CONFLICT")
+        deferred_ids.update((first_id, retry_id))
 
     def valid(row):
         return row[4] is not None and (
@@ -96,7 +108,7 @@ def unresolved_attempts(db, pending_review_id=None):
     bad = []
     for row in records:
         rid, endpoint, status, decision = row[:4]
-        if valid(row):
+        if valid(row) or rid in deferred_ids:
             continue
         if status == 404 and decision == "HTTP_404" and rid in reviews:
             later = [item for item in records if item[0] > rid and item[1] == endpoint]
@@ -134,6 +146,41 @@ def review_stats_404(db, now):
     with db:
         db.execute("INSERT OR IGNORE INTO auto_stats_404_reviews VALUES (?,?)", (rid, now))
     return rid
+
+
+def defer_latest_not_found(db, now):
+    """Owner sets aside one unresolved historic match, not a stats absence."""
+    c.require(not unresolved_probes(db), "QUOTA_PROBE_REVIEW_REQUIRED")
+    pending = unresolved_attempts(db)
+    if not pending:
+        c.require(bool(c.deferred_stats_ids(db)), "STATS_DEFER_NOT_ALLOWED")
+        return
+    c.require(len(pending) == 2 and pending[0][2:4] == (404, "HTTP_404")
+              and pending[1][2:4] == (404, "HTTP_404_NOT_FOUND")
+              and pending[0][1] == pending[1][1], "STATS_DEFER_NOT_ALLOWED")
+    first, retry = pending
+    rid, endpoint = retry[:2]
+    request = c.next_request(db, "stats")
+    c.require(rid == db.execute("SELECT MAX(id) FROM attempts").fetchone()[0]
+              and db.execute("SELECT 1 FROM auto_stats_404_reviews WHERE request_id=?",
+                             (first[0],)).fetchone() is not None
+              and db.execute("SELECT COUNT(*) FROM attempts WHERE endpoint=?",
+                             (endpoint,)).fetchone()[0] == 2
+              and request is not None and request.kind == "stats"
+              and request.endpoint == endpoint and retry[6] is not None,
+              "STATS_DEFER_NOT_ALLOWED")
+    fixture = c.known_fixture(db, request.match_id)
+    c.require(fixture is not None and fixture["season"] == request.season
+              and request.season in c.schema.BASE_SEASONS
+              and c.cached(db, request) is None
+              and request.match_id not in c.unavailable_stats_ids(db),
+              "STATS_DEFER_NOT_ALLOWED")
+    c.require(now >= c.schema.utc(retry[6]).timestamp() + WAIT_SECONDS,
+              "STATS_DEFER_WAIT_REQUIRED")
+    with db:
+        db.execute("INSERT INTO deferred_stats VALUES (?,?,?,?,?,?,?)",
+                   (endpoint, request.match_id, request.season, first[0], rid,
+                    now, "OWNER_DEFERRED_NOT_FOUND"))
 
 
 def unresolved_probes(db):
@@ -193,10 +240,11 @@ def state(db, pending_review_id=None):
         WHERE request_id>? AND status=200 AND decision='ACCEPTED'""",
         (START_ATTEMPTS,)).fetchone()[0]
     missing = report["stats_unavailable"]
+    deferred = report["stats_deferred"]
     probes = db.execute("SELECT COUNT(*) FROM auto_probes").fetchone()[0]
-    c.require(0 <= downloaded + missing <= STATS_CAP
-              and spent_stats >= downloaded + missing
-              and report["base_upper_bound"] == STATS_CAP - downloaded - missing
+    c.require(0 <= downloaded + missing + deferred <= STATS_CAP
+              and spent_stats >= downloaded + missing + deferred
+              and report["base_upper_bound"] == STATS_CAP - downloaded - missing - deferred
               and spent_stats + probes <= CALL_CAP, "CAMPAIGN_BUDGET_CONFLICT")
     return downloaded, probes, report["base_upper_bound"]
 
@@ -283,7 +331,8 @@ def write_approval(path, data):
 
 
 def run(db, *, store, previous_approval, send=c.transport, clock=time.time,
-        sleep=time.sleep, emit=print, review_probe_id=None, review_latest_stats_404=False):
+        sleep=time.sleep, emit=print, review_probe_id=None, review_latest_stats_404=False,
+        defer_latest_stats_not_found=False):
     """Requires an explicit fixed campaign approval at the CLI boundary."""
     _, prior_config = c.approval_file(previous_approval, clock())
     c.require(prior_config.get("first_pilot_reviewed") is True
@@ -297,15 +346,22 @@ def run(db, *, store, previous_approval, send=c.transport, clock=time.time,
     setup(db, clock())
     if review_probe_id is not None:
         review_probe(db, review_probe_id, clock())
+    c.require(not (review_latest_stats_404 and defer_latest_stats_not_found),
+              "REVIEW_OR_DEFER_NOT_BOTH")
+    if defer_latest_stats_not_found:
+        defer_latest_not_found(db, clock())
     pending_review = review_stats_404(db, clock()) if review_latest_stats_404 else None
     key = raw_key.decode("ascii")
     while True:
         stats, probes, remaining = state(db, pending_review)
         calls = campaign_calls(db)
-        emit({"stats_downloaded": stats, "stats_unavailable": c.plan(db)["stats_unavailable"],
-              "remaining_stats": remaining, "campaign_calls": calls, "campaign_calls_cap": CALL_CAP})
+        report = c.plan(db)
+        emit({"stats_downloaded": stats, "stats_unavailable": report["stats_unavailable"],
+              "stats_deferred": report["stats_deferred"], "remaining_stats": remaining,
+              "remaining_including_deferred": remaining + report["stats_deferred"],
+              "campaign_calls": calls, "campaign_calls_cap": CALL_CAP})
         if not remaining:
-            return "PHASE_COMPLETE"
+            return c.phase_done_status(db, "stats")
         if CALL_CAP - calls <= 1:
             return "CAMPAIGN_CALL_LIMIT_REACHED"
         observed, quota = latest_evidence(db)
@@ -356,7 +412,7 @@ def run(db, *, store, previous_approval, send=c.transport, clock=time.time,
                 return status  # only the fresh quota probe ran; no GET of stats
             pending_review = None
         new_stats, _, new_remaining = state(db)
-        if status in ("APPROVAL_LIMIT_REACHED", "PHASE_COMPLETE"):
+        if status in ("APPROVAL_LIMIT_REACHED", "PHASE_COMPLETE", "PHASE_COMPLETE_WITH_DEFERRED_STATS"):
             c.require(new_remaining < remaining or not new_remaining, "NO_COLLECTION_PROGRESS")
             continue
         if status == "PROVIDER_QUOTA_STOP" and new_remaining < remaining:
@@ -377,10 +433,13 @@ def main():
     parser.add_argument("--review-probe", type=int, help="Explicitly review a completed UNKNOWN_MINUTE_RESET probe")
     parser.add_argument("--review-latest-stats-404", action="store_true",
                         help="One explicit recheck of the last ambiguous historic stats 404")
+    parser.add_argument("--defer-latest-stats-not-found", action="store_true",
+                        help="Set aside the one explicitly rechecked NOT_FOUND fixture for later review")
     args = parser.parse_args()
     try:
         if not args.execute:
-            c.require(args.review_probe is None and not args.review_latest_stats_404,
+            c.require(args.review_probe is None and not args.review_latest_stats_404
+                      and not args.defer_latest_stats_not_found,
                       "EXPLICIT_CAMPAIGN_APPROVAL_REQUIRED")
             with c.archive(c.DEFAULT_STORE) as db:
                 print(c.json_text(c.plan(db)))
@@ -392,9 +451,10 @@ def main():
                          previous_approval=c.PRIVATE / "r11d-second-approval.json",
                          emit=lambda item: print(c.json_text(item), flush=True),
                          review_probe_id=args.review_probe,
-                         review_latest_stats_404=args.review_latest_stats_404)
+                         review_latest_stats_404=args.review_latest_stats_404,
+                         defer_latest_stats_not_found=args.defer_latest_stats_not_found)
             print(c.json_text({"status": status, "plan": c.plan(db)}), flush=True)
-            return int(status != "PHASE_COMPLETE")
+            return int(status not in ("PHASE_COMPLETE", "PHASE_COMPLETE_WITH_DEFERRED_STATS"))
     except c.Stop as exc:
         print(c.json_text({"status": str(exc)}), flush=True)
         return 1

@@ -118,11 +118,12 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(c.plan(db)["lifetime_attempts"],21)
         self.baseline_calls = len(self.p.calls)
 
-    def launch(self, emit=lambda _item: None, review_probe_id=None, review_stats=False):
+    def launch(self, emit=lambda _item: None, review_probe_id=None, review_stats=False, defer_stats=False):
         with c.archive(self.store,write=True) as db:
             return a.run(db,store=self.store,previous_approval=self.previous,
                          send=self.p.send,clock=self.p.clock,sleep=self.p.sleep,emit=emit,
-                         review_probe_id=review_probe_id,review_latest_stats_404=review_stats)
+                         review_probe_id=review_probe_id,review_latest_stats_404=review_stats,
+                         defer_latest_stats_not_found=defer_stats)
 
     def error404(self, code, reset_offset=None):
         now = self.p.now
@@ -362,6 +363,66 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(report["stats_unavailable"],1)
             self.assertEqual(report["base_upper_bound"],596)
             self.assertEqual(report["quarantine"],{"STATS_ABSENCE_COVERAGE_CONFLICT":1})
+
+    def test_actual_157_stats_then_confirm_not_found_defer_and_finish_others(self):
+        def failures(endpoint):
+            count = len(self.p.calls)-self.baseline_calls
+            if endpoint == a.PROBE_ENDPOINT and count == 148:
+                _, headers, raw = self.error404("IGNORED", reset_offset=61)
+                return 200, headers, raw
+            if endpoint.endswith("/stats") and count == 167:
+                return self.error404("OLD_UNCLASSIFIED_RESPONSE")
+        self.p.failure=failures
+        with self.assertRaisesRegex(c.Stop,"QUOTA_PROBE_REVIEW_REQUIRED"):
+            self.launch()
+        self.p.sleep(61)
+        with self.assertRaisesRegex(c.Stop,"ATTEMPT_REVIEW_REQUIRED"):
+            self.launch(review_probe_id=8)
+        with c.archive(self.store) as db:
+            self.assertEqual(a.campaign_calls(db),167)
+            self.assertEqual(c.plan(db)["base_upper_bound"],440)
+            endpoint=db.execute("SELECT endpoint FROM attempts ORDER BY id DESC LIMIT 1").fetchone()[0]
+        self.p.sleep(61)
+        self.p.failure=lambda e:self.error404("NOT_FOUND") if e==endpoint else None
+        with self.assertRaisesRegex(c.Stop,"ATTEMPT_REVIEW_REQUIRED"):
+            self.launch(review_stats=True)
+        self.assertEqual(len(self.p.calls)-self.baseline_calls,169)
+        with self.assertRaisesRegex(c.Stop,"STATS_DEFER_WAIT_REQUIRED"):
+            self.launch(defer_stats=True)
+        self.p.sleep(61)
+        messages=[]
+        self.assertEqual(self.launch(messages.append,defer_stats=True),"PHASE_COMPLETE_WITH_DEFERRED_STATS")
+        self.assertEqual(messages[0]["remaining_stats"],439)
+        self.assertEqual(messages[0]["remaining_including_deferred"],440)
+        with c.archive(self.store) as db:
+            report=c.plan(db)
+            self.assertEqual(report["base_upper_bound"],0)
+            self.assertEqual(report["base_upper_bound_including_deferred"],1)
+            self.assertEqual(report["stats_unavailable"],0)
+            self.assertEqual(report["stats_deferred"],1)
+            self.assertEqual(a.state(db)[0],596)
+            self.assertEqual(a.campaign_calls(db),630)
+            self.assertEqual(db.execute("SELECT count(*) FROM checkpoints WHERE endpoint=?",(endpoint,)).fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT count(*) FROM deferred_stats WHERE endpoint=?",(endpoint,)).fetchone()[0],1)
+            self.assertEqual(db.execute("SELECT decision FROM receipts WHERE endpoint=? AND request_id IS NOT NULL ORDER BY request_id",(endpoint,)).fetchall(),
+                             [("HTTP_404",),("HTTP_404_NOT_FOUND",)])
+            with self.assertRaisesRegex(c.Stop,"DEFERRED_STATS_REVIEW_REQUIRED"):
+                c.next_request(db,"details")
+        self.assertEqual(sum(e==endpoint for _,e in self.p.calls),2)
+        self.assertEqual(self.launch(defer_stats=True),"PHASE_COMPLETE_WITH_DEFERRED_STATS")
+        self.assertEqual(len(self.p.calls)-self.baseline_calls,630)
+
+    def test_deferral_rejects_unreviewed_single_not_found(self):
+        self.p.failure=lambda e:self.error404("NOT_FOUND") if e.endswith("/stats") else None
+        with self.assertRaisesRegex(c.Stop,"ATTEMPT_REVIEW_REQUIRED"):
+            self.launch()
+        self.p.sleep(61)
+        count=len(self.p.calls)
+        with self.assertRaisesRegex(c.Stop,"STATS_DEFER_NOT_ALLOWED"):
+            self.launch(defer_stats=True)
+        self.assertEqual(len(self.p.calls),count)
+        with c.archive(self.store) as db:
+            self.assertEqual(c.plan(db)["stats_deferred"],0)
 
     def test_default_and_unapproved_execution_never_touch_network(self):
         with patch.object(c,"DEFAULT_STORE",self.store), patch.object(a,"run",side_effect=AssertionError):

@@ -106,6 +106,12 @@ CREATE TABLE IF NOT EXISTS unavailable_stats (
     endpoint TEXT PRIMARY KEY, receipt_id INTEGER NOT NULL UNIQUE REFERENCES receipts(id),
     season TEXT NOT NULL, match_id TEXT NOT NULL UNIQUE
 );
+CREATE TABLE IF NOT EXISTS deferred_stats (
+    endpoint TEXT PRIMARY KEY, match_id TEXT NOT NULL UNIQUE, season TEXT NOT NULL,
+    first_request_id INTEGER NOT NULL UNIQUE REFERENCES attempts(id),
+    notfound_request_id INTEGER NOT NULL UNIQUE REFERENCES attempts(id),
+    reviewed REAL NOT NULL, reason TEXT NOT NULL
+);
 """
 
 
@@ -142,7 +148,7 @@ def archive(path, write=False):
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("PRAGMA synchronous=FULL")
             db.executescript(SQL)
-            for table in ("raw", "attempts", "receipts", "checkpoints", "fixtures", "settings", "unavailable_stats"):
+            for table in ("raw", "attempts", "receipts", "checkpoints", "fixtures", "settings", "unavailable_stats", "deferred_stats"):
                 for action in ("UPDATE", "DELETE"):
                     db.execute(f"""CREATE TRIGGER IF NOT EXISTS {table}_no_{action}
                                BEFORE {action} ON {table}
@@ -244,6 +250,7 @@ def verified_body(db, request, raw, now, *, legacy=False):
 
     match_id_supplied = verify_subresource_identity(payload, item, known, request)
     if request.kind == "stats":
+        require(request.match_id not in deferred_stats_ids(db), "DEFERRED_STATS_REVIEW_REQUIRED")
         values = schema.stats(item)
         if not match_id_supplied and legacy:
             # The R11c filename binds a subresource without an echo to its
@@ -287,6 +294,22 @@ def unavailable_stats_ids(db, season=None):
     return {row[0] for row in db.execute("SELECT match_id FROM unavailable_stats WHERE season=?", (season,))}
 
 
+def deferred_stats_ids(db, season=None):
+    if db is None or db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='deferred_stats'"
+    ).fetchone() is None:
+        return set()
+    if season is None:
+        return {row[0] for row in db.execute("SELECT match_id FROM deferred_stats")}
+    return {row[0] for row in db.execute("SELECT match_id FROM deferred_stats WHERE season=?", (season,))}
+
+
+def phase_done_status(db, phase):
+    if phase == "stats" and deferred_stats_ids(db):
+        return "PHASE_COMPLETE_WITH_DEFERRED_STATS"
+    return "PHASE_COMPLETE"
+
+
 def verified_missing_stats(db, request, raw, quota):
     """Classify only the documented explicit absence; never create a stats row."""
     try:
@@ -310,7 +333,8 @@ def verified_missing_stats(db, request, raw, quota):
                 "STATS_ABSENCE_UNVERIFIED")
         item = catalog[request.season]
         absent = unavailable_stats_ids(db, request.season)
-        require(request.match_id not in absent and len(absent) < item["finished"] - item["team_stats"],
+        require(request.match_id not in absent and request.match_id not in deferred_stats_ids(db)
+                and len(absent) < item["finished"] - item["team_stats"],
                 "STATS_ABSENCE_COVERAGE_CONFLICT")
         return "STATS_NOT_AVAILABLE"
     except Stop as exc:
@@ -546,14 +570,18 @@ def plan(db):
         ids.update(match["id"] for match in known if match["season"] == label)
         remaining = {"list": total_pages - pages}
         absent = unavailable_stats_ids(db, label)
+        deferred = deferred_stats_ids(db, label)
+        require(not absent.intersection(deferred), "STATS_OUTCOME_CONFLICT")
         for kind in schema.STAGES:
             reused = sum(cached(db, Request(kind, match_id=mid)) is not None for mid in ids)
-            remaining[kind] = item["finished"] - reused - (len(absent) if kind == "stats" else 0)
+            remaining[kind] = item["finished"] - reused - (len(absent) + len(deferred)
+                                                          if kind == "stats" else 0)
         for kind, count in remaining.items():
             totals[kind] += count
         result["seasons"][label] = {"finished": item["finished"],
                                     "declared_team_stats": item["team_stats"],
                                     "stats_unavailable": len(absent),
+                                    "stats_deferred": len(deferred),
                                     "remaining_upper_bound": remaining}
     result["status"] = "READY" if catalog else "IMPORT_PRIVATE_COVERAGE_REQUIRED"
     if catalog:
@@ -562,6 +590,9 @@ def plan(db):
         result["local_days_at_cap_minimum"] = (sum(totals.values()) + CAP_DAY - 1) // CAP_DAY
     result["shared_season"] = "OFFLINE_IMPORTED_SAMPLE_ONLY"
     result["stats_unavailable"] = sum(item["stats_unavailable"] for item in result["seasons"].values())
+    result["stats_deferred"] = sum(item["stats_deferred"] for item in result["seasons"].values())
+    if catalog:
+        result["base_upper_bound_including_deferred"] = result["base_upper_bound"] + result["stats_deferred"]
     if db is not None:
         result["lifetime_attempts"] = db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0]
         absence_filter = ("""AND NOT (r.decision='STATS_NOT_AVAILABLE' AND EXISTS (
@@ -596,10 +627,12 @@ def next_request(db, phase):
         require(phase == "stats", "FINISH_BASE_COLLECTION_FIRST")
         return pending[0]
     absent = unavailable_stats_ids(db)
+    deferred = deferred_stats_ids(db)
+    require(phase == "stats" or not deferred, "DEFERRED_STATS_REVIEW_REQUIRED")
     for stage in ("stats", "details", "lineups"):
         for label, season_id, mid in matches:
             request = Request(stage, label, season_id, mid)
-            if stage == "stats" and mid in absent:
+            if stage == "stats" and mid in (absent | deferred):
                 continue
             if cached(db, request) is None:
                 if phase == stage:
@@ -790,7 +823,7 @@ def collect(db, path, *, send=transport, clock=time.time):
     approval_sha, config = approval_file(path, clock())
     request = next_request(db, config["phase"])
     if request is None:
-        return {"status": "PHASE_COMPLETE", "attempts": 0}
+        return {"status": phase_done_status(db, config["phase"]), "attempts": 0}
     # Validate quota before opening the local key. Each attempt rechecks it before sending.
     available_quota(db, config, clock())
     raw_key, _ = private_file(KEY)
@@ -834,7 +867,7 @@ def collect(db, path, *, send=transport, clock=time.time):
         if quota is None or any(item["remaining"] == 0 for item in quota.values()):
             return {"status": "PROVIDER_QUOTA_STOP", "attempts": sent}
         request = next_request(db, config["phase"])
-    return {"status": "PHASE_COMPLETE", "attempts": sent}
+    return {"status": phase_done_status(db, config["phase"]), "attempts": sent}
 
 
 def body_at(db, request):
@@ -1014,7 +1047,7 @@ def main():
             with archive(store, write=True) as db:
                 report = collect(db, args.approval)
             print(json_text(report))
-            return int(report["status"] not in ("PHASE_COMPLETE", "APPROVAL_LIMIT_REACHED"))
+            return int(report["status"] not in ("PHASE_COMPLETE", "PHASE_COMPLETE_WITH_DEFERRED_STATS", "APPROVAL_LIMIT_REACHED"))
         else:
             with archive(store) as db:
                 report = plan(db)
