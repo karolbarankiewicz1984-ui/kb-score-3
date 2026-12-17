@@ -42,13 +42,17 @@ CREATE TABLE IF NOT EXISTS auto_probe_diagnostics (
     probe_id INTEGER PRIMARY KEY REFERENCES auto_probe_results(probe_id),
     safe_headers TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS auto_stats_404_reviews (
+    request_id INTEGER PRIMARY KEY REFERENCES attempts(id),
+    reviewed REAL NOT NULL
+);
 """
 
 
 def setup(db, now):
     db.executescript(SQL)
     for table in ("auto_campaign", "auto_probes", "auto_probe_results",
-                  "auto_probe_reviews", "auto_probe_diagnostics"):
+                  "auto_probe_reviews", "auto_probe_diagnostics", "auto_stats_404_reviews"):
         for action in ("UPDATE", "DELETE"):
             db.execute(f"""CREATE TRIGGER IF NOT EXISTS {table}_no_{action}
                             BEFORE {action} ON {table}
@@ -72,13 +76,64 @@ def setup(db, now):
                   "CAMPAIGN_APPROVAL_MISMATCH")
 
 
-def check_attempt_history(db):
-    bad_attempt = db.execute("""
-        SELECT 1 FROM attempts a LEFT JOIN receipts r ON r.request_id=a.id
-        WHERE r.id IS NULL OR r.status IS NOT 200 OR
-              r.decision IS NOT 'ACCEPTED' OR r.quota IS NULL LIMIT 1
-    """).fetchone()
-    c.require(bad_attempt is None, "ATTEMPT_REVIEW_REQUIRED")
+def attempt_rows(db):
+    return db.execute("""
+        SELECT a.id,a.endpoint,r.status,r.decision,r.quota,r.id,r.observed_utc
+        FROM attempts a LEFT JOIN receipts r ON r.request_id=a.id ORDER BY a.id
+    """).fetchall()
+
+
+def unresolved_attempts(db, pending_review_id=None):
+    records = attempt_rows(db)
+    absent_receipts = {row[0] for row in db.execute("SELECT receipt_id FROM unavailable_stats")}
+    reviews = {row[0] for row in db.execute("SELECT request_id FROM auto_stats_404_reviews")}
+
+    def valid(row):
+        return row[4] is not None and (
+            (row[2:4] == (200, "ACCEPTED")) or
+            (row[2:4] == (404, "STATS_NOT_AVAILABLE") and row[5] in absent_receipts))
+
+    bad = []
+    for row in records:
+        rid, endpoint, status, decision = row[:4]
+        if valid(row):
+            continue
+        if status == 404 and decision == "HTTP_404" and rid in reviews:
+            later = [item for item in records if item[0] > rid and item[1] == endpoint]
+            if len(later) == 1 and valid(later[0]):
+                continue
+            if not later and rid == pending_review_id:
+                continue
+        bad.append(row)
+    return bad
+
+
+def check_attempt_history(db, pending_review_id=None):
+    c.require(not unresolved_attempts(db, pending_review_id), "ATTEMPT_REVIEW_REQUIRED")
+
+
+def review_stats_404(db, now):
+    """Review only the last ambiguous 404 for the next known historic stats URL."""
+    c.require(not unresolved_probes(db), "QUOTA_PROBE_REVIEW_REQUIRED")
+    pending = unresolved_attempts(db)
+    if not pending:
+        c.require(db.execute("SELECT 1 FROM auto_stats_404_reviews LIMIT 1").fetchone()
+                  is not None, "STATS_404_REVIEW_NOT_ALLOWED")
+        return None
+    c.require(len(pending) == 1 and pending[0][2:4] == (404, "HTTP_404"),
+              "STATS_404_REVIEW_NOT_ALLOWED")
+    row = pending[0]
+    rid, endpoint = row[:2]
+    request = c.next_request(db, "stats")
+    c.require(rid == db.execute("SELECT MAX(id) FROM attempts").fetchone()[0]
+              and request is not None and request.kind == "stats"
+              and request.endpoint == endpoint and row[6] is not None,
+              "STATS_404_REVIEW_NOT_ALLOWED")
+    c.require(now >= c.schema.utc(row[6]).timestamp() + WAIT_SECONDS,
+              "STATS_404_REVIEW_WAIT_REQUIRED")
+    with db:
+        db.execute("INSERT OR IGNORE INTO auto_stats_404_reviews VALUES (?,?)", (rid, now))
+    return rid
 
 
 def unresolved_probes(db):
@@ -97,8 +152,8 @@ def unresolved_probes(db):
     """).fetchall()
 
 
-def check_history(db):
-    check_attempt_history(db)
+def check_history(db, pending_review_id=None):
+    check_attempt_history(db, pending_review_id)
     c.require(not unresolved_probes(db), "QUOTA_PROBE_REVIEW_REQUIRED")
 
 
@@ -126,19 +181,29 @@ def review_probe(db, probe_id, now):
                    (probe_id, now, "OWNER_REVIEWED_UNKNOWN_MINUTE_RESET"))
 
 
-def state(db):
-    check_history(db)
+def state(db, pending_review_id=None):
+    check_history(db, pending_review_id)
     report = c.plan(db)
     c.require(report.get("status") == "READY" and not report["quarantine"]
               and set(report["seasons"]) == set(c.schema.BASE_SEASONS)
               and all(item["remaining_upper_bound"]["list"] == 0
                       for item in report["seasons"].values()), "CAMPAIGN_ARCHIVE_REVIEW_REQUIRED")
     spent_stats = report["lifetime_attempts"] - START_ATTEMPTS
+    downloaded = db.execute("""SELECT COUNT(*) FROM receipts
+        WHERE request_id>? AND status=200 AND decision='ACCEPTED'""",
+        (START_ATTEMPTS,)).fetchone()[0]
+    missing = report["stats_unavailable"]
     probes = db.execute("SELECT COUNT(*) FROM auto_probes").fetchone()[0]
-    c.require(0 <= spent_stats <= STATS_CAP
-              and report["base_upper_bound"] == STATS_CAP - spent_stats
+    c.require(0 <= downloaded + missing <= STATS_CAP
+              and spent_stats >= downloaded + missing
+              and report["base_upper_bound"] == STATS_CAP - downloaded - missing
               and spent_stats + probes <= CALL_CAP, "CAMPAIGN_BUDGET_CONFLICT")
-    return spent_stats, probes, report["base_upper_bound"]
+    return downloaded, probes, report["base_upper_bound"]
+
+
+def campaign_calls(db):
+    return (db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0] - START_ATTEMPTS
+            + db.execute("SELECT COUNT(*) FROM auto_probes").fetchone()[0])
 
 
 def latest_evidence(db):
@@ -218,7 +283,7 @@ def write_approval(path, data):
 
 
 def run(db, *, store, previous_approval, send=c.transport, clock=time.time,
-        sleep=time.sleep, emit=print, review_probe_id=None):
+        sleep=time.sleep, emit=print, review_probe_id=None, review_latest_stats_404=False):
     """Requires an explicit fixed campaign approval at the CLI boundary."""
     _, prior_config = c.approval_file(previous_approval, clock())
     c.require(prior_config.get("first_pilot_reviewed") is True
@@ -232,14 +297,16 @@ def run(db, *, store, previous_approval, send=c.transport, clock=time.time,
     setup(db, clock())
     if review_probe_id is not None:
         review_probe(db, review_probe_id, clock())
+    pending_review = review_stats_404(db, clock()) if review_latest_stats_404 else None
     key = raw_key.decode("ascii")
     while True:
-        stats, probes, remaining = state(db)
-        emit({"stats_downloaded": stats, "remaining_stats": remaining,
-              "campaign_calls": stats + probes, "campaign_calls_cap": CALL_CAP})
+        stats, probes, remaining = state(db, pending_review)
+        calls = campaign_calls(db)
+        emit({"stats_downloaded": stats, "stats_unavailable": c.plan(db)["stats_unavailable"],
+              "remaining_stats": remaining, "campaign_calls": calls, "campaign_calls_cap": CALL_CAP})
         if not remaining:
             return "PHASE_COMPLETE"
-        if CALL_CAP - stats - probes <= 1:
+        if CALL_CAP - calls <= 1:
             return "CAMPAIGN_CALL_LIMIT_REACHED"
         observed, quota = latest_evidence(db)
         now = clock()
@@ -250,6 +317,8 @@ def run(db, *, store, previous_approval, send=c.transport, clock=time.time,
             SELECT COUNT(*) FROM auto_probes p LEFT JOIN auto_probe_results r ON p.id=r.probe_id
             WHERE COALESCE(r.observed,p.started) > ?
         """, (observed,)).fetchone()[0]
+        unaccounted += db.execute("SELECT COUNT(*) FROM attempts WHERE started>?",
+                                  (observed,)).fetchone()[0]
         if (quota["day"]["reset"] > now
                 and 1000 - quota["day"]["remaining"] + unaccounted >= c.CAP_DAY - 1):
             return "LOCAL_DAILY_LIMIT"
@@ -260,8 +329,8 @@ def run(db, *, store, previous_approval, send=c.transport, clock=time.time,
         c.require(clock() >= observed + WAIT_SECONDS, "CLOCK_OR_SLEEP_REVIEW_REQUIRED")
         # No fixed-window inference: each new batch obtains a real quota response.
         pid, observed, quota = probe(db, key, send=send, clock=clock, emit=emit)
-        budget = min(BATCH_CAP, remaining, CALL_CAP - stats - probes - 1,
-                     c.CAP_DAY - (1000 - quota["day"]["remaining"]),
+        budget = min(1 if pending_review is not None else BATCH_CAP, remaining,
+                     CALL_CAP - calls - 1, c.CAP_DAY - (1000 - quota["day"]["remaining"]),
                      quota["minute"]["remaining"])
         if budget <= 0:
             return "LOCAL_OR_PROVIDER_LIMIT"
@@ -270,6 +339,8 @@ def run(db, *, store, previous_approval, send=c.transport, clock=time.time,
                                   "userland_offline_reviewed", "first_pilot_reviewed"), True)
         approval.update(phase="stats", max_attempts=budget,
                         initial_quota={"observed_utc": c.schema.stamp(observed), **quota})
+        if pending_review is not None:
+            approval["reviewed_stats_404_request_id"] = pending_review
         path = store / f"auto-approval-{pid:04d}.json"
         write_approval(path, approval)
         try:
@@ -278,13 +349,17 @@ def run(db, *, store, previous_approval, send=c.transport, clock=time.time,
         except c.Stop as exc:
             status = str(exc)
         emit({"batch_status": status, "batch_cap": budget})
-        # A fresh probe may be used at a clean minute boundary, never to replay
-        # a failed/unanswered request or bypass an unknown header/quarantine.
+        # A reviewed request must have actually received a valid response before
+        # the previous ambiguous 404 can stop blocking the campaign.
+        if pending_review is not None:
+            if campaign_calls(db) == calls + 1:
+                return status  # only the fresh quota probe ran; no GET of stats
+            pending_review = None
         new_stats, _, new_remaining = state(db)
         if status in ("APPROVAL_LIMIT_REACHED", "PHASE_COMPLETE"):
-            c.require(new_stats > stats or not new_remaining, "NO_COLLECTION_PROGRESS")
+            c.require(new_remaining < remaining or not new_remaining, "NO_COLLECTION_PROGRESS")
             continue
-        if status == "PROVIDER_QUOTA_STOP" and new_stats > stats:
+        if status == "PROVIDER_QUOTA_STOP" and new_remaining < remaining:
             last_observed, last = latest_evidence(db)
             now = clock()
             if (last["day"]["reset"] > now and last["day"]["remaining"] > 0
@@ -300,10 +375,13 @@ def main():
     parser.add_argument("--approve-stats", type=int)
     parser.add_argument("--approve-calls", type=int)
     parser.add_argument("--review-probe", type=int, help="Explicitly review a completed UNKNOWN_MINUTE_RESET probe")
+    parser.add_argument("--review-latest-stats-404", action="store_true",
+                        help="One explicit recheck of the last ambiguous historic stats 404")
     args = parser.parse_args()
     try:
         if not args.execute:
-            c.require(args.review_probe is None, "EXPLICIT_CAMPAIGN_APPROVAL_REQUIRED")
+            c.require(args.review_probe is None and not args.review_latest_stats_404,
+                      "EXPLICIT_CAMPAIGN_APPROVAL_REQUIRED")
             with c.archive(c.DEFAULT_STORE) as db:
                 print(c.json_text(c.plan(db)))
             return 0
@@ -313,7 +391,8 @@ def main():
             status = run(db, store=c.DEFAULT_STORE,
                          previous_approval=c.PRIVATE / "r11d-second-approval.json",
                          emit=lambda item: print(c.json_text(item), flush=True),
-                         review_probe_id=args.review_probe)
+                         review_probe_id=args.review_probe,
+                         review_latest_stats_404=args.review_latest_stats_404)
             print(c.json_text({"status": status, "plan": c.plan(db)}), flush=True)
             return int(status != "PHASE_COMPLETE")
     except c.Stop as exc:

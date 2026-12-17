@@ -95,7 +95,7 @@ class CampaignTests(unittest.TestCase):
             coverage = {"data": {"id": c.schema.COMPETITION, "seasons": [
                 {"id": f"season_{y}", "year": f"{y%100:02d}/{(y+1)%100:02d}",
                  "events": {"finished": 306},
-                 "data_types": {"team_stats": {"covered_events": 306}}}
+                 "data_types": {"team_stats": {"covered_events": 305 if y == 2023 else 306}}}
                 for y in (2023, 2024)]}}
             record(c.Request("coverage"), coverage)
             for label, y in zip(c.schema.BASE_SEASONS, (2023, 2024)):
@@ -118,11 +118,21 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(c.plan(db)["lifetime_attempts"],21)
         self.baseline_calls = len(self.p.calls)
 
-    def launch(self, emit=lambda _item: None, review_probe_id=None):
+    def launch(self, emit=lambda _item: None, review_probe_id=None, review_stats=False):
         with c.archive(self.store,write=True) as db:
             return a.run(db,store=self.store,previous_approval=self.previous,
                          send=self.p.send,clock=self.p.clock,sleep=self.p.sleep,emit=emit,
-                         review_probe_id=review_probe_id)
+                         review_probe_id=review_probe_id,review_latest_stats_404=review_stats)
+
+    def error404(self, code, reset_offset=None):
+        now = self.p.now
+        used = len(self.p.calls)
+        q = {"day": {"limit": 1000, "remaining": 1000-used, "reset": c.day_window(now)[1]},
+             "minute": {"limit": 60, "remaining": 59,
+                        "reset": int(now)+reset_offset if reset_offset else (int(now)//60+1)*60}}
+        headers = [(c.QUOTA_HEADERS[w][k], str(v))
+                   for w, fields in q.items() for k,v in fields.items()]
+        return 404, headers, json.dumps({"error":{"code":code,"status_code":404}}).encode()
 
     def test_completes_after_clean_interruption_and_never_repeats(self):
         def stop_after_batch(item):
@@ -290,6 +300,68 @@ class CampaignTests(unittest.TestCase):
                                      ("x-api-key","synthetic-secret")])
         self.assertEqual(data["minute"]["reset"],"INVALID")
         self.assertNotIn("secret",json.dumps(data))
+
+    def test_old_404_after_140_then_confirm_absent_and_finish(self):
+        def old_error(endpoint):
+            count = len(self.p.calls)-self.baseline_calls
+            if endpoint == a.PROBE_ENDPOINT and count == 148:
+                _, headers, raw = self.error404("IGNORED", reset_offset=61)
+                return 200, headers, raw
+            if endpoint.endswith("/stats") and count == 150:
+                return self.error404("OLD_UNCLASSIFIED_RESPONSE")
+        self.p.failure=old_error
+        with self.assertRaisesRegex(c.Stop,"QUOTA_PROBE_REVIEW_REQUIRED"):
+            self.launch()
+        self.p.sleep(61)
+        with self.assertRaisesRegex(c.Stop,"ATTEMPT_REVIEW_REQUIRED"):
+            self.launch(review_probe_id=8)
+        with c.archive(self.store) as db:
+            self.assertEqual(c.plan(db)["base_upper_bound"],457)
+            endpoint=db.execute("SELECT endpoint FROM attempts ORDER BY id DESC LIMIT 1").fetchone()[0]
+            self.assertEqual(a.campaign_calls(db),150)
+        with self.assertRaisesRegex(c.Stop,"STATS_404_REVIEW_WAIT_REQUIRED"):
+            self.launch(review_stats=True)
+        self.p.sleep(61)
+        self.p.failure=lambda e:self.error404("STATS_NOT_AVAILABLE") if e==endpoint else None
+        self.assertEqual(self.launch(review_stats=True),"PHASE_COMPLETE")
+        with c.archive(self.store) as db:
+            self.assertEqual(a.state(db)[0],596)
+            self.assertEqual(a.state(db)[2],0)
+            self.assertEqual(c.plan(db)["stats_unavailable"],1)
+            self.assertEqual(c.plan(db)["quarantine"],{})
+            self.assertEqual(db.execute("SELECT count(*) FROM checkpoints WHERE endpoint=?",(endpoint,)).fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT count(*) FROM unavailable_stats WHERE endpoint=?",(endpoint,)).fetchone()[0],1)
+            self.assertEqual(db.execute("SELECT decision FROM receipts WHERE endpoint=? AND request_id IS NOT NULL ORDER BY request_id",(endpoint,)).fetchall(),
+                             [("HTTP_404",),("STATS_NOT_AVAILABLE",)])
+            self.assertEqual(a.campaign_calls(db),631)
+        self.assertEqual(sum(e==endpoint for _,e in self.p.calls),2)
+        self.assertEqual(self.launch(review_stats=True),"PHASE_COMPLETE")
+
+    def test_ambiguous_404_retry_not_found_stops_without_missing_marker(self):
+        self.p.failure=lambda e:self.error404("OLD_UNCLASSIFIED_RESPONSE") if e.endswith("/stats") else None
+        with self.assertRaisesRegex(c.Stop,"ATTEMPT_REVIEW_REQUIRED"):
+            self.launch()
+        self.p.sleep(61)
+        self.p.failure=lambda e:self.error404("NOT_FOUND") if e.endswith("/stats") else None
+        with self.assertRaisesRegex(c.Stop,"ATTEMPT_REVIEW_REQUIRED"):
+            self.launch(review_stats=True)
+        with c.archive(self.store) as db:
+            self.assertEqual(c.plan(db)["stats_unavailable"],0)
+            self.assertEqual(c.plan(db)["base_upper_bound"],597)
+        calls=len(self.p.calls)
+        with self.assertRaisesRegex(c.Stop,"STATS_404_REVIEW_NOT_ALLOWED"):
+            self.launch(review_stats=True)
+        self.assertEqual(len(self.p.calls),calls)
+
+    def test_second_confirmed_absence_beyond_catalog_deficit_stops(self):
+        self.p.failure=lambda e:self.error404("STATS_NOT_AVAILABLE") if e.endswith("/stats") else None
+        with self.assertRaisesRegex(c.Stop,"ATTEMPT_REVIEW_REQUIRED"):
+            self.launch()
+        with c.archive(self.store) as db:
+            report=c.plan(db)
+            self.assertEqual(report["stats_unavailable"],1)
+            self.assertEqual(report["base_upper_bound"],596)
+            self.assertEqual(report["quarantine"],{"STATS_ABSENCE_COVERAGE_CONFLICT":1})
 
     def test_default_and_unapproved_execution_never_touch_network(self):
         with patch.object(c,"DEFAULT_STORE",self.store), patch.object(a,"run",side_effect=AssertionError):

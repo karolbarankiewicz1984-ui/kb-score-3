@@ -85,3 +85,37 @@ na probe 8 po 140 stats, rozliczenie po odczekaniu, dokończenie wszystkich
 brak ponownego pobrania, migracja starej lokalnej bazy bez tabel
 diagnostycznych, odmowa rozliczenia nieodpowiedniego probe i
 uwzględnienie nieudanej próby w limicie dobowym.
+
+## Statystyki niedostępne a nieznany mecz (17.12.2026)
+
+Dokumentacja dostawcy:
+[stats](https://soccer-data.co/docs/reference/matches/stats) oraz
+[errors](https://soccer-data.co/docs/concepts/errors). HTTP 404 może
+oznaczać `STATS_NOT_AVAILABLE` lub `NOT_FOUND`; sam status nie jest
+dowodem braku. W starej wersji zapisano wyłącznie status i hash ciała,
+nie kod błędu. Katalog 23/24 deklaruje 305/306 team_stats, 24/25 306/306.
+
+Aby jawnie sprawdzić jeden ostatni niejednoznaczny 404 z już
+zaakceptowanej listy, po co najmniej 61 s od jego odpowiedzi:
+
+```sh
+python3 -m scripts.kb3_soccer_data_autorun --execute --approve-stats 597 --approve-calls 650 --review-latest-stats-404
+```
+
+Wymaga dokładnie jednego nierozliczonego HTTP_404 dla ostatniej próby
+i następnego brakującego endpointu stats. Nowe saldo i jedno ponowienie
+są liczone do niezmienionego budżetu; stara rezerwacja pozostaje.
+Przy HTTP 200 normalnie waliduje i zapisuje odpowiedź. Przy wyraźnym
+`error.code=STATS_NOT_AVAILABLE`, status_code=404, poprawnym saldzie,
+zweryfikowanym historycznym meczu i zgodności z deklarowanym deficytem
+sezonu zapisuje osobne niezmienne pokwitowanie braku w `unavailable_stats`.
+Nie tworzy checkpointu stats, wartości zerowych ani danych treningowych.
+Raport pokazuje oddzielnie `stats_unavailable`, `remaining_stats`,
+`stats_downloaded`; stare 404 wraz z retry są liczone do limitu.
+`NOT_FOUND`, niezgodność z pokryciem, inny błąd lub brak potwierdzonego
+ponowienia wstrzymuje kampanię. Nie usuwaj żadnych wpisów.
+
+Testy po korekcie: 15 testów automatu (w tym odtworzenie probe 8,
+140 stats, stare 404, jawne potwierdzenie jednego braku i dokończenie
+pozostałych pozycji; 631 syntetycznych GET, nie 597 pełnych rekordów),
+plus 30 dotychczasowych testów collect. Bez rzeczywistych GET.

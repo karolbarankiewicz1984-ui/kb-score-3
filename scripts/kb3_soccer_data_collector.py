@@ -102,6 +102,10 @@ CREATE TABLE IF NOT EXISTS fixtures (
     match_id TEXT PRIMARY KEY, normalized TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS unavailable_stats (
+    endpoint TEXT PRIMARY KEY, receipt_id INTEGER NOT NULL UNIQUE REFERENCES receipts(id),
+    season TEXT NOT NULL, match_id TEXT NOT NULL UNIQUE
+);
 """
 
 
@@ -138,7 +142,7 @@ def archive(path, write=False):
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("PRAGMA synchronous=FULL")
             db.executescript(SQL)
-            for table in ("raw", "attempts", "receipts", "checkpoints", "fixtures", "settings"):
+            for table in ("raw", "attempts", "receipts", "checkpoints", "fixtures", "settings", "unavailable_stats"):
                 for action in ("UPDATE", "DELETE"):
                     db.execute(f"""CREATE TRIGGER IF NOT EXISTS {table}_no_{action}
                                BEFORE {action} ON {table}
@@ -269,6 +273,51 @@ def verify_subresource_identity(payload, item, known, request):
     return bool(match_ids)
 
 
+def unavailable_table_exists(db):
+    return db is not None and db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='unavailable_stats'"
+    ).fetchone() is not None
+
+
+def unavailable_stats_ids(db, season=None):
+    if not unavailable_table_exists(db):
+        return set()
+    if season is None:
+        return {row[0] for row in db.execute("SELECT match_id FROM unavailable_stats")}
+    return {row[0] for row in db.execute("SELECT match_id FROM unavailable_stats WHERE season=?", (season,))}
+
+
+def verified_missing_stats(db, request, raw, quota):
+    """Classify only the documented explicit absence; never create a stats row."""
+    try:
+        payload = obj(schema.decode(raw))
+        schema.check_private_payload(payload)
+        error = obj(payload.get("error"))
+        require(type(error.get("status_code")) is int and error["status_code"] == 404,
+                "HTTP_ERROR_STATUS_MISMATCH")
+        code = error.get("code")
+        if code == "NOT_FOUND":
+            return "HTTP_404_NOT_FOUND"
+        if code != "STATS_NOT_AVAILABLE":
+            return "HTTP_404"
+        catalog = cached(db, Request("coverage"))
+        known = known_fixture(db, request.match_id)
+        require(request.kind == "stats" and request.season in schema.BASE_SEASONS
+                and known is not None and known["season"] == request.season
+                and catalog is not None and request.season in catalog
+                and catalog[request.season]["id"] == request.season_id
+                and cached(db, request) is None and quota is not None,
+                "STATS_ABSENCE_UNVERIFIED")
+        item = catalog[request.season]
+        absent = unavailable_stats_ids(db, request.season)
+        require(request.match_id not in absent and len(absent) < item["finished"] - item["team_stats"],
+                "STATS_ABSENCE_COVERAGE_CONFLICT")
+        return "STATS_NOT_AVAILABLE"
+    except Stop as exc:
+        # Fixed diagnostic, no raw message or provider data in logs.
+        return str(exc)
+
+
 def record(db, request, raw, now, status, *, attempt=None, quota=None, file_mtime=None,
            allow_body=True, validation_time=None, source_file=None, retry_not_before=None,
            source_endpoint=None):
@@ -294,6 +343,8 @@ def record(db, request, raw, now, status, *, attempt=None, quota=None, file_mtim
             decision = str(exc)
     elif not allow_body:
         decision = "RESPONSE_BODY_WITHHELD"
+    elif status == 404 and attempt is not None and request.kind == "stats":
+        decision = verified_missing_stats(db, request, raw, quota)
     else:
         decision = "HTTP_" + str(status)
     with db:
@@ -309,6 +360,9 @@ def record(db, request, raw, now, status, *, attempt=None, quota=None, file_mtim
              schema.stamp(file_mtime) if file_mtime is not None else None, origin,
              status if attempt is not None else None, decision, attempt,
              json_text(quota) if quota is not None else None, source_file, retry_not_before))
+        if decision == "STATS_NOT_AVAILABLE" and receipt.rowcount:
+            db.execute("INSERT INTO unavailable_stats VALUES (?,?,?,?)",
+                       (request.endpoint, receipt.lastrowid, request.season, request.match_id))
         if decision == "ACCEPTED" and receipt.rowcount:
             db.execute("INSERT OR IGNORE INTO checkpoints VALUES (?,?,?)",
                        (request.endpoint, receipt.lastrowid, json_text(normalized)))
@@ -491,13 +545,15 @@ def plan(db):
         # Reuse known pilot matches even before bulk list pages have been collected.
         ids.update(match["id"] for match in known if match["season"] == label)
         remaining = {"list": total_pages - pages}
+        absent = unavailable_stats_ids(db, label)
         for kind in schema.STAGES:
             reused = sum(cached(db, Request(kind, match_id=mid)) is not None for mid in ids)
-            remaining[kind] = item["finished"] - reused
+            remaining[kind] = item["finished"] - reused - (len(absent) if kind == "stats" else 0)
         for kind, count in remaining.items():
             totals[kind] += count
         result["seasons"][label] = {"finished": item["finished"],
                                     "declared_team_stats": item["team_stats"],
+                                    "stats_unavailable": len(absent),
                                     "remaining_upper_bound": remaining}
     result["status"] = "READY" if catalog else "IMPORT_PRIVATE_COVERAGE_REQUIRED"
     if catalog:
@@ -505,11 +561,16 @@ def plan(db):
         result["all_stages_upper_bound"] = sum(totals.values())
         result["local_days_at_cap_minimum"] = (sum(totals.values()) + CAP_DAY - 1) // CAP_DAY
     result["shared_season"] = "OFFLINE_IMPORTED_SAMPLE_ONLY"
+    result["stats_unavailable"] = sum(item["stats_unavailable"] for item in result["seasons"].values())
     if db is not None:
         result["lifetime_attempts"] = db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0]
+        absence_filter = ("""AND NOT (r.decision='STATS_NOT_AVAILABLE' AND EXISTS (
+                 SELECT 1 FROM unavailable_stats u WHERE u.receipt_id=r.id))"""
+                          if unavailable_table_exists(db) else "")
         result["quarantine"] = dict(db.execute(
-            """SELECT r.decision, COUNT(*) FROM receipts r
+            f"""SELECT r.decision, COUNT(*) FROM receipts r
                WHERE r.decision!='ACCEPTED' AND r.decision NOT LIKE 'HTTP_%'
+               {absence_filter}
                AND NOT EXISTS (
                  SELECT 1 FROM receipts newer
                  WHERE newer.origin='LEGACY_LOCAL_FILE' AND newer.id>r.id
@@ -534,9 +595,12 @@ def next_request(db, phase):
     if pending:
         require(phase == "stats", "FINISH_BASE_COLLECTION_FIRST")
         return pending[0]
+    absent = unavailable_stats_ids(db)
     for stage in ("stats", "details", "lineups"):
         for label, season_id, mid in matches:
             request = Request(stage, label, season_id, mid)
+            if stage == "stats" and mid in absent:
+                continue
             if cached(db, request) is None:
                 if phase == stage:
                     return request
@@ -658,23 +722,30 @@ def reserve(db, request, approval_sha, config, now):
     if count >= config["max_attempts"]:
         return None
     failures = db.execute(
-        """SELECT a.started, r.status, r.decision, r.retry_not_before FROM attempts a
-           LEFT JOIN receipts r ON r.request_id=a.id WHERE a.endpoint=?""",
+        """SELECT a.id,a.started,r.status,r.decision,r.retry_not_before FROM attempts a
+           LEFT JOIN receipts r ON r.request_id=a.id WHERE a.endpoint=? ORDER BY a.id""",
         (request.endpoint,)).fetchall()
+    reviewed_404 = False
     if failures:
-        started, status, decision, retry_not_before = failures[0]
+        prior_id, started, status, decision, retry_not_before = failures[0]
         fresh = config.get("seed", (0, None))[0] > started
         transient = (status in TRANSIENT_HTTP and decision == "HTTP_" + str(status)
                      and config.get("retry_transient") is True)
         reconciled = (status is None or status in STOP_HTTP) and fresh and (
             config.get("interrupted_or_account_attempt_reviewed") is True)
-        require(len(failures) == 1 and (transient or reconciled) and now >= max(started + 60, retry_not_before or 0),
+        review_id = config.get("reviewed_stats_404_request_id")
+        reviewed_404 = (request.kind == "stats" and status == 404 and decision == "HTTP_404"
+                        and type(review_id) is int and review_id == prior_id
+                        and config["max_attempts"] == 1 and fresh)
+        require(len(failures) == 1 and (transient or reconciled or reviewed_404)
+                and now >= max(started + 60, retry_not_before or 0),
                 "REQUEST_REVIEW_REQUIRED")
     quarantined = db.execute(
         """SELECT 1 FROM receipts WHERE endpoint=? AND decision NOT IN
            ('ACCEPTED', 'HTTP_0', 'HTTP_500', 'HTTP_502', 'HTTP_503', 'HTTP_504',
-            'HTTP_401', 'HTTP_403', 'HTTP_429')""",
-        (request.endpoint,)).fetchone()
+            'HTTP_401', 'HTTP_403', 'HTTP_429')
+            AND NOT (decision='HTTP_404' AND ?)""",
+        (request.endpoint, int(reviewed_404))).fetchone()
     require(quarantined is None, "REQUEST_QUARANTINED")
     quota = available_quota(db, config, now)
     with db:
@@ -758,7 +829,7 @@ def collect(db, path, *, send=transport, clock=time.time):
                 pass  # The validator records a fixed JSON error without storing the body.
         outcome = record(db, request, raw, now, status, attempt=attempt, quota=quota,
                          allow_body=allow_body, retry_not_before=retry_deadline(headers, now))
-        if outcome != "ACCEPTED":
+        if outcome not in ("ACCEPTED", "STATS_NOT_AVAILABLE"):
             return {"status": outcome, "attempts": sent}
         if quota is None or any(item["remaining"] == 0 for item in quota.values()):
             return {"status": "PROVIDER_QUOTA_STOP", "attempts": sent}
@@ -962,3 +1033,4 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
