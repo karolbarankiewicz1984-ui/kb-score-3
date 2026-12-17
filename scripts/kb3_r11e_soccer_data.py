@@ -40,8 +40,11 @@ class Match:
         return tuple(self.stats[side][field] for side in schema.SIDES)
 
 
-def checkpoint(db, request, *, required=True):
+def checkpoint(db, request, *, required=True, pilot=False):
     """Verify the payload behind the checkpoint before reusing the R11d parser."""
+    # R11d indexes the checkpoint by its canonical request and preserves the
+    # actual one-match pilot URL separately on the legacy receipt.
+    expected_endpoint = request.pilot_endpoint if pilot else request.endpoint
     row = db.execute("""
         SELECT c.normalized, r.endpoint, r.sha, r.raw_sha, raw.body,
                r.decision, r.origin, r.status, r.recorded_utc, r.observed_utc,
@@ -57,7 +60,7 @@ def checkpoint(db, request, *, required=True):
         return None
     (stored, endpoint, sha, raw_sha, body, decision, origin, status, recorded,
      observed, mtime, attempted_endpoint) = row
-    schema.require(decision == "ACCEPTED" and endpoint == request.endpoint and
+    schema.require(decision == "ACCEPTED" and endpoint == expected_endpoint and
                    isinstance(body, bytes) and sha == raw_sha == collector.digest(body),
                    "R11E_RECEIPT_INTEGRITY")
     recorded = schema.utc(recorded)
@@ -91,29 +94,48 @@ def load_catalog(db):
     return checkpoint(db, collector.Request("coverage"))
 
 
-def load_season(db, catalog, season):
-    """Read the complete finished fixture list, including fixtures without stats."""
-    season_id = catalog[season]["id"]
-    finished = catalog[season]["finished"]
-    schema.require(season in schema.BASE_SEASONS and finished == EXPECTED_FIXTURES,
+def season_item(catalog, season):
+    item = catalog.get(season)
+    schema.require(season in (*schema.BASE_SEASONS, schema.SHARED_SEASON)
+                   and item is not None and item["finished"] == EXPECTED_FIXTURES,
                    "R11E_UNEXPECTED_FIXTURE_COVERAGE")
-    fixtures = []
-    for page in range(1, (finished + 99) // 100 + 1):
-        listing = checkpoint(db, collector.Request("list", season, season_id, page=page))
-        fixtures.extend(listing["fixtures"])
-    schema.require(len(fixtures) == len({row["id"] for row in fixtures}) == finished,
+    return item
+
+
+def fixture_pages(db, catalog, season, *, required=True):
+    """Validate full-size R11d pages, independently of the one-match pilot."""
+    item = season_item(catalog, season)
+    pages = []
+    for page in range(1, (item["finished"] + 99) // 100 + 1):
+        request = collector.Request("list", season, item["id"], page=page)
+        listing = checkpoint(db, request, required=required)
+        if listing is not None:
+            schema.require(len(pages) == page - 1, "R11E_FIXTURE_PAGE_GAP")
+            pages.append(listing["fixtures"])
+    return pages
+
+
+def load_season(db, catalog, season, *, exclude_stats=()):
+    """Read the complete finished fixture list, including fixtures without stats."""
+    item = season_item(catalog, season)
+    fixtures = [row for page in fixture_pages(db, catalog, season) for row in page]
+    fixture_ids = {row["id"] for row in fixtures}
+    schema.require(len(fixtures) == len(fixture_ids) == item["finished"],
                    "R11E_FIXTURE_LIST_INCOMPLETE")
     indexed = {match_id for (match_id,) in db.execute(
         "SELECT match_id FROM fixtures WHERE json_extract(normalized, '$.season')=?", (season,)
     )}
-    schema.require(indexed == {row["id"] for row in fixtures}, "R11E_FIXTURE_INDEX_MISMATCH")
+    schema.require(indexed == fixture_ids, "R11E_FIXTURE_INDEX_MISMATCH")
+    schema.require(fixture_ids.issuperset(exclude_stats), "R11E_EXCLUDED_FIXTURE_NOT_FOUND")
     matches = []
     for row in fixtures:
         match_id = row["id"]
         schema.require(collector.known_fixture(db, match_id) == row,
                        "R11E_FIXTURE_RECEIPT_MISMATCH")
-        stats = checkpoint(db, collector.Request("stats", season, season_id, match_id),
-                           required=False)
+        stats = None
+        if match_id not in exclude_stats:
+            request = collector.Request("stats", season, item["id"], match_id)
+            stats = checkpoint(db, request, required=False)
         matches.append(Match(match_id, season, schema.utc(row["kickoff_utc"]),
                              (row["home"], row["away"]),
                              tuple(row["regulation"][side] for side in schema.SIDES), stats))
