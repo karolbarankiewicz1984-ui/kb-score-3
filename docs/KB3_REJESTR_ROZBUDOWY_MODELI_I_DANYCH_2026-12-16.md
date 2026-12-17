@@ -104,6 +104,10 @@ Właściciel uruchomił odczyt lokalnego SQLite bez API. `PRAGMA quick_check` zw
 
 Następny krok: zlokalizować istniejącą lokalną bazę PitchAPI `observations.sqlite`, `issue_rechecks.sqlite` i istniejące manifesty/crosswalk; porównać zakresy sezonów oraz wspólne mecze. W kolektorze `compare` wymaga sprawdzonego manifestu i mapowania, w razie braku wspólnego meczu nie deklarować zgodności. Dotychczasowy pilot wspólnego sezonu 2025/26 ma tylko jeden mecz. Osobno audyt definicji (zwłaszcza żółtych kartek, xG), bez nowych GET, bez nadpisywania danych i bez wdrożenia do modeli produkcyjnych.
 
+### R11d — lokalne archiwa PitchAPI, 17.12.2026 07:27 CET
+
+Zrzut właściciela potwierdza dwie lokalne kopie `observations.sqlite.gz` i manifestów oraz `issue_rechecks.sqlite` w drzewach `KB3/code/kb-score-3-3df6d5655ee5dbc963c55d51821d88327c1b7bc4` i `KB3/code/kb-score-3-81c37587ea886cfadd6cfd81ef551e74948e36b9`. Manifesty obu rewizji GitHub identyczne: 14 710 934 B gzip, 201 637 888 B SQLite, raw SHA256 `845e732325f63a547eb2a4d7d40a4706c297fcaeb2cc65e7afe421ed9647aa97`, gzip SHA256 `caecedcad11f98e52b0e182ac4dfecb60d88a27fa043b1f089b8b13b0c1ec048`. Manifest main jest nowszy (202 928 128 B SQLite, raw SHA `57e56e854adc16414ad1e01643619fa9357f11f78ab24b9e37f916b4a2ad5c1d`); nie pobierać go bez potrzeby, najpierw użyć obecnej kopii. Same lokalne bajty wymagają weryfikacji. Zaplanowano jedną prywatną odtworzoną kopię o nazwie z hashem, bez nadpisywania źródeł i bez GET, audyt SQLite oraz liczebności POL sezonów 23/24–25/26. Nie oznacza zweryfikowanego crosswalk Soccer Data/PitchAPI: odnalezione stare mapowania to oddzielne mechanizmy, wymagają oceny przydatności.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
