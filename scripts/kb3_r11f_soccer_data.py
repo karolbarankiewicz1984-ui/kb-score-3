@@ -27,15 +27,8 @@ def pilot_id(db, catalog):
 def local_capacity(db, now):
     """Count local reservations, including R11d quota probes and failed attempts."""
     start, end = collector.day_window(now)
-    has_probes = db.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='auto_probes'"
-    ).fetchone() is not None
-    day_count = minute_count = 0
-    for table in ("attempts", "auto_probes") if has_probes else ("attempts",):
-        day_count += db.execute(f"SELECT COUNT(*) FROM {table} WHERE started>=? AND started<?",
-                                (start, end)).fetchone()[0]
-        minute_count += db.execute(f"SELECT COUNT(*) FROM {table} WHERE started>? AND started<=?",
-                                   (now - 60, now)).fetchone()[0]
+    day_count = collector.reservation_count(db, start, end, include_start=True)
+    minute_count = collector.reservation_count(db, now - 60)
     return {
         "local_utc_date": datetime.fromtimestamp(start, timezone.utc).date().isoformat(),
         "local_day_reservations": day_count,
