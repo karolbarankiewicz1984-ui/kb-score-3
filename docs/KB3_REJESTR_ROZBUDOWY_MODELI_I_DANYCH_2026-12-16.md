@@ -118,6 +118,10 @@ Lokalny odczyt właściciela: w pilocie 2025/26 jest jeden mecz, 9 spotkań Pitc
 
 **Wykryta niezgodność R11d compare:** obecny warunek `pid.isdecimal()` w `scripts/kb3_soccer_data_collector.py` odrzuci rzeczywiste opaque PitchAPI match IDs z prefiksem `m_` (drużyny `t_`), mimo że test compare syntetyczny używa tylko liczb. Przed użyciem formalnego compare wymagany mały fix i testy na rzeczywistym kształcie ID (syntetyczne wartości, bez publikowania prywatnych danych); zachować ścisły crosswalk, definicje pól, nie zmieniać collector/limitów/produkcji. Porównanie pojedynczego meczu jest wyłącznie diagnostyczne, nie potwierdza zgodności całego źródła. Nie wykonywać dalszego API.
 
+### R11d — identyfikacja wspólnego pilota PASS, 17.12.2026 07:40 CET
+
+Zrzut właściciela: po ponownym uruchomieniu polecenia bez przypadkowego prefiksu `-`, niezależny lokalny słownik `team-map.json` z istniejących receiptów potwierdził obie nazwy (home i away) jedynego kandydata z jednakowym kickoff UTC i wynikiem 90 min w POL 2025/26. Tożsamość jednej pary potwierdzona na poziomie lokalnej diagnostyki; nie certyfikować definicji metryk, praw ani historycznej dostępności na tej podstawie. Następny krok: porównać obie strony 7 pól z oryginalnymi obserwacjami, z pomocą istniejącego `raw_stat` i osobnym traktowaniem xG (różny model dostawcy) oraz kartek; wynik wyłącznie diagnostyczny, bez automatycznych nakładek lub zmiany źródła. Formalny compare nadal wymaga naprawy opaque ID i testów oraz dowodów definicji. Bez GET i bez zmian produkcyjnych.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
