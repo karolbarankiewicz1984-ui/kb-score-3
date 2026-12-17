@@ -143,6 +143,10 @@ Protokół: tylko Soccer Data, POL 23/24 (development: fit/calibration/validatio
 
 UserLAnd: w istniejącym `~/kb3-r11d` pobrać przypięty head #229, checkout detached, rozszerzyć sparse checkout do `scripts src` (zależności modeli), uruchomić `"$HOME/KB3/venv/bin/python" -m scripts.kb3_r11e_experiment`. Raport prywatny `~/KB3/private/soccer-data/r11e-report-v1.json`, sukces `R11E_COMPLETE_OFFLINE`. Nie uruchamiać collector/autorun, nie zatrzymywać produkcji; brak merge do main. Oczekuje wynik rzeczywistego lokalnego eksperymentu.
 
+### R11e — wykonanie badania na OPPO PASS, 17.12.2026 09:29 CET
+
+Zrzut właściciela potwierdza checkout `a430a61`, uruchomienie eksperymentu oraz `R11E_COMPLETE_OFFLINE` z prywatną ścieżką `~/KB3/private/soccer-data/r11e-report-v1.json` i powrót do promptu. Nie usuwać raportu, nie ponawiać holdoutu i nie stroić na jego wynikach. Kolejny krok: wyłącznie czytać agregaty raportu (n FIT/kalibracja/walidacja/holdout per rynek, Brier/Log Loss czterech wariantów, status temperatury i sparowane CI), ocenić wyniki i ograniczenia. Sam komunikat potwierdza ukończenie obliczeń, nie wykazuje przewagi żadnego modelu. Produkcja, API i rejestr prognoz niezmienione.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
