@@ -345,14 +345,16 @@ def verified_missing_stats(db, request, raw, quota):
 
 def record(db, request, raw, now, status, *, attempt=None, quota=None, file_mtime=None,
            allow_body=True, validation_time=None, source_file=None, retry_not_before=None,
-           source_endpoint=None):
+           source_endpoint=None, validation_error=None):
     """Commit receipts and successful checkpoints together after a reserved attempt."""
     sha = digest(raw)
     origin = "LEGACY_LOCAL_FILE" if attempt is None else "LIVE_GET"
     decision = "ACCEPTED"
     normalized = None
     retain = False
-    if status == 200 and allow_body:
+    if validation_error is not None:
+        decision = validation_error
+    elif status == 200 and allow_body:
         try:
             normalized = verified_body(db, request, raw, now if validation_time is None else validation_time,
                                        legacy=attempt is None)
@@ -742,13 +744,33 @@ def available_quota(db, config, now):
     return snapshot
 
 
-def reserve(db, request, approval_sha, config, now):
-    day_start, day_end = day_window(now)
-    count = db.execute("SELECT COUNT(*) FROM attempts WHERE started>=? AND started<?",
-                       (day_start, day_end)).fetchone()[0]
-    require(count < CAP_DAY, "LOCAL_DAILY_LIMIT")
-    count = db.execute("SELECT COUNT(*) FROM attempts WHERE started>?", (now - 60,)).fetchone()[0]
-    require(count < CAP_MINUTE, "LOCAL_MINUTE_LIMIT")
+def has_table(db, name):
+    return db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
+    ).fetchone() is not None
+
+
+def reservation_count(db, start, end=None, *, include_start=False):
+    """Count account-wide reservations across data requests and quota probes."""
+    condition = "started>=?" if include_start else "started>?"
+    bounds = (start,)
+    if end is not None:
+        condition += " AND started<?"
+        bounds += (end,)
+    tables = ("attempts", "auto_probes") if has_table(db, "auto_probes") else ("attempts",)
+    return sum(db.execute(f"SELECT COUNT(*) FROM {table} WHERE {condition}", bounds)
+               .fetchone()[0] for table in tables)
+
+
+def require_local_capacity(db, now):
+    start, end = day_window(now)
+    require(reservation_count(db, start, end, include_start=True) < CAP_DAY,
+            "LOCAL_DAILY_LIMIT")
+    require(reservation_count(db, now - 60) < CAP_MINUTE, "LOCAL_MINUTE_LIMIT")
+
+
+def reserve(db, request, approval_sha, config, now, *, on_reserve=None):
+    require_local_capacity(db, now)
     first = db.execute("SELECT approval_sha FROM attempts ORDER BY id LIMIT 1").fetchone()
     if first and first[0] != approval_sha:
         require(config.get("first_pilot_reviewed") is True, "FIRST_PILOT_REVIEW_REQUIRED")
@@ -788,6 +810,8 @@ def reserve(db, request, approval_sha, config, now):
     with db:
         attempt = db.execute("INSERT INTO attempts(endpoint,started,approval_sha) VALUES (?,?,?)",
                              (request.endpoint, now, approval_sha)).lastrowid
+        if on_reserve is not None:
+            on_reserve(attempt)
     return attempt, quota
 
 
@@ -823,25 +847,39 @@ def retry_deadline(headers, now):
     return max(deadlines, default=None)
 
 
-def collect(db, path, *, send=transport, clock=time.time):
-    approval_sha, config = approval_file(path, clock())
-    request = next_request(db, config["phase"])
-    if request is None:
-        return {"status": phase_done_status(db, config["phase"]), "attempts": 0}
-    # Validate quota before opening the local key. Each attempt rechecks it before sending.
-    available_quota(db, config, clock())
+def account_key(db, *, bind=False):
     raw_key, _ = private_file(KEY)
     key = raw_key.strip()
     require(re.fullmatch(rb"[A-Za-z0-9_.-]{8,256}", key), "INVALID_KEY_FORMAT")
     key_sha = digest(key)
-    with db:
-        db.execute("INSERT OR IGNORE INTO settings VALUES ('key_sha',?)", (key_sha,))
-        bound_key = db.execute("SELECT value FROM settings WHERE name='key_sha'").fetchone()[0]
-        require(bound_key == key_sha, "DIFFERENT_ACCOUNT_KEY")
+    if bind:
+        with db:
+            db.execute("INSERT OR IGNORE INTO settings VALUES ('key_sha',?)", (key_sha,))
+    bound_key = db.execute("SELECT value FROM settings WHERE name='key_sha'").fetchone()
+    require(bound_key == (key_sha,), "DIFFERENT_ACCOUNT_KEY")
+    return key
+
+
+def collect(db, path, *, send=transport, clock=time.time):
+    approval_sha, config = approval_file(path, clock())
+    return collect_batch(db, approval_sha, config, lambda: next_request(db, config["phase"]),
+                         send=send, clock=clock)
+
+
+def collect_batch(db, approval_sha, config, pick_request, *, send, clock,
+                  key=None, on_reserve=None, strict_quota=False):
+    """Use the same reservations, parser and receipts for a bounded request sequence."""
+    request = pick_request()
+    if request is None:
+        return {"status": phase_done_status(db, config["phase"]), "attempts": 0}
+    # Each reservation rechecks quota before sending.
+    available_quota(db, config, clock())
+    if key is None:
+        key = account_key(db, bind=True)
 
     sent = 0
     while request is not None:
-        held = reserve(db, request, approval_sha, config, clock())
+        held = reserve(db, request, approval_sha, config, clock(), on_reserve=on_reserve)
         if held is None:
             return {"status": "APPROVAL_LIMIT_REACHED", "attempts": sent}
         attempt, prior = held
@@ -849,15 +887,22 @@ def collect(db, path, *, send=transport, clock=time.time):
         sent += 1
         now = clock()
         quota = None
+        quota_error = None
         if status:
             try:
                 quota = response_quota(headers, now)
+                if strict_quota:
+                    require(all(item["limit"] == WINDOWS[window]
+                                and item["remaining"] < item["limit"]
+                                for window, item in quota.items()), "INVALID_ACCOUNT_QUOTA")
                 # Account usage can only decrease within the same quota window.
                 for window, item in quota.items():
                     if item["reset"] == prior[window]["reset"]:
                         item["remaining"] = min(item["remaining"], prior[window]["remaining"] - 1)
-            except Stop:
-                pass
+            except Stop as exc:
+                quota = None
+                if strict_quota and status == 200:
+                    quota_error = str(exc)
         allow_body = len(raw) <= MAX_BODY and key not in raw
         if allow_body and status == 200:
             try:
@@ -865,12 +910,13 @@ def collect(db, path, *, send=transport, clock=time.time):
             except Stop:
                 pass  # The validator records a fixed JSON error without storing the body.
         outcome = record(db, request, raw, now, status, attempt=attempt, quota=quota,
-                         allow_body=allow_body, retry_not_before=retry_deadline(headers, now))
+                         allow_body=allow_body, retry_not_before=retry_deadline(headers, now),
+                         validation_error=quota_error)
         if outcome not in ("ACCEPTED", "STATS_NOT_AVAILABLE"):
             return {"status": outcome, "attempts": sent}
         if quota is None or any(item["remaining"] == 0 for item in quota.values()):
             return {"status": "PROVIDER_QUOTA_STOP", "attempts": sent}
-        request = next_request(db, config["phase"])
+        request = pick_request()
     return {"status": phase_done_status(db, config["phase"]), "attempts": sent}
 
 

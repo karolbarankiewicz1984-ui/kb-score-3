@@ -44,15 +44,37 @@ Rzeczywiste agregaty odczytane przez właściciela z zachowanego raportu R11e dl
 
 Kalibracja obniżyła oba błędy we wszystkich 20 kombinacjach. Najlepszy skalibrowany log loss dla fauli (.6962) i strzałów celnych (.6935) pozostawał powyżej `ln(2)` dla 50/50. Przedziały R11e dotyczą wersji surowych. Wyniki służą do ustalenia nominacji przed oceną R11f. [Rejestr KB3, wpisy R11e i R11f](https://github.com/karolbarankiewicz1984-ui/kb-score-3/blob/ed208479766bef29f03d2bcb32090ecbe39f63f3/docs/KB3_REJESTR_ROZBUDOWY_MODELI_I_DANYCH_2026-12-16.md#L150-L188)
 
-## Kontrolowane uzupełnienie 2025/26
+## Kontrolowane uzupełnienie 2025/26 w UserLAnd
 
-1. Zapisz zamrożenie R11f i odczytaj `plan`. Przy stanie opisanym w rejestrze harmonogram obejmuje cztery brakujące strony po maks. 100 meczów i do 305 zapytań stats. Plan ponownie oszacuj po pełnym terminarzu, z pominięciem zatwierdzonych checkpointów, odnotowanych braków i obejrzanego pilota. Używaj wyłącznie terminarza zakończonych meczów i stats drużyn.
-2. Przed pobraniem potrzebna jest osobna zgoda właściciela na zakres i łączny budżet R11f oraz świeże, zweryfikowane saldo konta po potwierdzonym resecie UTC. Na koncie obowiązuje limit 1000/dobę z rejestru, w kolektorze 800/dobę i 30 na ruchomą minutę. Poprzedni budżet kampanii 650 prób wyznacza pułap planowania. Szacunek dla 309 operacji i paczek po 20 obejmuje do 16 planowanych prób kontroli limitów, czyli 325 prób przed ponowieniami. Dzienny harmonogram musi dodatkowo uwzględnić mniejszą z aktualnego salda konta i lokalnych wolnych miejsc.
-3. Po odrębnym zatwierdzeniu zacznij od jednej strony. Przed wznowieniem sprawdź zapis pokwitowania i nagłówki limitów, a po zamknięciu listy ponownie przelicz brakujące stats. Planuj do 20 pobrań danych w paczce z oddzielną kontrolą limitu i co najmniej 61 sekundami do następnej paczki. Każdy probe, błąd lub ponowienie zużywa budżet. Brak potwierdzonego limitu, 401/403/429 lub niejednoznaczna odpowiedź zatrzymuje partię do przeglądu.
-4. R11d w PR #228 dopuszcza live wyłącznie dla 2023/24 i 2024/25. Jego prywatne pokwitowania, dziennik prób, walidacja i wznowienia są podstawą przyszłej osobno zatwierdzanej kolekcji 2025/26. Ten draft zapewnia wyłącznie plan offline, weryfikację cache i benchmark. Autoryzowany budżet wykonawczy R11f wynosi 0.
+Użyj gałęzi draftu z kolektorem i istniejącego katalogu `~/KB3/private/soccer-data`. Zachowaj lokalny `r11f-freeze-v1.json`. Kolektor sprawdza jego zgodność z protokołem, dopasowaniem i historią 2023/24–2024/25 oraz weryfikuje zapisany terminarz i statystyki obejrzanego pilota. Plan jest tylko do odczytu i działa bez klucza.
+
+```sh
+"$HOME/KB3/venv/bin/python" -m scripts.kb3_r11f_acquire plan
+```
+
+Dla stanu opisanego w rejestrze plan zbierania obejmuje 4 brakujące strony (100 meczów na stronę), 305 zapytań o statystyki drużyn i 18 kontroli limitów, czyli 327 prób przed ponowieniami. Wczesny szacunek 325 zakładał pakowanie stron i statystyk razem. Odbiór pierwszej strony i ponowne przeliczenie po pełnym terminarzu wydzielają dwie paczki stron. Zweryfikowany pilot i obecne checkpointy pozostają w archiwum. Za komplet odpowiada status `R11F_ACQUISITION_COMPLETE`.
+
+Poniższe dwa polecenia wykonują rzeczywiste GET. Uruchom je tylko po osobnej decyzji właściciela, z potwierdzonymi warunkami dostępu, kontraktem odpowiedzi, odbiorem offline i wyłącznym użyciem konta. Pierwszą próbę zaplanuj po resecie doby UTC względem ostatnich prób w archiwum. Kolektor sam odczyta bieżące saldo przez probe i sprawdzi powiązanie istniejącego klucza z kontem R11d.
+
+```sh
+"$HOME/KB3/venv/bin/python" -m scripts.kb3_r11f_acquire first-page \
+  --approve-calls 2 --confirm-account-reviewed
+```
+
+Pierwszy etap obejmuje jedną kontrolę limitów i najwyżej pierwszą stronę. Po `R11F_FIRST_PAGE_REVIEW_REQUIRED` sprawdź status, liczbę zweryfikowanych stron w `plan` i saldo zwrócone w prywatnym podsumowaniu paczki. Po odbiorze pierwszej strony zatwierdź łączny pułap 350 prób dla R11f, obejmujący także pierwszy etap. `--approve-stats 305` ogranicza zgodę do meczów kwalifikowanych.
+
+```sh
+"$HOME/KB3/venv/bin/python" -m scripts.kb3_r11f_acquire resume \
+  --approve-calls 350 --approve-stats 305 --confirm-account-reviewed --review-first-page
+```
+
+Kolektor automatycznie przelicza braki po komplecie stron, po czym pobiera wyłącznie statystyki kwalifikowanych meczów bez checkpointu. Powtórzenie `resume` po czystej przerwie korzysta z istniejących pokwitowań i tego samego budżetu. Zapis i blokada pozostają wspólne z R11d. Poprzednia zgoda i licznik kampanii 650 prób dotyczą R11d.
+
+Każda paczka obejmuje najwyżej 20 pobrań danych i osobną kontrolę limitów. Kolejna paczka zaczyna się co najmniej 61 sekund po ostatniej próbie lub obserwacji limitu. Księga wspólnego konta obejmuje rezerwacje prób danych i probe z obu kampanii, również błędy. Obowiązuje jednocześnie 800 prób na dobę UTC i 30 na ruchomą minutę lokalnie oraz nagłówki limitów konta 1000/dobę i 60/min. Niepotwierdzone saldo, 401/403/429, 404, konflikt danych lub próba bez pokwitowania wymagają przeglądu. Kolektor nie ponawia ich automatycznie i nie tworzy zastępczych statystyk.
 
 ## Weryfikacja offline
 
 ```sh
-python3 -m unittest discover -s tests -p 'test_kb3_r11[ef]_experiment.py'
+python3 -m unittest discover -s tests -p 'test_kb3_r11*.py'
+python3 -m unittest discover -s tests -p 'test_kb3_soccer_data_*.py'
 ```

@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS auto_stats_404_reviews (
 """
 
 
-def setup(db, now):
+def setup_ledger(db):
     db.executescript(SQL)
     for table in ("auto_campaign", "auto_probes", "auto_probe_results",
                   "auto_probe_reviews", "auto_probe_diagnostics", "auto_stats_404_reviews"):
@@ -57,6 +57,10 @@ def setup(db, now):
             db.execute(f"""CREATE TRIGGER IF NOT EXISTS {table}_no_{action}
                             BEFORE {action} ON {table}
                             BEGIN SELECT RAISE(ABORT, 'IMMUTABLE_HISTORY'); END""")
+
+
+def setup(db, now):
+    setup_ledger(db)
     existing = db.execute(
         "SELECT stats_cap,call_cap,start_attempts FROM auto_campaign WHERE id=1"
     ).fetchone()
@@ -211,6 +215,9 @@ def review_probe(db, probe_id, now):
     An unresolved transport/HTTP/header error or a match attempt is not cleared.
     """
     check_attempt_history(db)
+    if c.has_table(db, "r11f_calls"):
+        c.require(db.execute("SELECT 1 FROM r11f_calls WHERE probe_id=?", (probe_id,)).fetchone()
+                  is None, "PROBE_REVIEW_NOT_ALLOWED")
     reviewed = db.execute("SELECT 1 FROM auto_probe_reviews WHERE probe_id=?",
                           (probe_id,)).fetchone()
     if reviewed:
@@ -235,13 +242,12 @@ def state(db, pending_review_id=None):
               and set(report["seasons"]) == set(c.schema.BASE_SEASONS)
               and all(item["remaining_upper_bound"]["list"] == 0
                       for item in report["seasons"].values()), "CAMPAIGN_ARCHIVE_REVIEW_REQUIRED")
-    spent_stats = report["lifetime_attempts"] - START_ATTEMPTS
-    downloaded = db.execute("""SELECT COUNT(*) FROM receipts
-        WHERE request_id>? AND status=200 AND decision='ACCEPTED'""",
-        (START_ATTEMPTS,)).fetchone()[0]
+    spent_stats, probes = historic_calls(db)
+    downloaded = db.execute("""SELECT COUNT(*) FROM receipts r
+        WHERE request_id>? AND status=200 AND decision='ACCEPTED'
+        """ + historic_filter(db, "attempt_id", "r.request_id"), (START_ATTEMPTS,)).fetchone()[0]
     missing = report["stats_unavailable"]
     deferred = report["stats_deferred"]
-    probes = db.execute("SELECT COUNT(*) FROM auto_probes").fetchone()[0]
     c.require(0 <= downloaded + missing + deferred <= STATS_CAP
               and spent_stats >= downloaded + missing + deferred
               and report["base_upper_bound"] == STATS_CAP - downloaded - missing - deferred
@@ -249,9 +255,22 @@ def state(db, pending_review_id=None):
     return downloaded, probes, report["base_upper_bound"]
 
 
+def historic_filter(db, column, identifier):
+    if not c.has_table(db, "r11f_calls"):
+        return ""
+    return f" AND NOT EXISTS (SELECT 1 FROM r11f_calls f WHERE f.{column}={identifier})"
+
+
+def historic_calls(db):
+    attempts = db.execute("SELECT COUNT(*) FROM attempts a WHERE 1=1"
+                          + historic_filter(db, "attempt_id", "a.id")).fetchone()[0]
+    probes = db.execute("SELECT COUNT(*) FROM auto_probes p WHERE 1=1"
+                        + historic_filter(db, "probe_id", "p.id")).fetchone()[0]
+    return attempts - START_ATTEMPTS, probes
+
+
 def campaign_calls(db):
-    return (db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0] - START_ATTEMPTS
-            + db.execute("SELECT COUNT(*) FROM auto_probes").fetchone()[0])
+    return sum(historic_calls(db))
 
 
 def latest_evidence(db):
@@ -291,10 +310,13 @@ def safe_quota_headers(headers):
     return safe
 
 
-def probe(db, key, *, send, clock, emit):
+def probe(db, key, *, send, clock, emit, on_reserve=None, max_daily_remaining=None):
     started = clock()
+    c.require_local_capacity(db, started)
     with db:
         pid = db.execute("INSERT INTO auto_probes(started) VALUES (?)", (started,)).lastrowid
+        if on_reserve is not None:
+            on_reserve(pid)
     status, headers, _ = send(PROBE_ENDPOINT, key)
     observed = clock()
     quota = None
@@ -305,6 +327,12 @@ def probe(db, key, *, send, clock, emit):
             quota = c.response_quota(headers, observed)
             c.require(quota["day"]["limit"] == 1000 and quota["minute"]["limit"] == 60,
                       "PLAN_CHANGED")
+            if max_daily_remaining is not None:
+                c.require(all(item["remaining"] < item["limit"] for item in quota.values()),
+                          "INVALID_ACCOUNT_QUOTA")
+                reset, ceiling = max_daily_remaining
+                if quota["day"]["reset"] == reset:
+                    quota["day"]["remaining"] = min(quota["day"]["remaining"], ceiling)
             decision = "ACCEPTED"
         except c.Stop as exc:
             decision = str(exc)
