@@ -98,6 +98,12 @@ Potwierdzenie z terminala właściciela (OPPO / UserLAnd), etap bazowy zakończo
 
 Następny krok: audyt offline archiwum na telefonie, kompletność obu stron dla 7 pól (faule, rożne, żółte/czerwone kartki, strzały, strzały celne, xG), odróżnienie null od zero, integralność SQLite. Nie publikować prywatnych danych ani klucza. Dopiero po audycie ocenić potrzebę dalszych pobrań, porównania z PitchAPI i eksperymentów chronologicznych bez przecieku; sam zbiór retrospektywny nie stanowi formalnego PIT. Bez zmian działającego KB3 i bez kolejnych płatnych zapytań na tym etapie.
 
+### R11d — audyt kompletności offline PASS, 17.12.2026 07:20 CET
+
+Właściciel uruchomił odczyt lokalnego SQLite bez API. `PRAGMA quick_check` zwrócił `ok`. W obu sezonach każde z siedmiu pól (fouls, corner_kicks, yellow_cards, red_cards, total_shots, shots_on_target, expected_goals) ma obie strony nie-null: 305/305 (2023/24) i 306/306 (2024/25), łącznie 611/611 pobranych meczów oraz 8554 wartości stron; 1 mecz 2023/24 pozostaje odłożony. 100% kompletności pobranej próbki, 99,84% pokrycia całego terminarza. Nie jest to dowód semantyki, zgodności dostawców, poprawności wszystkich liczb ani historycznej dostępności przed kickoff. Nie uzupełniać odłożonego przypadku sztucznie.
+
+Następny krok: zlokalizować istniejącą lokalną bazę PitchAPI `observations.sqlite`, `issue_rechecks.sqlite` i istniejące manifesty/crosswalk; porównać zakresy sezonów oraz wspólne mecze. W kolektorze `compare` wymaga sprawdzonego manifestu i mapowania, w razie braku wspólnego meczu nie deklarować zgodności. Dotychczasowy pilot wspólnego sezonu 2025/26 ma tylko jeden mecz. Osobno audyt definicji (zwłaszcza żółtych kartek, xG), bez nowych GET, bez nadpisywania danych i bez wdrożenia do modeli produkcyjnych.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
