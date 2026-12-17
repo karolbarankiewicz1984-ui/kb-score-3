@@ -118,10 +118,11 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(c.plan(db)["lifetime_attempts"],21)
         self.baseline_calls = len(self.p.calls)
 
-    def launch(self, emit=lambda _item: None):
+    def launch(self, emit=lambda _item: None, review_probe_id=None):
         with c.archive(self.store,write=True) as db:
             return a.run(db,store=self.store,previous_approval=self.previous,
-                         send=self.p.send,clock=self.p.clock,sleep=self.p.sleep,emit=emit)
+                         send=self.p.send,clock=self.p.clock,sleep=self.p.sleep,emit=emit,
+                         review_probe_id=review_probe_id)
 
     def test_completes_after_clean_interruption_and_never_repeats(self):
         def stop_after_batch(item):
@@ -185,6 +186,110 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(len(self.p.calls)-self.baseline_calls,4)
             self.assertEqual(self.launch(),"CAMPAIGN_CALL_LIMIT_REACHED")
             self.assertEqual(len(self.p.calls)-self.baseline_calls,4)
+
+    def test_review_exact_failed_probe_after_140_stats_then_complete(self):
+        def bad_eighth_probe(endpoint):
+            if endpoint != a.PROBE_ENDPOINT or len(self.p.calls)-self.baseline_calls != 148:
+                return None
+            q = {"day": {"limit": 1000, "remaining": 829, "reset": c.day_window(self.p.now)[1]},
+                 "minute": {"limit": 60, "remaining": 59, "reset": int(self.p.now)+61}}
+            headers = [(c.QUOTA_HEADERS[w][k], str(v))
+                       for w, fields in q.items() for k,v in fields.items()]
+            return 200, headers, b"{}"
+        self.p.failure = bad_eighth_probe
+        messages = []
+        with self.assertRaisesRegex(c.Stop,"QUOTA_PROBE_REVIEW_REQUIRED"):
+            self.launch(messages.append)
+        self.assertEqual(len(self.p.calls)-self.baseline_calls,148)
+        self.assertEqual(messages[-1]["decision"],"UNKNOWN_MINUTE_RESET")
+        self.assertIsInstance(messages[-1]["safe_headers"]["minute"]["reset"],int)
+        with c.archive(self.store) as db:
+            failed = db.execute("SELECT * FROM auto_probe_results WHERE probe_id=8").fetchone()
+            self.assertEqual(failed[2:],(200,"UNKNOWN_MINUTE_RESET",None))
+            self.assertEqual(c.plan(db)["base_upper_bound"],457)
+        with self.assertRaisesRegex(c.Stop,"PROBE_REVIEW_NOT_ALLOWED"):
+            self.launch(review_probe_id=7)
+        with self.assertRaisesRegex(c.Stop,"PROBE_REVIEW_WAIT_REQUIRED"):
+            self.launch(review_probe_id=8)
+        with self.assertRaisesRegex(c.Stop,"QUOTA_PROBE_REVIEW_REQUIRED"):
+            self.launch()
+        self.assertEqual(len(self.p.calls)-self.baseline_calls,148)
+        self.p.sleep(61)
+        self.p.failure = None
+        self.assertEqual(self.launch(review_probe_id=8),"PHASE_COMPLETE")
+        with c.archive(self.store) as db:
+            self.assertEqual(a.state(db),(597,31,0))
+            self.assertEqual(db.execute("SELECT * FROM auto_probe_results WHERE probe_id=8").fetchone(),
+                             failed)
+            self.assertEqual(db.execute("SELECT probe_id FROM auto_probe_reviews").fetchall(),[(8,)])
+        collected = [e for _,e in self.p.calls[self.baseline_calls:]]
+        self.assertEqual(len(collected),628)
+        self.assertEqual(len(set(e for e in collected if e.endswith("/stats"))),597)
+        self.assertEqual(self.launch(review_probe_id=8),"PHASE_COMPLETE")
+        self.assertEqual(len(self.p.calls)-self.baseline_calls,628)
+
+    def test_review_does_not_clear_other_probe_errors_or_unanswered_probe(self):
+        self.p.failure=lambda endpoint: (429,[],b"") if endpoint == a.PROBE_ENDPOINT else None
+        with self.assertRaisesRegex(c.Stop,"QUOTA_PROBE_REVIEW_REQUIRED"):
+            self.launch()
+        self.p.sleep(61)
+        with self.assertRaisesRegex(c.Stop,"PROBE_REVIEW_NOT_ALLOWED"):
+            self.launch(review_probe_id=1)
+        self.assertEqual(len(self.p.calls)-self.baseline_calls,1)
+
+    def test_reviewed_old_probe_counts_against_daily_limit_before_next_probe(self):
+        # The previous baseline receipt observed 797 used; the recorded failed
+        # probe plus another fresh query could otherwise reach the cap blindly.
+        self.p.extra_daily = 774
+        def malformed_reset(endpoint):
+            if endpoint != a.PROBE_ENDPOINT:
+                return None
+            q = {"day": {"limit": 1000, "remaining": 202, "reset": c.day_window(self.p.now)[1]},
+                 "minute": {"limit": 60, "remaining": 59, "reset": int(self.p.now)+61}}
+            return 200, [(c.QUOTA_HEADERS[w][k], str(v))
+                         for w, fields in q.items() for k,v in fields.items()], b"{}"
+        self.p.failure = malformed_reset
+        with self.assertRaisesRegex(c.Stop,"QUOTA_PROBE_REVIEW_REQUIRED"):
+            self.launch()
+        self.p.sleep(61)
+        self.p.failure = None
+        with c.archive(self.store,write=True) as db:
+            # Exercise the prior-evidence path without mutating immutable receipts.
+            observed,_ = a.latest_evidence(db)
+            q = {"day":{"limit":1000,"remaining":202,"reset":c.day_window(self.p.now)[1]},
+                 "minute":{"limit":60,"remaining":59,"reset":int(observed)+60}}
+            with patch.object(a,"latest_evidence",return_value=(observed,q)):
+                self.assertEqual(a.run(db,store=self.store,previous_approval=self.previous,
+                    send=self.p.send,clock=self.p.clock,sleep=self.p.sleep,emit=lambda _:None,
+                    review_probe_id=1),"LOCAL_DAILY_LIMIT")
+        self.assertEqual(len(self.p.calls)-self.baseline_calls,1)
+
+    def test_migrates_existing_campaign_without_diagnostics_tables(self):
+        failed = (1,self.p.now,200,"UNKNOWN_MINUTE_RESET",None)
+        with c.archive(self.store,write=True) as db:
+            db.executescript(a.SQL.split("CREATE TABLE IF NOT EXISTS auto_probe_reviews")[0])
+            with db:
+                db.execute("INSERT INTO auto_campaign VALUES (1,?,?,?,?)",
+                           (a.STATS_CAP,a.CALL_CAP,a.START_ATTEMPTS,c.schema.stamp(self.p.now)))
+                db.execute("INSERT INTO auto_probes VALUES (1,?)",(self.p.now,))
+                db.execute("INSERT INTO auto_probe_results VALUES (?,?,?,?,?)",failed)
+        self.p.sleep(61)
+        def pause(item):
+            if item.get("batch_status") == "APPROVAL_LIMIT_REACHED":
+                raise KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            self.launch(pause, review_probe_id=1)
+        with c.archive(self.store) as db:
+            self.assertEqual(a.state(db),(20,2,577))
+            self.assertEqual(db.execute("SELECT * FROM auto_probe_results WHERE probe_id=1").fetchone(),
+                             failed)
+            self.assertEqual(db.execute("SELECT probe_id FROM auto_probe_diagnostics").fetchall(),[(2,)])
+
+    def test_diagnostics_mask_unexpected_header_text(self):
+        data = a.safe_quota_headers([("X-RateLimit-Reset","secret-not-numeric"),
+                                     ("x-api-key","synthetic-secret")])
+        self.assertEqual(data["minute"]["reset"],"INVALID")
+        self.assertNotIn("secret",json.dumps(data))
 
     def test_default_and_unapproved_execution_never_touch_network(self):
         with patch.object(c,"DEFAULT_STORE",self.store), patch.object(a,"run",side_effect=AssertionError):

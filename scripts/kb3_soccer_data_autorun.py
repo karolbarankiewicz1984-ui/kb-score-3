@@ -34,12 +34,21 @@ CREATE TABLE IF NOT EXISTS auto_probe_results (
     observed REAL NOT NULL, status INTEGER NOT NULL,
     decision TEXT NOT NULL, quota TEXT
 );
+CREATE TABLE IF NOT EXISTS auto_probe_reviews (
+    probe_id INTEGER PRIMARY KEY REFERENCES auto_probe_results(probe_id),
+    reviewed REAL NOT NULL, reason TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS auto_probe_diagnostics (
+    probe_id INTEGER PRIMARY KEY REFERENCES auto_probe_results(probe_id),
+    safe_headers TEXT NOT NULL
+);
 """
 
 
 def setup(db, now):
     db.executescript(SQL)
-    for table in ("auto_campaign", "auto_probes", "auto_probe_results"):
+    for table in ("auto_campaign", "auto_probes", "auto_probe_results",
+                  "auto_probe_reviews", "auto_probe_diagnostics"):
         for action in ("UPDATE", "DELETE"):
             db.execute(f"""CREATE TRIGGER IF NOT EXISTS {table}_no_{action}
                             BEFORE {action} ON {table}
@@ -63,19 +72,58 @@ def setup(db, now):
                   "CAMPAIGN_APPROVAL_MISMATCH")
 
 
-def check_history(db):
+def check_attempt_history(db):
     bad_attempt = db.execute("""
         SELECT 1 FROM attempts a LEFT JOIN receipts r ON r.request_id=a.id
         WHERE r.id IS NULL OR r.status IS NOT 200 OR
               r.decision IS NOT 'ACCEPTED' OR r.quota IS NULL LIMIT 1
     """).fetchone()
     c.require(bad_attempt is None, "ATTEMPT_REVIEW_REQUIRED")
-    bad_probe = db.execute("""
-        SELECT 1 FROM auto_probes p LEFT JOIN auto_probe_results r ON r.probe_id=p.id
-        WHERE r.probe_id IS NULL OR r.status IS NOT 200 OR
-              r.decision IS NOT 'ACCEPTED' OR r.quota IS NULL LIMIT 1
-    """).fetchone()
-    c.require(bad_probe is None, "QUOTA_PROBE_REVIEW_REQUIRED")
+
+
+def unresolved_probes(db):
+    return db.execute("""
+        SELECT p.id,r.status,r.decision,r.observed
+        FROM auto_probes p LEFT JOIN auto_probe_results r ON r.probe_id=p.id
+        WHERE (r.probe_id IS NULL OR r.status IS NOT 200 OR
+               r.decision IS NOT 'ACCEPTED' OR r.quota IS NULL)
+        AND NOT EXISTS (
+            SELECT 1 FROM auto_probe_reviews v WHERE v.probe_id=p.id
+            AND r.status=200 AND r.decision='UNKNOWN_MINUTE_RESET' AND r.quota IS NULL
+            AND v.reason='OWNER_REVIEWED_UNKNOWN_MINUTE_RESET'
+            AND v.reviewed >= r.observed + 61
+        )
+        ORDER BY p.id
+    """).fetchall()
+
+
+def check_history(db):
+    check_attempt_history(db)
+    c.require(not unresolved_probes(db), "QUOTA_PROBE_REVIEW_REQUIRED")
+
+
+def review_probe(db, probe_id, now):
+    """Owner explicitly reviews one completed 200 / UNKNOWN_MINUTE_RESET probe.
+
+    Keep the failed receipt and its spent call; it never becomes quota evidence.
+    An unresolved transport/HTTP/header error or a match attempt is not cleared.
+    """
+    check_attempt_history(db)
+    reviewed = db.execute("SELECT 1 FROM auto_probe_reviews WHERE probe_id=?",
+                          (probe_id,)).fetchone()
+    if reviewed:
+        check_history(db)
+        return
+    pending = unresolved_probes(db)
+    c.require(len(pending) == 1 and pending[0][:3] == (probe_id, 200, "UNKNOWN_MINUTE_RESET"),
+              "PROBE_REVIEW_NOT_ALLOWED")
+    observed = pending[0][3]
+    latest = db.execute("SELECT MAX(id) FROM auto_probes").fetchone()[0]
+    c.require(probe_id == latest and observed is not None, "PROBE_REVIEW_NOT_ALLOWED")
+    c.require(now >= observed + WAIT_SECONDS, "PROBE_REVIEW_WAIT_REQUIRED")
+    with db:
+        db.execute("INSERT INTO auto_probe_reviews VALUES (?,?,?)",
+                   (probe_id, now, "OWNER_REVIEWED_UNKNOWN_MINUTE_RESET"))
 
 
 def state(db):
@@ -114,7 +162,23 @@ def latest_evidence(db):
     return observed, quota
 
 
-def probe(db, key, *, send, clock):
+def safe_quota_headers(headers):
+    """Only numeric allowlisted quota headers; never store arbitrary response text."""
+    safe = {}
+    for window, fields in c.QUOTA_HEADERS.items():
+        safe[window] = {}
+        for field, name in fields.items():
+            values = [value.strip() for header, value in headers
+                      if header.lower() == name.lower()]
+            if len(values) != 1:
+                safe[window][field] = "MISSING" if not values else "DUPLICATE"
+            else:
+                safe[window][field] = (int(values[0]) if re.fullmatch(r"[0-9]{1,10}", values[0])
+                                        else "INVALID")
+    return safe
+
+
+def probe(db, key, *, send, clock, emit):
     started = clock()
     with db:
         pid = db.execute("INSERT INTO auto_probes(started) VALUES (?)", (started,)).lastrowid
@@ -131,10 +195,16 @@ def probe(db, key, *, send, clock):
             decision = "ACCEPTED"
         except c.Stop as exc:
             decision = str(exc)
+    diagnostics = safe_quota_headers(headers)
     with db:
         db.execute("INSERT INTO auto_probe_results VALUES (?,?,?,?,?)",
                    (pid, observed, status, decision,
                     c.json_text(quota) if decision == "ACCEPTED" else None))
+        db.execute("INSERT INTO auto_probe_diagnostics VALUES (?,?)",
+                   (pid, c.json_text(diagnostics)))
+    if decision != "ACCEPTED":
+        emit({"probe_id": pid, "http": status, "decision": decision,
+              "observed_utc": c.schema.stamp(observed), "safe_headers": diagnostics})
     c.require(decision == "ACCEPTED", "QUOTA_PROBE_REVIEW_REQUIRED")
     return pid, observed, quota
 
@@ -148,7 +218,7 @@ def write_approval(path, data):
 
 
 def run(db, *, store, previous_approval, send=c.transport, clock=time.time,
-        sleep=time.sleep, emit=print):
+        sleep=time.sleep, emit=print, review_probe_id=None):
     """Requires an explicit fixed campaign approval at the CLI boundary."""
     _, prior_config = c.approval_file(previous_approval, clock())
     c.require(prior_config.get("first_pilot_reviewed") is True
@@ -160,6 +230,8 @@ def run(db, *, store, previous_approval, send=c.transport, clock=time.time,
     bound = db.execute("SELECT value FROM settings WHERE name='key_sha'").fetchone()
     c.require(bound == (c.digest(raw_key),), "DIFFERENT_ACCOUNT_KEY")
     setup(db, clock())
+    if review_probe_id is not None:
+        review_probe(db, review_probe_id, clock())
     key = raw_key.decode("ascii")
     while True:
         stats, probes, remaining = state(db)
@@ -172,7 +244,14 @@ def run(db, *, store, previous_approval, send=c.transport, clock=time.time,
         observed, quota = latest_evidence(db)
         now = clock()
         c.require(now >= observed, "CLOCK_MOVED_BACKWARDS")
-        if quota["day"]["reset"] > now and 1000 - quota["day"]["remaining"] >= c.CAP_DAY - 1:
+        # Reviewed failed probes after the most recent valid quota snapshot
+        # may already have consumed provider quota. Count them conservatively.
+        unaccounted = db.execute("""
+            SELECT COUNT(*) FROM auto_probes p LEFT JOIN auto_probe_results r ON p.id=r.probe_id
+            WHERE COALESCE(r.observed,p.started) > ?
+        """, (observed,)).fetchone()[0]
+        if (quota["day"]["reset"] > now
+                and 1000 - quota["day"]["remaining"] + unaccounted >= c.CAP_DAY - 1):
             return "LOCAL_DAILY_LIMIT"
         wait = max(0, math.ceil(observed + WAIT_SECONDS - now))
         if wait:
@@ -180,7 +259,7 @@ def run(db, *, store, previous_approval, send=c.transport, clock=time.time,
             sleep(wait)
         c.require(clock() >= observed + WAIT_SECONDS, "CLOCK_OR_SLEEP_REVIEW_REQUIRED")
         # No fixed-window inference: each new batch obtains a real quota response.
-        pid, observed, quota = probe(db, key, send=send, clock=clock)
+        pid, observed, quota = probe(db, key, send=send, clock=clock, emit=emit)
         budget = min(BATCH_CAP, remaining, CALL_CAP - stats - probes - 1,
                      c.CAP_DAY - (1000 - quota["day"]["remaining"]),
                      quota["minute"]["remaining"])
@@ -220,9 +299,11 @@ def main():
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--approve-stats", type=int)
     parser.add_argument("--approve-calls", type=int)
+    parser.add_argument("--review-probe", type=int, help="Explicitly review a completed UNKNOWN_MINUTE_RESET probe")
     args = parser.parse_args()
     try:
         if not args.execute:
+            c.require(args.review_probe is None, "EXPLICIT_CAMPAIGN_APPROVAL_REQUIRED")
             with c.archive(c.DEFAULT_STORE) as db:
                 print(c.json_text(c.plan(db)))
             return 0
@@ -231,7 +312,8 @@ def main():
         with c.archive(c.DEFAULT_STORE, write=True) as db:
             status = run(db, store=c.DEFAULT_STORE,
                          previous_approval=c.PRIVATE / "r11d-second-approval.json",
-                         emit=lambda item: print(c.json_text(item), flush=True))
+                         emit=lambda item: print(c.json_text(item), flush=True),
+                         review_probe_id=args.review_probe)
             print(c.json_text({"status": status, "plan": c.plan(db)}), flush=True)
             return int(status != "PHASE_COMPLETE")
     except c.Stop as exc:

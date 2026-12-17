@@ -53,3 +53,35 @@ lokalne limity doby i kampanii, polecenie offline/bez zgody.
 Ponadto 30 dotychczasowych testów kolektora PASS w izolowanym środowisku
 (bez jednego testu compare zależnego od pozostałych modułów repo).
 Zero rzeczywistych wywołań API podczas implementacji.
+
+## Odbiór określonej próby z nieznanym resetem minutowym (17.12.2026)
+
+Na rzeczywistym OPPO po 7 paczkach (140 zaakceptowanych stats, 457
+brakujących) zatrzymał się probe 8: HTTP 200, UNKNOWN_MINUTE_RESET,
+quota=NULL. Nie wiadomo, czy reset był za daleko, czy już minął;
+w poprzedniej wersji surowych wartości nagłówków nie zapisywano.
+Nie zmieniono walidacji nagłówków ani budżetów.
+
+Właściciel może raz jawnie rozliczyć tę konkretną ukończoną próbę, po
+minimum 61 s od jej odpowiedzi, używając dotychczasowej zgody:
+
+```sh
+python3 -m scripts.kb3_soccer_data_autorun --execute --approve-stats 597 --approve-calls 650 --review-probe 8
+```
+
+Stara rezerwacja i wynik są nadal niezmienne i liczone do 650.
+Powstaje oddzielny, niezmienny wpis przeglądu, nie pokwitowanie
+zaakceptowanego salda. Następna paczka wymaga nowego rzeczywistego
+prawidłowego salda. Po korekcie nowe probe zapisują wyłącznie sześć
+dozwolonych wartości nagłówków limitu (liczby albo stały kod
+MISSING/DUPLICATE/INVALID); przy błędzie też wypisują ten bezpieczny
+raport. Nie odblokowuje to 401/403/429, błędu transportu,
+niezakończonego probe ani nieudanej próby stats. Nie wolno zgadywać
+salda, kasować historii ani ręcznie nadpisywać statusu.
+
+Testy po korekcie: 12 testów kampanii, w tym pełna symulacja zatrzymania
+na probe 8 po 140 stats, rozliczenie po odczekaniu, dokończenie wszystkich
+597 stats w 628 wywołaniach z uwzględnieniem nieudanego probe,
+brak ponownego pobrania, migracja starej lokalnej bazy bez tabel
+diagnostycznych, odmowa rozliczenia nieodpowiedniego probe i
+uwzględnienie nieudanej próby w limicie dobowym.
