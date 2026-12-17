@@ -203,7 +203,7 @@ class CampaignTests(unittest.TestCase):
             if endpoint != a.PROBE_ENDPOINT or len(self.p.calls)-self.baseline_calls != 148:
                 return None
             q = {"day": {"limit": 1000, "remaining": 829, "reset": c.day_window(self.p.now)[1]},
-                 "minute": {"limit": 60, "remaining": 59, "reset": int(self.p.now)+61}}
+                 "minute": {"limit": 60, "remaining": 59, "reset": int(self.p.now)+62}}
             headers = [(c.QUOTA_HEADERS[w][k], str(v))
                        for w, fields in q.items() for k,v in fields.items()]
             return 200, headers, b"{}"
@@ -256,7 +256,7 @@ class CampaignTests(unittest.TestCase):
             if endpoint != a.PROBE_ENDPOINT:
                 return None
             q = {"day": {"limit": 1000, "remaining": 202, "reset": c.day_window(self.p.now)[1]},
-                 "minute": {"limit": 60, "remaining": 59, "reset": int(self.p.now)+61}}
+                 "minute": {"limit": 60, "remaining": 59, "reset": int(self.p.now)+62}}
             return 200, [(c.QUOTA_HEADERS[w][k], str(v))
                          for w, fields in q.items() for k,v in fields.items()], b"{}"
         self.p.failure = malformed_reset
@@ -306,7 +306,7 @@ class CampaignTests(unittest.TestCase):
         def old_error(endpoint):
             count = len(self.p.calls)-self.baseline_calls
             if endpoint == a.PROBE_ENDPOINT and count == 148:
-                _, headers, raw = self.error404("IGNORED", reset_offset=61)
+                _, headers, raw = self.error404("IGNORED", reset_offset=62)
                 return 200, headers, raw
             if endpoint.endswith("/stats") and count == 150:
                 return self.error404("OLD_UNCLASSIFIED_RESPONSE")
@@ -368,7 +368,7 @@ class CampaignTests(unittest.TestCase):
         def failures(endpoint):
             count = len(self.p.calls)-self.baseline_calls
             if endpoint == a.PROBE_ENDPOINT and count == 148:
-                _, headers, raw = self.error404("IGNORED", reset_offset=61)
+                _, headers, raw = self.error404("IGNORED", reset_offset=62)
                 return 200, headers, raw
             if endpoint.endswith("/stats") and count == 167:
                 return self.error404("OLD_UNCLASSIFIED_RESPONSE")
@@ -391,9 +391,29 @@ class CampaignTests(unittest.TestCase):
             self.launch(defer_stats=True)
         self.p.sleep(61)
         messages=[]
-        self.assertEqual(self.launch(messages.append,defer_stats=True),"PHASE_COMPLETE_WITH_DEFERRED_STATS")
+        def later_probe_failure(e):
+            if e==a.PROBE_ENDPOINT and len(self.p.calls)-self.baseline_calls==296:
+                _, headers, raw=self.error404("IGNORED",reset_offset=62)
+                return 200,headers,raw
+            if e==endpoint:
+                return self.error404("NOT_FOUND")
+        self.p.failure=later_probe_failure
+        with self.assertRaisesRegex(c.Stop,"QUOTA_PROBE_REVIEW_REQUIRED"):
+            self.launch(messages.append,defer_stats=True)
         self.assertEqual(messages[0]["remaining_stats"],439)
         self.assertEqual(messages[0]["remaining_including_deferred"],440)
+        with c.archive(self.store) as db:
+            self.assertEqual(a.campaign_calls(db),296)
+            self.assertEqual(c.plan(db)["base_upper_bound"],319)
+        self.p.sleep(61.1)
+        def rounded_fresh_probe(e):
+            if e==a.PROBE_ENDPOINT and len(self.p.calls)-self.baseline_calls==297:
+                _,headers,raw=self.error404("IGNORED",reset_offset=61)
+                return 200,headers,raw
+            if e==endpoint:
+                return self.error404("NOT_FOUND")
+        self.p.failure=rounded_fresh_probe
+        self.assertEqual(self.launch(review_probe_id=17),"PHASE_COMPLETE_WITH_DEFERRED_STATS")
         with c.archive(self.store) as db:
             report=c.plan(db)
             self.assertEqual(report["base_upper_bound"],0)
@@ -401,7 +421,7 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(report["stats_unavailable"],0)
             self.assertEqual(report["stats_deferred"],1)
             self.assertEqual(a.state(db)[0],596)
-            self.assertEqual(a.campaign_calls(db),630)
+            self.assertEqual(a.campaign_calls(db),631)
             self.assertEqual(db.execute("SELECT count(*) FROM checkpoints WHERE endpoint=?",(endpoint,)).fetchone()[0],0)
             self.assertEqual(db.execute("SELECT count(*) FROM deferred_stats WHERE endpoint=?",(endpoint,)).fetchone()[0],1)
             self.assertEqual(db.execute("SELECT decision FROM receipts WHERE endpoint=? AND request_id IS NOT NULL ORDER BY request_id",(endpoint,)).fetchall(),
@@ -410,7 +430,7 @@ class CampaignTests(unittest.TestCase):
                 c.next_request(db,"details")
         self.assertEqual(sum(e==endpoint for _,e in self.p.calls),2)
         self.assertEqual(self.launch(defer_stats=True),"PHASE_COMPLETE_WITH_DEFERRED_STATS")
-        self.assertEqual(len(self.p.calls)-self.baseline_calls,630)
+        self.assertEqual(len(self.p.calls)-self.baseline_calls,631)
 
     def test_deferral_rejects_unreviewed_single_not_found(self):
         self.p.failure=lambda e:self.error404("NOT_FOUND") if e.endswith("/stats") else None

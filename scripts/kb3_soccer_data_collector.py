@@ -10,6 +10,7 @@ import fcntl
 import hashlib
 import http.client
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -659,7 +660,10 @@ def quota_snapshot(value, observed):
         if window == "day":
             require(reset == day_window(observed)[1], "UNKNOWN_DAILY_RESET")
         else:
-            require(observed < reset <= observed + 60, "UNKNOWN_MINUTE_RESET")
+            # Provider reset arrives as integer epoch seconds, our observation
+            # has fractional seconds. Allow only the ceiling of a 60s window,
+            # retain the raw reset, and never accept an expired window.
+            require(observed < reset <= math.ceil(observed + 60), "UNKNOWN_MINUTE_RESET")
         result[window] = {"limit": limit, "remaining": remaining, "reset": reset}
     return result
 

@@ -296,6 +296,24 @@ class CollectorTests(unittest.TestCase):
         with self.assertRaisesRegex(c.Stop, "UNKNOWN_RESPONSE_QUOTA"):
             c.response_quota(mixed + headers[:1], NOW)
 
+    def test_minute_reset_integer_rounding_observed_provider_probe(self):
+        observed = 1797485273.782788
+        q = {"day": {"limit": 1000, "remaining": 680, "reset": 1797552000},
+             "minute": {"limit": 60, "remaining": 59, "reset": 1797485334}}
+        headers = [(self.headers[window][key], str(value))
+                   for window, fields in q.items() for key, value in fields.items()]
+        self.assertEqual(c.response_quota(headers, observed), q)
+        # Exactly one integer-second rounding boundary, not a generic tolerance.
+        for reset in (1797485273, 1797485335, 1797485394):
+            invalid = dict(q, minute=dict(q["minute"], reset=reset))
+            with self.assertRaisesRegex(c.Stop, "UNKNOWN_MINUTE_RESET"):
+                c.quota_snapshot(invalid, observed)
+        with self.assertRaisesRegex(c.Stop, "UNKNOWN_MINUTE_RESET"):
+            c.quota_snapshot(q, 1797485273.0)
+        invalid_day = dict(q, day=dict(q["day"], reset=1797552001))
+        with self.assertRaisesRegex(c.Stop, "UNKNOWN_DAILY_RESET"):
+            c.quota_snapshot(invalid_day, observed)
+
     def test_utc_day_and_rolling_minute(self):
         with c.archive(self.home, write=True) as db:
             self.coverage(db)
@@ -597,3 +615,4 @@ class CollectorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

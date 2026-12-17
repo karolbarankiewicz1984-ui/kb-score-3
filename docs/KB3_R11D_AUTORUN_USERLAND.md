@@ -155,3 +155,31 @@ jeden nierozstrzygnięty odłożony mecz, 630 symulowanych GET, brak
 trzeciego żądania tej pozycji i brak checkpointu dla niej. Odmowa
 odłożenia pojedynczego niezweryfikowanego NOT_FOUND. 17 testów automatu
 oraz 30 dotychczasowych testów collect wykonanych offline.
+
+## Dowód zaokrąglania czasu resetu minutowego (17.12.2026)
+
+OPPO: probe 17, HTTP 200, UNKNOWN_MINUTE_RESET. Obserwacja
+`2026-12-17T05:27:53.782788Z` (1797485273.782788), integer reset
+1797485334 (05:28:54Z), czyli **60.217212 s** po obserwacji.
+Daily quota 680/1000, minute 59/60, zatem nie jest to wyczerpanie salda.
+Wartość jest zgodna z możliwym zaokrągleniem całkowitych sekund resetu;
+nie zakładamy konkretnego algorytmu dostawcy.
+
+Walidacja minutowa dopuszcza teraz tylko
+`observed < reset <= ceil(observed + 60)`, zachowując oryginalną liczbę
+reset. Odrzuca przeterminowane, większe i nieznane wartości. Dzienny
+reset, limity, rezerwacje prób, brak inferencji stałych okien,
+odstępy i budżet kampanii pozostają bez zmian. Nowa walidacja nie
+zmienia poprzedniej nieudanej próby 17 w zaakceptowane saldo;
+właściciel może raz jawnie ją rozliczyć i pobrać świeże nagłówki:
+
+```sh
+python3 -m scripts.kb3_soccer_data_autorun --execute --approve-stats 597 --approve-calls 650 --review-probe 17
+```
+
+W chwili przerwania 277 nowych stats, jedna odłożona pozycja,
+319 pozostałych aktywnych, 295 prób kampanii przed probe 17 (296 z
+probe 17), nie resetować budżetu. Test jednostkowy odtwarza rzeczywiste
+nagłówki i odrzuca sąsiednią niedopuszczalną sekundę, przeterminowany
+reset i niepoprawny dzienny reset. Symulacja kampanii zachowuje
+odłożony mecz i rozlicza próbę 17 bez ponownego pobierania checkpointów.
