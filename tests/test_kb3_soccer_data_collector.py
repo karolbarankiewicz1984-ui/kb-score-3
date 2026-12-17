@@ -608,11 +608,32 @@ class CollectorTests(unittest.TestCase):
             mapping = self.private("crosswalk.json", review)
             self.assertEqual(c.compare(db, primary, mapping)["decisions"],
                              {"MATCHED_RESEARCH_ONLY_NOT_ORIGINAL_HISTORICAL_PIT": 1})
+            # Real provider ID shape, using synthetic identifiers only.
+            native_primary = json.loads(primary.read_text())
+            native_primary["samples"][0].update(pitchapi_match_id="m_Synthetic123",
+                                                home_team_id="t_SyntheticHome",
+                                                away_team_id="t_SyntheticAway")
+            review["matches"][0]["pitchapi_match_id"] = "m_Synthetic123"
+            review["teams"][0]["original_pitchapi_team_id"] = "t_SyntheticHome"
+            review["teams"][1]["original_pitchapi_team_id"] = "t_SyntheticAway"
+            primary = self.private("pilot.json", native_primary)
+            self.assertEqual(c.compare(db, primary, self.private("crosswalk.json", review))["decisions"],
+                             {"MATCHED_RESEARCH_ONLY_NOT_ORIGINAL_HISTORICAL_PIT": 1})
             review["yellow_semantics"] = "UNKNOWN"
             self.assertEqual(c.compare(db, primary, self.private("crosswalk.json", review))["decisions"],
                              {"REJECT_YELLOW_SEMANTICS_UNCERTAIN": 1})
+            for invalid in ("m_", "t_Synthetic123", "m_a/b", " m_abc", "m_" + "a" * 49):
+                with self.subTest(invalid=invalid):
+                    review["matches"][0]["pitchapi_match_id"] = invalid
+                    with self.assertRaisesRegex(s.Stop, "DUPLICATE_OR_INVALID_MATCH_REVIEW"):
+                        c.compare(db, primary, self.private("crosswalk.json", review))
+            review["matches"][0]["pitchapi_match_id"] = "m_Synthetic123"
+            review["matches"].append(dict(review["matches"][0]))
+            with self.assertRaisesRegex(s.Stop, "DUPLICATE_OR_INVALID_MATCH_REVIEW"):
+                c.compare(db, primary, self.private("crosswalk.json", review))
 
 
 if __name__ == "__main__":
     unittest.main()
+
 
