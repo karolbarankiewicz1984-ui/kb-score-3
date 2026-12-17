@@ -118,11 +118,19 @@ def coverage(payload):
 def regulation_score(row):
     score = obj(row.get("score"))
     regulation = obj(score.get("regulation"))
-    for name in ("extra_time", "penalty_shootout", "penalties"):
-        segment = score.get(name)
-        if segment is not None:
-            segment = obj(segment)
-            require(all(segment.get(side) is None for side in SIDES), "NON_REGULATION_MATCH")
+    # The observed list/detail contract carries explicit false flags and null
+    # non-regulation segments, even for an ordinary finished league match.
+    # Never infer 90-minute scope from absence, false-like values or empty objects.
+    for name in ("went_to_extra_time", "went_to_penalties"):
+        flag = score.get(name)
+        require(type(flag) is bool, "REGULATION_SCOPE_UNVERIFIED")
+        require(flag is False, "NON_REGULATION_MATCH")
+    for name in ("after_extra_time", "penalty_shootout"):
+        require(name in score, "REGULATION_SCOPE_UNVERIFIED")
+        require(score[name] is None, "NON_REGULATION_MATCH")
+    # Reject conflicting legacy aliases, if provided.
+    for name in ("extra_time", "penalties"):
+        require(score.get(name) is None, "NON_REGULATION_MATCH")
     return {side: integer(regulation.get(side), 0, 30) for side in SIDES}
 
 

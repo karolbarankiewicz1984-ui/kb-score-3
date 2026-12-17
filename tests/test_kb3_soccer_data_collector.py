@@ -24,7 +24,9 @@ def fixture(year=2023, number=0):
             "utc_date": f"{year}-10-01T14:00:00Z",
             "home_team": {"id": "team_home", "name": "Synthetic Home"},
             "away_team": {"id": "team_away", "name": "Synthetic Away"},
-            "score": {"regulation": {"home": 2, "away": 1}}}
+            "score": {"regulation": {"home": 2, "away": 1},
+                      "went_to_extra_time": False, "went_to_penalties": False,
+                      "after_extra_time": None, "penalty_shootout": None}}
 
 
 def listing(matches, page=1, total=1):
@@ -390,15 +392,55 @@ class CollectorTests(unittest.TestCase):
             self.record(db, c.next_request(db, "stats"), listing([fixture()]))
             request = c.Request("details", s.BASE_SEASONS[0], "season_2023", "match_2023m0")
             for changes, decision in (
-                ({"score": {"regulation": {"home": 4, "away": 1}}}, "DETAILS_IDENTITY_CONFLICT"),
-                ({"score": {"regulation": {"home": 2, "away": 1},
+                ({"score": {**fixture()["score"], "regulation": {"home": 4, "away": 1}}}, "DETAILS_IDENTITY_CONFLICT"),
+                ({"score": {**fixture()["score"],
                             "extra_time": {"home": 0, "away": 0}}}, "NON_REGULATION_MATCH"),
                 ({"home_team": {"id": "team_wrong", "name": "Synthetic Wrong"}},
                  "DETAILS_IDENTITY_CONFLICT"),
-                ({"score": {"regulation": {"home": True, "away": 1}}}, "INVALID_INTEGER"),
+                ({"score": {**fixture()["score"], "regulation": {"home": True, "away": 1}}}, "INVALID_INTEGER"),
             ):
                 self.assertEqual(self.record(db, request, {"data": {**fixture(), **changes}}), decision)
             self.assertEqual(self.record(db, request, {"data": fixture()}), "ACCEPTED")
+
+    def test_regulation_scope_requires_explicit_provider_flags_and_segments(self):
+        for field in ("went_to_extra_time", "went_to_penalties"):
+            for value, decision in ((True, "NON_REGULATION_MATCH"),
+                                    (0, "REGULATION_SCOPE_UNVERIFIED"),
+                                    ("false", "REGULATION_SCOPE_UNVERIFIED"),
+                                    (None, "REGULATION_SCOPE_UNVERIFIED")):
+                row = fixture()
+                row["score"][field] = value
+                with self.subTest(field=field, value=value), self.assertRaisesRegex(c.Stop, decision):
+                    s.regulation_score(row)
+        for field in ("went_to_extra_time", "went_to_penalties",
+                      "after_extra_time", "penalty_shootout"):
+            row = fixture()
+            del row["score"][field]
+            with self.subTest(missing=field), self.assertRaisesRegex(c.Stop, "REGULATION_SCOPE_UNVERIFIED"):
+                s.regulation_score(row)
+        for field in ("after_extra_time", "penalty_shootout", "extra_time", "penalties"):
+            for value in ({}, {"home": None, "away": None}, {"home": 0, "away": 0}):
+                row = fixture()
+                row["score"][field] = value
+                with self.subTest(field=field, value=value), self.assertRaisesRegex(c.Stop, "NON_REGULATION_MATCH"):
+                    s.regulation_score(row)
+        self.assertEqual(s.regulation_score(fixture()), {"home": 2, "away": 1})
+
+    def test_non_regulation_list_and_detail_are_not_checkpointed(self):
+        with c.archive(self.home, write=True) as db:
+            self.coverage(db)
+            request = c.next_request(db, "stats")
+            row = fixture()
+            row["score"]["went_to_extra_time"] = True
+            self.assertEqual(self.record(db, request, listing([row])), "NON_REGULATION_MATCH")
+            self.assertIsNone(c.cached(db, request))
+            self.assertIsNone(c.known_fixture(db, fixture()["id"]))
+            self.assertEqual(self.record(db, request, listing([fixture()])), "ACCEPTED")
+            detail = c.Request("details", s.BASE_SEASONS[0], "season_2023", fixture()["id"])
+            row = fixture()
+            row["score"]["after_extra_time"] = {"home": 2, "away": 1}
+            self.assertEqual(self.record(db, detail, {"data": row}), "NON_REGULATION_MATCH")
+            self.assertIsNone(c.cached(db, detail))
 
     def test_lineups_uses_top_level_type_and_requires_two_matching_teams(self):
         with c.archive(self.home, write=True) as db:
