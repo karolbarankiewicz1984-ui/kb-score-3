@@ -921,7 +921,10 @@ def compare(db, manifest, mapping, history_db=None):
         row = obj(row)
         mid = schema.native(row.get("soccer_match_id"), "match")
         pid = row.get("pitchapi_match_id")
-        require(isinstance(pid, str) and pid.isdecimal() and pid not in matches and mid not in seen,
+        # Current PitchAPI fixtures use opaque m_ IDs. Preserve the historical
+        # ASCII numeric manifest form without accepting arbitrary identifiers.
+        require(isinstance(pid, str) and re.fullmatch(r"(?:m_[A-Za-z0-9]{1,48}|[0-9]{1,48})", pid)
+                and pid not in matches and mid not in seen,
                 "DUPLICATE_OR_INVALID_MATCH_REVIEW")
         require(row.get("verified") is True and isinstance(row.get("evidence_uri"), str)
                 and row["evidence_uri"].strip(), "UNVERIFIED_MATCH_REVIEW")
@@ -1070,4 +1073,5 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
 
