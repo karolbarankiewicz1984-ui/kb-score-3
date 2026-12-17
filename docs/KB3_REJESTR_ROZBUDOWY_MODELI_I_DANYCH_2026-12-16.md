@@ -147,6 +147,20 @@ UserLAnd: w istniejącym `~/kb3-r11d` pobrać przypięty head #229, checkout det
 
 Zrzut właściciela potwierdza checkout `a430a61`, uruchomienie eksperymentu oraz `R11E_COMPLETE_OFFLINE` z prywatną ścieżką `~/KB3/private/soccer-data/r11e-report-v1.json` i powrót do promptu. Nie usuwać raportu, nie ponawiać holdoutu i nie stroić na jego wynikach. Kolejny krok: wyłącznie czytać agregaty raportu (n FIT/kalibracja/walidacja/holdout per rynek, Brier/Log Loss czterech wariantów, status temperatury i sparowane CI), ocenić wyniki i ograniczenia. Sam komunikat potwierdza ukończenie obliczeń, nie wykazuje przewagi żadnego modelu. Produkcja, API i rejestr prognoz niezmienione.
 
+### R11e — pierwszy odczyt holdoutu, 17.12.2026 09:39 CET
+
+Zrzut właściciela z odczytu istniejącego raportu. Wszystkie 5 pól: FIT/CAL/VAL = 144/106/55 meczów, HOLDOUT = 306, CAL=FITTED (to stan dopasowania temperatury, nie dowód jej przewagi). Cztery warianty, wartości `Brier (sum po klasach) / Log Loss / MAE` zaokrąglone jak w terminalu:
+
+| Pole | Poisson | NB | Poisson + cechy | NB + cechy | CI95 LL NB minus Poisson (tygodniowe bloki) |
+|---|---|---|---|---|---|
+| Faule | .5738/.7711/4.748 | .5423/.7366/4.748 | .5690/.7990/5.011 | .5658/.7926/5.011 | [-.043454,-.0254] |
+| Rożne | .4975/.6907/2.720 | .4989/.6921/2.720 | .5322/.7352/2.852 | .5322/.7352/2.852 | [-.000834,.003389] |
+| Żółte kartki | .4951/.6883/1.829 | .4902/.6833/1.829 | .5196/.7149/1.893 | .5156/.7103/1.893 | [-.00761,-.002398] |
+| Strzały | .4233/.6156/4.638 | .4291/.6216/4.638 | .4884/.6839/5.130 | .4884/.6839/5.130 | [.003128,.008729] |
+| Strzały celne | .5088/.7020/2.507 | .5088/.7020/2.507 | .5285/.7261/2.604 | .5285/.7261/2.604 | [0,0] |
+
+Diagnoza (nie decyzja o promocji): NB wypada lepiej w faulach i żółtych kartkach, Poisson w strzałach; rożne różnica niejednoznaczna wg CI, celne remis. Żaden skorygowany wariant nie pokonał najlepszego prostego wariantu jednocześnie w Brier i LL; nie przyjmować skomplikowania jako poprawy. W szczególności najlepszy LL fauli (.7366) i celnych (.7020) przekracza referencję stałego 50/50 ln(2)=.693147 (analogicznie Brier .5423/.5088 > .5 przy konwencji sum3). Referencja ta nie jest dopasowanym na FIT modelem częstości ani dowodem rentowności; raport bez kursów. Pojedynczy holdout, tylko Ekstraklasa i predeklarowane linie, CI eksploracyjne (wielokrotne porównania); żadnej zmiany champion, żadnego wyboru/ponownego strojenia na oglądanym holdoucie. Skorygowane parametry i temperatura wymagają niezależnej przyszłej weryfikacji. Następny krok: odczytać istniejące `temperature_candidate` i liczby OVER/UNDER; porównać metryki po kalibracji, nie przeliczać, nie usuwać raportu, nie pobierać API.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
