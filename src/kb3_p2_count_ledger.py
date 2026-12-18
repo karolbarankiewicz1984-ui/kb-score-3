@@ -71,6 +71,9 @@ class CountLedger:
     def probabilities_match(self, stored, expected):
         return stored == expected
 
+    def expected_probabilities(self, market, snapshot):
+        return {model: probabilities(market, snapshot["parameters"], model) for model in MODELS}
+
     def verify_freeze(self, snapshot, reference):
         require(snapshot.get("schema") == "kb3-p2-count-freeze-v1" and
                 snapshot.get("model_version") == MODEL_VERSION and snapshot.get("research_only") is True and
@@ -94,7 +97,7 @@ class CountLedger:
                 and (shape is None or (type(shape) in (int, float) and math.isfinite(shape) and shape > 0 and mean > 0))
                 and params["negative_binomial_poisson_limit"] is (shape is None), "COUNT_FREEZE_PARAMETERS_INVALID")
         require(self.probabilities_match(snapshot.get("probabilities"),
-                {model: probabilities(market, params, model) for model in MODELS}),
+                self.expected_probabilities(market, snapshot)),
                 "COUNT_FREEZE_PROBABILITIES_MISMATCH")
         captured = as_utc(snapshot["captured_at_utc"])
         cutoff = as_utc(fixture.kickoff_utc) - MIN_LEAD
@@ -155,7 +158,7 @@ class CountLedger:
                    "settled_at_utc": evaluated_at_utc, "result_observed_at_utc": observed_at_utc,
                    "result_delay_seconds": (as_utc(observed_at_utc) - as_utc(fixture.kickoff_utc)).total_seconds(),
                    "source_sha256": source_hash, "result_host": asdict(receipt),
-                   "scores": {model: scores(snapshot["probabilities"][model], label) for model in MODELS}}
+                   "scores": {model: scores(p, label) for model, p in snapshot["probabilities"].items()}}
             row["settlement_sha256"] = digest(row)
             db.execute("INSERT INTO settlements VALUES (?, ?)", (freeze_sha256, canonical(row).decode()))
         return {"value": row, "reason": None, "research_only": True}
