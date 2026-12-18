@@ -363,6 +363,19 @@ Audyt Codexa: 1139/1140 wpisów indeksu, 1138 z obserwacjami. Cztery pola (fouls
 
 Zrzut OPPO/UserLAnd: `A7 FILES FOUND` (znaleziono po jednym istniejącym PRIVATE_COHORT.json i COHORT_REPORT.json), osobny checkout `~/kb3-laliga-counts` head `5a991922ce582d3a67583dfaff2d1d8b5c41b08b`; skompresowany snapshot pobrany z GitHub, dekompresja i weryfikacja SHA zakończona DOBRZE, lokalny `~/KB3/private/laliga-counts-source-v1.sqlite`. Status **READY_FOR_REVIEW**, SHA istniejącego manifestu `0b4a06596a8d3db901aec940eca7793a5759d7dab2812365c6dbb6e0d3a38e69`, katalog `~/KB3/private/laliga-r05-r11-v1`. Potwierdzono przejście kontraktu zgodnej kohorty A7 oraz gotowość co najmniej jednego pola, nie odczytano jeszcze listy zakwalifikowanych pól, blocked_fields ani common_n/common_weeks per faza i role A7. Nie zakładać, że wszystkie cztery uzyskały gotowość. Żółte nadal poza zakresem. Kolejny krok **read-only odczyt istniejącego preflight.json**: zweryfikować SHA, status, candidate_fields/blocked_fields, rzeczywistą próbę i tygodnie per pole oraz role A7 na wspólnej próbie. Dopiero po odbiorze tych informacji oddzielne polecenie benchmark z zatwierdzonym SHA. Nie powtarzać preflight, klonowania, A7 ani nie usuwać manifestów. Brak nowych zapytań dostawców, treningu i zmian produkcyjnych; formalny PIT i niezależny HOLDOUT niepotwierdzone.
 
+
+### La Liga R05/R11 — odbiór manifestu i zgoda badawcza na jednorazowy benchmark, 18.12.2026 10:25 CET
+
+Zrzut właściciela z read-only odczytu `preflight.json`: READY_FOR_REVIEW, SHA `0b4a06596a8d3db901aec940eca7793a5759d7dab2812365c6dbb6e0d3a38e69`, candidate_fields = fouls, corners, total_shots, ShotsOnTarget; blocked yellow_cards = YELLOW_DEFINITION_AND_PERIOD_PENDING. **Wszystkie cztery pola dopuszczone**. W każdym pola identyczne liczebności i role A7:
+
+| Faza | N wspólne w obrębie pola | Tygodnie UTC | Role poprzedniego A7 |
+|---|---:|---:|---|
+| TRAIN | 312 | 36 | RETRO_TRAIN 312 |
+| VALIDATION | 129 | 17 | RETRO_TRAIN 73, RETRO_VALIDATION 56 |
+| HOLDOUT | 209 | 20 | RETRO_EVALUATION 120, RETRO_VALIDATION 89 |
+
+Spełniono progi 100/50/50 i 8 tygodni oceny. Wspólna próba per pole, nie sumować jako 836 niezależnych meczów; te agregaty same nie dowodzą identyczności ID między polami. Wszystkie 209 HOLDOUT były już w A7 (120 evaluation, 89 validation), więc wyłącznie badanie retrospektywne, nie niezależny test. Nie ponawiać A7, #232, preflight ani kolekcji. Dopuszczone jednorazowe wykonanie `benchmark` na dokładnym head `5a991922ce582d3a67583dfaff2d1d8b5c41b08b`, tym samym DB, parą A7 i katalogiem `~/KB3/private/laliga-r05-r11-v1`, z `--approve-preflight-sha256 0b4a06596a8d3db901aec940eca7793a5759d7dab2812365c6dbb6e0d3a38e69`. Skrypt ponownie weryfikuje manifest przed utworzeniem benchmark.started; nie kasować markerów/raportów przy błędzie. Oczekiwane COMPLETE_RESEARCH_ONLY i prywatny benchmark.json, następnie odczyt agregatów LL/Brier/ECE i sparowanych tygodniowych CI, bez strojenia/powtórnej oceny holdoutu, bez promocji. Cztery rynki, bez yellow, bez kalibracji, 0 nowych wywołań providerów; żadnego rzeczywistego treningu ani zmian produkcyjnych na moment odbioru. Oryginalny ENG TEST i gate bez zmian.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
