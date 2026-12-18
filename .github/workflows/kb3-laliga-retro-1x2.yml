@@ -1,0 +1,29 @@
+name: KB3 La Liga 1X2 synthetic offline tests
+on:
+  pull_request:
+    paths:
+      - scripts/kb3_laliga_retro_1x2.py
+      - tests/test_kb3_laliga_retro_1x2.py
+      - .github/workflows/kb3-laliga-retro-1x2.yml
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /src/
+            /tests/test_kb3_laliga_retro_1x2.py
+            /models/research/M0_720_TRAIN_STABLE_CANDIDATE_20261029.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_kb3_laliga_retro_1x2.py -v
