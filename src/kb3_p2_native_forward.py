@@ -103,6 +103,16 @@ class NativeResearch(Research):
         return proof
 
     def observed_count(self, definition, market, observation, as_of):
+        count = self.observed_pair(market, observation, as_of)
+        if count.status != "PASS":
+            return count
+        value = sum(count.value)
+        if value > 999_999_999:
+            return Count("QUARANTINE", None, "NATIVE_RESULT_COUNT_BOUND")
+        return Count("PASS", value, "NATIVE_STATISTIC_ONLY")
+
+    def observed_pair(self, market, observation, as_of):
+        """Apply the same native source contract to home/away history."""
         self.definition(market)
         fixture,source=observation.fixture,observation.source
         error=fixture_check(fixture)
@@ -146,10 +156,7 @@ class NativeResearch(Research):
                                     else (other.value, count.value))
                 if any(on > total for on, total in zip(on_target, shots)):
                     return Count("QUARANTINE", None, "NATIVE_RESULT_SHOTS_INCONSISTENT")
-        value = sum(count.value)
-        if value>999_999_999:
-            return Count("QUARANTINE",None,"NATIVE_RESULT_COUNT_BOUND")
-        return Count("PASS",value,"NATIVE_STATISTIC_ONLY")
+        return count
 
     def verify_schedule(self, fixture, reference, at):
         checked_fixture(fixture)
