@@ -235,6 +235,16 @@ Następny etap: zadanie Codex R11f acquisition, osobny draft na bazie head #230.
 - Zatrzymanie zgodnie z kontraktem: `R11F_FIRST_PAGE_REVIEW_REQUIRED`. Rezerwacje R11f=2, lokalnie 2/800, 798 wolnych; plan pozostałych 325 wywołań przed błędami (3 listy + 305 stats + 17 probe), 348 wolnych w łącznym suficie 350. Aktualne saldo dostawcy nie jest odczytane po stronie danych; kolejna próba kwoty wymagana automatycznie.
 - Odbiór pierwszej strony PASS wg agregatów terminala. Dalsze pobieranie wstrzymane do osobnej wyraźnej zgody właściciela na kampanię R11f: łączny limit 350 z uwzględnieniem już wykonanych 2 (maks. 348 nowych rezerwacji), maks. 305 statystyk; bez innych endpointów/lig. Nie zmieniano freeze, produkcji ani modeli.
 
+## R11f — kampania pobierania zakończona, 18.12.2026 07:51 CET
+
+Właściciel odrębnie zatwierdził łączny limit 350 zapytań API oraz maks. 305 statystyk meczowych. Na OPPO/UserLAnd uruchomiono `scripts.kb3_r11f_acquire resume --approve-calls 350 --approve-stats 305 --confirm-account-reviewed --review-first-page` (head `867856e`). Zrzut z terminala potwierdza:
+
+- `R11F_ACQUISITION_COMPLETE`, plan `READY_FOR_OFFLINE_BENCHMARK`.
+- Ekstraklasa 2025/26: 306 spotkań zakończonych, 4/4 zweryfikowane strony listy, 1 wcześniej obejrzany pilot wykluczony, 305/305 kwalifikowanych meczów z checkpointami stats; 0 brakujących list, 0 pozostałych stats, 0 deferred i 0 unavailable w R11f. Status partii `PHASE_COMPLETE_WITH_DEFERRED_STATS` dotyczy wspólnej księgi z odłożonym przypadkiem R11d, nie braków nowej próby.
+- Kampania R11f: 327/350 rezerwacji (4 listy + 305 stats + 18 kontroli limitów wg planu), 23 niewykorzystane w suficie. Lokalnie 327/800 w dobie UTC, 473 wolne. Ostatni probe #51 o 06:46:07 UTC: limit 1000/dobę, 678 pozostałych przed ostatnimi pięcioma statystykami; w końcowym planie provider_remaining=null (nie wykonywać kolejnego probe bez potrzeby).
+- Dane zapisywane lokalnie; nie ujawniono raw ani klucza. 305/305 checkpointów nie dowodzi kompletności wszystkich pól ani liczebności ostatecznej próby per rynek.
+- Następny krok: wyłącznie offline `"$HOME/KB3/venv/bin/python" -m scripts.kb3_r11f_experiment benchmark` w `~/kb3-r11d`. Kod i instrukcja sprawdzone na przypiętym head #231. Benchmark ponownie sprawdza istniejący freeze, otwiera bazę tylko do odczytu i zapisuje osobny prywatny `~/KB3/private/soccer-data/r11f-report-v1.json`; oczekiwany `R11F_COMPLETE_OFFLINE`. Nie usuwać ani nie nadpisywać istniejących raportów, nie wykonywać dodatkowych GET. Następnie odczytać metryki, liczebności i porównania sparowane, udokumentować decyzję. Wciąż retrospektywny benchmark, nie automatyczna promocja modelu. Żadna nowa liga przed odbiorem R11f.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
