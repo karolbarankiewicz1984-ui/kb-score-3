@@ -485,6 +485,65 @@ Wszystkie minima spełnione; liczebności potwierdzają zakres po dowodzie okres
 
 Zrzut OPPO potwierdza jednorazowe uruchomienie `scripts.kb3_bundesliga_count_preflight benchmark` na head `fc148ba06602a1e54b96b1fa4735f05595ce1907`, z istniejącym read-only DB, parą A7 i zatwierdzonym SHA manifestu `55d45759a0694b300a77b3007ececd6fd1ba3b18e37f9f11517aa2a867d6d6fd`. **COMPLETE_RESEARCH_ONLY** i powrót do promptu po rzeczywistym benchmarku. Cztery pola, TRAIN/VALIDATION/HOLDOUT 216/106/171 per pole, bez kartek. Raport `~/KB3/private/bundesliga-r05-r11-v1/benchmark.json` zapisany wg kontraktu programu, zachować preflight.json i benchmark.started. Nie powtarzać benchmarku, nie usuwać markerów. Wyniki metryk i CI jeszcze nie odczytano. Następny krok: read-only agregaty 9 wariantów per pole w VALIDATION i retrospektywnym HOLDOUT; nominacja najlepszego rolling wg VALIDATION i CI wobec empirical TRAIN, tej samej statycznej rodziny i poprzedniego okna. Porównanie opisowe z La Liga bez mieszania próbek/źródeł, bez promowania; cała próba HOLDOUT była wcześniej w A7 i V3-R. 0 nowych wywołań providerów, bez zmian produkcyjnych.
 
+
+### Bundesliga R05/R11 — odbiór wyników i zamknięcie retrospektywy count, 18.12.2026 16:05 CET
+
+Dwa zrzuty terminala z read-only odczytu `~/KB3/private/bundesliga-r05-r11-v1/benchmark.json` po COMPLETE_RESEARCH_ONLY na head #235 `fc148ba06602a1e54b96b1fa4735f05595ce1907`. W każdym z czterech pól TRAIN=216, VALIDATION=106 (15 tyg.), HOLDOUT=171 (18 tyg.), wspólna próba dla 9 wariantów w obrębie pola; nie sumować jako 684 niezależne mecze. Agregaty spisane ze zrzutów, bez bezpośredniego odczytu całego JSON. Progi i oznaczenia jak w #233: P = Poisson, NB = Negative Binomial, 5/10/15 = last5, last5+10, last5+10+15. Brak kalibracji, kartki wyłączone.
+
+| Pole | Wariant | VALIDATION LL/Brier/ECE | HOLDOUT LL/Brier/ECE |
+|---|---|---|---|
+| Celne | Emp | .6900/.4967/.0397 | .6630/.4701/.0294 |
+| Celne | NB | .6885/.4953/.0291 | .6645/.4716/.0401 |
+| Celne | NB10 | .6965/.5027/.0769 | .6607/.4687/.0364 |
+| Celne | NB15 | .6946/.5010/.0747 | .6579/.4659/.0396 |
+| Celne | NB5 | .6987/.5047/.0854 | .6625/.4703/.0311 |
+| Celne | P | .6896/.4964/.0372 | .6633/.4704/.0319 |
+| Celne | P10 | .6981/.5042/.0851 | .6598/.4679/.0282 |
+| Celne | P15 | .6960/.5023/.0706 | .6567/.4649/.0315 |
+| Celne | P5 | .7006/.5063/.0977 | .6618/.4698/.0226 |
+| Rożne | Emp | .6911/.4979/.0194 | .6932/.5000/.0096 |
+| Rożne | NB | .6942/.5011/.0442 | .6935/.5003/.0152 |
+| Rożne | NB10 | .6854/.4923/.0411 | .6876/.4944/.0207 |
+| Rożne | NB15 | .6878/.4945/.0585 | .6890/.4957/.0239 |
+| Rożne | NB5 | .6798/.4870/.0477 | .6929/.4997/.0263 |
+| Rożne | P | .6933/.5001/.0386 | .6932/.5000/.0096 |
+| Rożne | P10 | .6848/.4917/.0292 | .6873/.4941/.0154 |
+| Rożne | P15 | .6873/.4940/.0295 | .6887/.4955/.0162 |
+| Rożne | P5 | .6789/.4860/.0412 | .6931/.4999/.0151 |
+| Faule | Emp | .5780/.3892/.0157 | .4886/.3060/.1102 |
+| Faule | NB | .5786/.3897/.0212 | .4711/.2924/.0733 |
+| Faule | NB10 | .5916/.3982/.0823 | .4458/.2761/.0502 |
+| Faule | NB15 | .5905/.3973/.0649 | .4427/.2732/.0538 |
+| Faule | NB5 | .5910/.3984/.0320 | .4463/.2770/.0510 |
+| Faule | P | .5817/.3919/.0398 | .4644/.2876/.0547 |
+| Faule | P10 | .5945/.3992/.0530 | .4398/.2728/.0313 |
+| Faule | P15 | .5932/.3982/.0682 | .4360/.2695/.0354 |
+| Faule | P5 | .5943/.3998/.0377 | .4405/.2738/.0323 |
+| Strzały | Emp | .6720/.4790/.0166 | .6581/.4652/.0561 |
+| Strzały | NB | .6724/.4794/.0218 | .6594/.4665/.0613 |
+| Strzały | NB10 | .6495/.4577/.0597 | .6468/.4548/.0588 |
+| Strzały | NB15 | .6473/.4555/.0435 | .6440/.4519/.0591 |
+| Strzały | NB5 | .6562/.4641/.0771 | .6487/.4566/.0565 |
+| Strzały | P | .6716/.4786/.0076 | .6537/.4610/.0319 |
+| Strzały | P10 | .6468/.4558/.0352 | .6404/.4490/.0294 |
+| Strzały | P15 | .6442/.4534/.0440 | .6367/.4455/.0298 |
+| Strzały | P5 | .6545/.4628/.0236 | .6433/.4518/.0269 |
+
+Najlepszy rolling wybrany diagnostycznie na VALIDATION spośród 6 rolling, nie wszystkich 9 wariantów i nie z HOLDOUT. Sparowane tygodniowe 95% CI na HOLDOUT (600 resampli, candidate minus reference, 5 miejsc, niekorygowane):
+
+| Pole / rolling | LL vs Emp | Brier vs Emp | LL vs statyczna ta sama rodzina | Brier vs statyczna | LL vs last10 | Brier vs last10 |
+|---|---|---|---|---|---|---|
+| Celne NB15 | [-.02227,.01269] | [-.02049,.01279] | [-.02417,.01026] | [-.02267,.01089] | [-.00582,.00097] | [-.00566,.00086] |
+| Rożne P5 | [-.02190,.02149] | [-.02163,.02119] | [-.02323,.02206] | [-.02298,.02177] | nie dotyczy | nie dotyczy |
+| Faule NB15 | [-.06164,-.02773] | [-.04452,-.01992] | [-.04615,-.01020] | [-.03374,-.00607] | [-.00734,.00075] | [-.00584,.00000] |
+| Strzały P15 | [-.03724,-.00355] | [-.03459,-.00357] | [-.03210,.00110] | [-.02976,.00133] | [-.00707,.00018] | [-.00676,-.00003] |
+
+**Wniosek GER:** faule NB15 LL .4427 vs Emp .4886 (~9.39%), B .2732 vs .3060; CI obu strat ujemne vs emp i statyczne NB. Jednak na VALIDATION Emp oraz statyczne NB były lepsze od rolling, ECE NB15 na VAL gorsze od Emp, więc sygnał eksploracyjny wymagający niezależnego sprawdzenia, nie szeroka przewaga. P15 miał najniższą punktową LL na HOLDOUT (.4360), ale nie zmieniać nominacji na już obejrzanej próbie. Strzały P15 LL .6367 vs Emp .6581 (~3.25%), B .4455 vs .4652; oba CI ujemne vs emp, oba obejmują zero vs statyczny P. P15 vs P10 LL obejmuje zero, Brier minimalnie ujemny wg zaokrąglonego CI; nie ogłaszać przewagi dłuższego okna. Celne NB15 poprawa punktowa LL .6579 vs .6630 (~.77%), wszystkie CI obejmują zero, statyczne modele lepsze na VAL. Rożne P5 LL .6931 vs .6932 (~.01%), CI obejmują zero; brak przewagi. Kartki zablokowane. Wniosek opisowy vs La Liga: faule i wszyst. strzały powtarzają sygnał względem empirycznej referencji (ESP odpowiednio ~5.15% i 6.05%, GER ~9.39% i 3.25%), celne tylko ESP wykazało ujemne CI vs emp, rożne nigdzie nie. To różne kohorty i poziomy bazowe, nie bezpośredni sparowany test między ligami. Nie ma gwarancji przewagi modelu, a wszystkie 171 HOLDOUT wcześniej w V3-R i A7. Bez formalnego PIT/niezależności, zgodności bukmacherów ani ROI.
+
+**Bundesliga count: retrospektywa ZAKOŃCZONA, wdrożenie NO-GO.** PR #235 pozostaje draft, zachować prywatne raporty/markery. Nominacje diagnostyczne do przyszłego R13 GER: faule NB15 i strzały P15 z jawnie opisanymi ograniczeniami i referencjami. Nie uruchamiać teraz kolejnego SHADOW, nie powielać adapterów R13 przed rozstrzygnięciem dostępności źródła i wspólnym planem przyszłych prognoz; brak dowodu, że cache GER wystarcza albo nie wystarcza. 1X2/xG GER dotychczas tylko zbadane pod kątem wcześniejszych prac, nie deklarować nowej ablacji. R13 ESP nadal BLOCKED_NO_COMPLETE_WINDOWS, bez live. 0 nowych wywołań providerów, bez zmian produkcyjnych, gate, A8/A9, TOP i M0.
+
+**Następny sekwencyjny etap – Ligue 1 (FRA), offline:** dotychczasowy raport 16.12 deklaruje 918/918 zindeksowanych meczów 23/24–25/26, nie dowód pełności oficjalnego terminarza, okresu lub pól. Zweryfikować faktyczną liczbę drużyn i oczekiwane pary per sezon (format ligi), poprzednie badania A7/V3-R/Core5/Step17/R05 i duplikację, źródło/sha, kompletność count i okna po wyłączeniach. Jeżeli brak równoważnego benchmarku, przygotować draft research-only z wykorzystaniem wzorca #233/#235 bez przenoszenia parametrów, z oddzielnym TRAIN FRA, identyczną próbą per pole, cutoff −2 h, +3 h poprzednik ściśle przed cutoffem, A7 evidence dla celu/poprzednika, statyczne i rolling P/NB last5/10/15 vs empirical TRAIN, progi ustalone przed oceną, LL/Brier/ECE i sparowane tygodniowe CI. Wyłączyć rynki niekwalifikujące się. Raport minimalnej próby, chronologicznych ról i wcześniejszego użycia meczów, jawny RETROSPECTIVE. Preflight i CI offline, bez realnego fit/oceny przed odbiorem, zero nowych wywołań i bez produkcji. Wspólny późniejszy plan R13 i uzupełnienia cache odrębnie, po potwierdzeniu zakresu/kosztu i zgodzie; nie powtarzać dotychczasowego preflight ESP bez uzasadnienia.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
