@@ -571,6 +571,67 @@ Minima spełnione, A7 nie zmniejszył górnych granic próby po wyłączeniach. 
 
 Właściciel potwierdził komunikat COMPLETE po poleceniu jednorazowego benchmarku na head #236 `8a633b8c83ab842ae8dd9da0888214d545ccd59c`, z zatwierdzonym SHA preflight `c180322f627df37eddc176f106b7bce7fe0b79803b680ba32296b760dfcbf07d`. Potwierdzenie tekstowe właściciela, bez bezpośredniego odczytu prywatnego JSON w tym odbiorze. Raport oczekiwany w `~/KB3/private/ligue1-r05-r11-v1/benchmark.json`; cztery dopuszczone pola, 247/129/161 TRAIN/VALIDATION/HOLDOUT per pole. Zachować marker benchmark.started i preflight.json, nie ponawiać dopasowania ani oceny. Następny krok: wyłącznie odczyt raportu (n, LL/Brier/ECE wszystkich wariantów, zamrożona nominacja rolling na VALIDATION, HOLDOUT CI wobec empirical TRAIN, statycznej rodziny i poprzedniego okna; także porównanie opisowe ESP/GER). Brak odczytu metryk oznacza brak podstaw do wniosków o przewadze. Wszystkie 161 HOLDOUT użyto wcześniej w A7 i V3-R, brak niezależnego PIT. Bez nowych zapytań do dostawców i bez zmian produkcyjnych.
 
+
+### Ligue 1 R05/R11 — odbiór wyników i zamknięcie retrospektywy count, 18.12.2026 16:35 CET
+
+Dwa zrzuty OPPO potwierdzają COMPLETE_RESEARCH_ONLY i read-only odczyt `~/KB3/private/ligue1-r05-r11-v1/benchmark.json` na head #236 `8a633b8c83ab842ae8dd9da0888214d545ccd59c`. Każde z czterech pól: TRAIN 247, VALIDATION 129 (15 tyg.), HOLDOUT 161 (18 tyg.); wspólna próba per pole, nie 644 niezależne mecze. Agregaty spisane ze zrzutów, bez bezpośredniego odczytu całego JSON. Progi i oznaczenia jak #233/#235; P = Poisson, NB = Negative Binomial, 5/10/15 = last5, last5+10, last5+10+15. Brak kalibracji, kartki wyłączone.
+
+| Pole | Wariant | VALIDATION LL/Brier/ECE | HOLDOUT LL/Brier/ECE |
+|---|---|---|---|
+| Celne | Emp | .6943/.5011/.0308 | .6926/.4994/.0223 |
+| Celne | NB | .6991/.5059/.0576 | .6965/.5032/.0490 |
+| Celne | NB10 | .6969/.5037/.0221 | .6906/.4974/.0298 |
+| Celne | NB15 | .6950/.5018/.0214 | .6887/.4955/.0071 |
+| Celne | NB5 | .6980/.5049/.0223 | .6870/.4938/.0192 |
+| Celne | P | .7018/.5085/.0678 | .6987/.5055/.0593 |
+| Celne | P10 | .6977/.5044/.0332 | .6911/.4979/.0111 |
+| Celne | P15 | .6957/.5024/.0541 | .6887/.4956/.0126 |
+| Celne | P5 | .6991/.5059/.0767 | .6877/.4944/.0169 |
+| Rożne | Emp | .6910/.4978/.0113 | .6969/.5037/.0431 |
+| Rożne | NB | .6911/.4980/.0146 | .6975/.5043/.0464 |
+| Rożne | NB10 | .6978/.5044/.0023 | .6854/.4923/.0485 |
+| Rożne | NB15 | .6975/.5041/.0161 | .6897/.4965/.0495 |
+| Rożne | NB5 | .6962/.5030/.0231 | .6794/.4864/.0580 |
+| Rożne | P | .6910/.4978/.0115 | .6969/.5037/.0433 |
+| Rożne | P10 | .6988/.5054/.0052 | .6844/.4913/.0455 |
+| Rożne | P15 | .6985/.5050/.0210 | .6889/.4958/.0465 |
+| Rożne | P5 | .6973/.5040/.0220 | .6780/.4851/.0489 |
+| Faule | Emp | .6981/.5050/.0535 | .6815/.4883/.0683 |
+| Faule | NB | .6997/.5065/.0603 | .6797/.4866/.0615 |
+| Faule | NB10 | .6862/.4935/.0675 | .6389/.4474/.0614 |
+| Faule | NB15 | .6808/.4882/.0921 | .6388/.4472/.0722 |
+| Faule | NB5 | .6882/.4956/.0769 | .6358/.4445/.0718 |
+| Faule | P | .6994/.5062/.0589 | .6800/.4869/.0629 |
+| Faule | P10 | .6858/.4931/.0581 | .6370/.4457/.0764 |
+| Faule | P15 | .6798/.4873/.0916 | .6368/.4455/.0752 |
+| Faule | P5 | .6881/.4956/.0837 | .6336/.4427/.0636 |
+| Strzały | Emp | .6937/.5005/.0254 | .6925/.4994/.0219 |
+| Strzały | NB | .6942/.5011/.0304 | .6922/.4990/.0170 |
+| Strzały | NB10 | .6740/.4811/.0765 | .6734/.4806/.0364 |
+| Strzały | NB15 | .6756/.4827/.0715 | .6750/.4821/.0399 |
+| Strzały | NB5 | .6743/.4814/.0647 | .6735/.4807/.0309 |
+| Strzały | P | .6955/.5024/.0395 | .6917/.4986/.0078 |
+| Strzały | P10 | .6733/.4805/.0722 | .6709/.4782/.0298 |
+| Strzały | P15 | .6751/.4823/.0858 | .6725/.4796/.0338 |
+| Strzały | P5 | .6740/.4812/.0553 | .6713/.4786/.0236 |
+
+Nominacje rolling utrwalone przez kod na VALIDATION spośród 6 rolling, nie wszystkich 9 wariantów. Eksploracyjne sparowane tygodniowe 95% CI (600 resampli, bez korekty wielokrotnych porównań, candidate minus reference):
+
+| Pole / rolling | LL vs Emp | Brier vs Emp | LL vs statyczna ta sama rodzina | Brier vs statyczna | LL vs poprzednie okno | Brier vs poprzednie okno |
+|---|---|---|---|---|---|---|
+| Celne NB15 | [-.02236,.01694] | [-.02218,.01685] | [-.03228,.02117] | [-.03189,.02105] | [-.00693,.00291] | [-.00681,.00291] |
+| Rożne NB5 | [-.03287,-.00225] | [-.03269,-.00250] | [-.03401,-.00276] | [-.03364,-.00267] | nie dotyczy | nie dotyczy |
+| Faule P15 | [-.07305,-.01751] | [-.07050,-.01631] | [-.07219,-.01509] | [-.07021,-.01388] | [-.00463,.00411] | [-.00468,.00383] |
+| Strzały P10 | [-.04841,.00380] | [-.04737,.00381] | [-.04557,.00466] | [-.04458,.00468] | [-.00807,.00690] | [-.00758,.00665] |
+
+**Wniosek FRA:** faule P15 LL .6368 vs Emp .6815 (~6.56% niższy LL), B .4455 vs .4883, oba CI poniżej zera vs Emp i P; P15 vs P10 oba CI zawierają 0; ECE pogorszone (.0752 vs .0683 Emp), P5 punktowo lepszy na HOLDOUT (.6336), nie zmieniać nominacji. Rożne NB5 LL .6794 vs Emp .6969 (~2.51%), B .4864 vs .5037; oba CI poniżej 0 vs Emp i statyczne NB. To pierwszy taki sygnał dla rożnych w #233/#235/#236, ale statyczne/empiryczne modele lepsze na VALIDATION, ECE NB5 na HOLDOUT gorsze (.0580 vs .0431 Emp), P5 ma lepszy punktowy LL na HOLDOUT (.6780), bez zmiany nominacji. Strzały P10 LL .6709 vs .6925 (~3.12%), B .4782 vs .4994; wszystkie raportowane CI zawierają 0, ECE gorsze niż Emp (.0298 vs .0219); obiecujące jedynie punktowo. Celne NB15 LL .6887 vs .6926 (~.56%), B .4955 vs .4994; wszystkie CI obejmują 0, Emp lepsza na VALIDATION, ECE NB15 na HOLDOUT .0071 vs Emp .0223, nie udowodniono przewagi. Nie dobierać wariantów ani kalibracji pod obejrzany HOLDOUT.
+
+Porównanie opisowe: faule rolling wykazały ujemne CI względem Emp i własnej statycznej rodziny w ESP (P15, 5.15%), GER (NB15, 9.39%) i FRA (P15, 6.56%); strzały ogółem względem Emp ESP P15 6.05% i GER P15 3.25%, FRA P10 tylko punktowo 3.12%; celne ujemne CI jedynie ESP P15, a rożne jedynie FRA NB5. R11f POL oddzielne źródło/protokół, strzały P calibrated ~1.31% niższy LL. Nie porównywać tych odsetków jako trafności, ROI ani sparowanych między ligami efektów. Wszystkie 161 HOLDOUT FRA w A7 i V3-R, brak formalnego PIT i kompatybilności bukmacherów.
+
+**Ligue 1 count: retrospektywa ZAKOŃCZONA, wdrożenie NO-GO.** PR #236 pozostaje draft, prywatne raporty/markery zachować. Kandydaci diagnostyczni przyszłego R13 FRA: faule P15 i rożne NB5, z powyższymi ograniczeniami i referencjami; bez kolejnego SHADOW adaptera teraz, bez zmiany produkcji i bez nowych provider calls. R13 ESP nadal BLOCKED_NO_COMPLETE_WINDOWS, bez ponawiania preflight bez nowych danych.
+
+**Następny sekwencyjny etap – Serie A (ITA), offline:** wcześniejszy snapshot raportu 16.12 wskazywał 1095/1140 obserwacji (335/380,380/380,380/380), 45 brakujących obserwacji w 23/24; zweryfikować rzeczywiste indeksy i pokrycie per pole/okno, przyczynę i skutki luk dla dokładnych poprzedników (nie zastępować starszymi, brak != 0); skontrolować terminy rozgrywek, mecze niedokończone i okresy A7, wcześniejsze eksperymenty P2/A7/Core5/V3-R/Step17/R05 i duplikację. Jeśli nie ma równoważnego badania, użyć wspólnego modułu `src/kb3_rolling_count_comparison.py` z #236 (draft, nie merge; reużyć przypięte źródło w nowej gałęzi badawczej, nie kopiować mnożąc implementacje). Odrębny TRAIN ITA, 23/24 warmup, 24/25 TRAIN, VIII–XII25 VAL, I–V26 retro HOLDOUT, cutoff −2 h, +3 h poprzednik ściśle przed cutoffem, A7 evidence dla celu/poprzednika, 9 wariantów i wspólna próba per pole, min 100/50/50 i 8 tyg. VAL/HOLD, progi jak #233/#235/#236, LL/Brier/ECE i sparowane tygodniowe CI. Wyłączyć rynki niekwalifikujące się; raport pokrycia i wcześniejszego użycia meczów. Draft research-only, syntetyczny CI i preflight offline bez realnego fit/oceny przed odbiorem, zero nowych wywołań providerów, bez produkcji, bez naruszania ENG TEST, gate, A8/A9, TOP. Później wspólny plan R13 pokrycia źródeł i budżetu; osobna zgoda przed ewentualną kolekcją.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
