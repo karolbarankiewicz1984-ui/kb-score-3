@@ -249,6 +249,35 @@ Właściciel odrębnie zatwierdził łączny limit 350 zapytań API oraz maks. 3
 
 Zrzut właściciela potwierdza `R11F_COMPLETE_OFFLINE /home/userland/KB3/private/soccer-data/r11f-report-v1.json` po uruchomieniu `scripts.kb3_r11f_experiment benchmark` na head `867856e`. Raport istnieje wg komunikatu programu; bez ponownego pobierania danych i bez modyfikacji produkcji. Nie odczytano jeszcze wartości metryk ani prób per pole — **ocena wyników i domknięcie etapu pozostają otwarte**. Następny krok: odczytać z prywatnego raportu wyłącznie agregaty N/OVER/UNDER/tygodnie, LL/Brier/ECE referencji oraz wariantów raw/calibrated, sparowane 95% CI nominowanego wariantu vs empiryczna częstość oraz vs wersja raw. Nie dopasowywać ponownie ani nie wybierać champion na podstawie eksploracyjnego holdoutu; zachować raport i freeze. Bez nowych lig i GET do odbioru wyników.
 
+
+## R11f — odbiór wyników i zamknięcie etapu badawczego POL, 18.12.2026 (08:05–08:06 CET)
+
+Dwa zrzuty terminala właściciela z read-only odczytu `~/KB3/private/soccer-data/r11f-report-v1.json` na OPPO/UserLAnd: **305 ocenionych meczów w każdym z 5 pól, 35 tygodni**, pilot wykluczony. Próg każdego pola ustalony przed oceną: faule 24.5, rożne 9.5, żółte kartki 4.5, strzały 24.5, celne 8.5. Zapisano poniżej tylko agregaty, bez raw, kluczy i meczowych danych. Nie powtarzano benchmarku, nie wykonywano nowych GET.
+
+Agregaty (Log Loss / Brier sum3 / ECE OVER; odczyt z terminala, zaokrąglenie do 4 miejsc). P = Poisson, NB = Negative Binomial, A = wariant z cechami. Strzałka oznacza raw → calibrated, temperatura zamrożona na 2024/25.
+
+| Pole | OVER / UNDER | 50/50 | Empirical FIT | P | NB | A-P | A-NB |
+|---|---:|---|---|---|---|---|---|
+| Faule | 163/142 | .6931/.5000/.0344 | .6915/.4984/.0193 | .6961/.5029/.0513 → .6908/.4977/.0048 | .6923/.4991/.0273 → .6909/.4977/.0062 | .7199/.5214/.0941 → .6985/.5044/.0584 | .7142/.5171/.0895 → .6961/.5024/.0537 |
+| Rożne | 149/156 | .6931/.5000/.0115 | .6977/.5045/.0489 | .6962/.5031/.0408 → .6986/.5054/.0533 | .6946/.5014/.0291 → .6956/.5024/.0366 | .7151/.5192/.1001 → .6955/.5022/.0380 | .7111/.5158/.0883 → .6947/.5014/.0343 |
+| Żółte kartki | 120/185 | .6931/.5000/.1066 | .6800/.4868/.0691 | .6762/.4831/.0541 → .6724/.4793/.0319 | .6743/.4813/.0445 → .6710/.4780/.0184 | .6885/.4952/.0809 → .6885/.4952/.0809 | .6845/.4913/.0657 → .6845/.4913/.0657 |
+| Strzały | 218/87 | .6931/.5000/.2148 | .6168/.4249/.0926 | .6249/.4326/.1114 → .6087/.4174/.0693 | .6313/.4387/.1245 → .6147/.4230/.0872 | .6829/.4900/.1594 → .6896/.4956/.1513 | .6829/.4900/.1594 → .6896/.4956/.1513 |
+| Strzały celne | 146/159 | .6931/.5000/.0213 | .6923/.4991/.0031 | .6942/.5010/.0310 → .6923/.4991/.0025 | .6942/.5011/.0313 → .6923/.4991/.0027 | .7198/.5239/.0794 → .6948/.5016/.0244 | .7198/.5239/.0794 → .6948/.5016/.0244 |
+
+Z góry nominowane warianty po kalibracji (candidate minus reference; wartości ujemne to poprawa, 600 sparowanych resampli tygodniowych; przedziały eksploracyjne, bez korekty wielokrotnych porównań):
+
+| Pole / nominacja | ΔLL vs empirical FIT (z wartości zaokrąglonych) | CI95 LL vs FIT | CI95 Brier vs FIT | CI95 LL calibrated vs raw | CI95 Brier calibrated vs raw |
+|---|---:|---|---|---|---|
+| Faule / A-NB | +.0046 | [-.026719,.037492] | [-.025584,.03483] | [-.029683,-.007852] | [-.024171,-.006763] |
+| Rożne / P | +.0009 | [-.000097,.001739] | [-.000096,.001728] | [-.000483,.004803] | [-.000481,.004779] |
+| Żółte / NB | -.0090 | [-.021161,.003167] | [-.020830,.003092] | [-.009667,.002947] | [-.009450,.002876] |
+| Strzały / P | -.0081 | [-.012261,-.004353] | [-.011385,-.004045] | [-.023614,-.009461] | [-.022161,-.008895] |
+| Celne / A-P | +.0025 | [-.012915,.018008] | [-.012789,.017732] | [-.045695,-.007071] | [-.040399,-.006044] |
+
+**Decyzja badawcza po R11f:** strzały P calibrated: kandydat do przyszłej niezależnej próby (LL .6087 vs .6168, ~1.31% niższy LL; Brier .4174 vs .4249, ~1.77% niższy; obydwa sparowane CI poniżej zera względem empirical FIT i raw). Żółte kartki NB calibrated: wymaga dalszej próby, poprawa punktowa LL/Brier/ECE, ale CI obu strat obejmują zero. Faule A-NB i celne A-P: wykazana poprawa kalibracji względem własnej raw wersji, brak wykazanej przewagi nad empirical FIT; nie rekomendować awansu, prostsze warianty potencjalnie diagnostyczne, nie dokonywać teraz nowej nominacji na już obejrzanych wynikach. Rożne P calibrated: brak przewagi, nawet stałe 50/50 lepsze punktowo niż wszystkie warianty w LL i Brier. Dla żadnego pola nie promować automatycznie modelu. R11f to jeden retrospektywny sezon/jedna liga, brak formalnego PIT, sezon używany w innych pracach KB3, brak kursów/ROI, korelacja liczebności (305 meczów, nie 1525 niezależnych przypadków). Flaga `cannot_prove_model_superiority=true` zachowana; przedziały nie są dowodem ogólnej wyższości modelu. Nie stroić ponownie pod ten holdout i nie re-run/usuwać freeze lub raportu.
+
+**R11f: odbiór obliczeń i przegląd benchmarku ZAKOŃCZONY; wdrożenie NO-GO.** Pozostaje przyszła niezależna weryfikacja (R13), oryginalne GATE16/17 i 15/29 bez zmian. Zgodnie z decyzją właściciela o pracy sekwencyjnej można przejść do następnego zadania: offline inwentaryzacji wieloligowej z backlogu (R01/R11), wykorzystując istniejące repozytorium i archiwa, bez nowych GET/zakupów. Najpierw ustalić braki per liga, sezon, pole, last5/10/15, istniejące eksperymenty i ograniczenia chronologicznego PIT, wybrać na podstawie tych danych tylko jedną następną ligę z zapisanej pierwszej grupy. Jeśli potrzebne nowe zapytania Soccer Data, przed nimi osobny plan cache/list/stats/budżetu i osobna zgoda. Nie przenosić automatycznie budżetu R11f=350 ani wyników POL na inne ligi; brak zmian w działających modelach, writerze, A8/A9, TOP i produkcji. Nie rozpoczęto nowego kolektora ani treningu.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
