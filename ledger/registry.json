@@ -1375,21 +1375,21 @@
         "candidate": "5679952ddf2233ed0e6522e2d49967a68da85693abb8a7f4df3060bf3eea5ec1",
         "compared_to": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1",
         "coverage": 1.0,
-        "eligible_settled_parents": 89,
+        "eligible_settled_parents": 90,
         "horizon": "EARLY_90MIN_OR_MORE",
         "market": "1X2_90MIN",
-        "matched_sha256": "28f15c9fab42d03aee3844d6d3f600b34ada448db5fe1c4a2f63d0dcbbffccdb",
-        "paired": 89,
+        "matched_sha256": "15e4df3fd1df8ea37b38682446405be10754d973962e3bd5a53a6dbfa2e509a2",
+        "paired": 90,
         "paired_ci": {
           "brier_sum3": {
             "ci95": null,
-            "n": 89,
+            "n": 90,
             "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
             "week_blocks": 3
           },
           "log_loss": {
             "ci95": null,
-            "n": 89,
+            "n": 90,
             "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
             "week_blocks": 3
           }
@@ -1397,9 +1397,9 @@
         "recommendation": "KEEP_ACTIVE",
         "scores": {
           "active": {
-            "brier_sum3": 0.594432953748206,
-            "log_loss": 0.9957543391068614,
-            "n": 89,
+            "brier_sum3": 0.597887518469034,
+            "log_loss": 1.0009472001382034,
+            "n": 90,
             "reliability_top1": [
               {
                 "bin": 3,
@@ -1409,9 +1409,9 @@
               },
               {
                 "bin": 4,
-                "count": 47,
-                "mean_confidence": 0.4407498341846193,
-                "observed_top1_accuracy": 0.44680851063829785
+                "count": 48,
+                "mean_confidence": 0.4416291652158177,
+                "observed_top1_accuracy": 0.4375
               },
               {
                 "bin": 5,
@@ -1426,13 +1426,13 @@
                 "observed_top1_accuracy": 0.8333333333333334
               }
             ],
-            "top1_accuracy": 0.5056179775280899,
-            "top1_ece_10bins": 0.054097296855373934
+            "top1_accuracy": 0.5,
+            "top1_ece_10bins": 0.05253446174627376
           },
           "candidate": {
-            "brier_sum3": 0.5857811341657008,
-            "log_loss": 0.9827639917884301,
-            "n": 89,
+            "brier_sum3": 0.5906200064913555,
+            "log_loss": 0.9901800908841916,
+            "n": 90,
             "reliability_top1": [
               {
                 "bin": 3,
@@ -1448,9 +1448,9 @@
               },
               {
                 "bin": 5,
-                "count": 22,
-                "mean_confidence": 0.5373115563985537,
-                "observed_top1_accuracy": 0.5
+                "count": 23,
+                "mean_confidence": 0.5378162179521124,
+                "observed_top1_accuracy": 0.4782608695652174
               },
               {
                 "bin": 6,
@@ -1465,8 +1465,8 @@
                 "observed_top1_accuracy": 0.8333333333333334
               }
             ],
-            "top1_accuracy": 0.5056179775280899,
-            "top1_ece_10bins": 0.059944082434843754
+            "top1_accuracy": 0.5,
+            "top1_ece_10bins": 0.06537713454257221
           }
         }
       },
@@ -1746,6 +1746,12 @@
           "outcome_pin": "b8d07bd99e15bb2615b23725fae102b419cff927685a8111950bafd90e8d3dbb",
           "parent_proof": "dd0b5899c63d01d73cc2e8fc1170d3dfe1c003c3b717b9ce8c4fbfcb657a00a9",
           "settlement": "bc6b37d1805ff6aca8ada149be1c3a47223bdc889fbc164b191413540ab5f82c"
+        },
+        "8b744cf82445b927afe77ff9015740c0bc63689faf448a5541f76d32a848578e": {
+          "forecast_pin": "8782011bee1739ee577e41587051e25e311ebe21eb004d00ef584810b22e53d3",
+          "outcome_pin": "2c4d32b43444151b93bfc17e0dd417b9dbb922cc313783b3455c848495c10550",
+          "parent_proof": "45d09e998b6d0d917e4ea169009aa0411b5c2885b11c2c95d1ea0a9dd0223efd",
+          "settlement": "63c3a26be4dbd539f28bdc8575af3f2a8dee66b0f6cfb018d73f9089867febe2"
         },
         "8f8591ca34f40e7f59762940f783a62d282c64d39f8a0d7a84d43c14b16468ea": {
           "forecast_pin": "0a82d54d2f55f21932cf67ef59873e79e119abf85d50b4c13c85e892b53f3aae",
