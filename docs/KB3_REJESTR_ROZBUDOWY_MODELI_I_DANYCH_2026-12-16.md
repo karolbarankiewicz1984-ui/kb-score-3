@@ -245,6 +245,10 @@ Właściciel odrębnie zatwierdził łączny limit 350 zapytań API oraz maks. 3
 - Dane zapisywane lokalnie; nie ujawniono raw ani klucza. 305/305 checkpointów nie dowodzi kompletności wszystkich pól ani liczebności ostatecznej próby per rynek.
 - Następny krok: wyłącznie offline `"$HOME/KB3/venv/bin/python" -m scripts.kb3_r11f_experiment benchmark` w `~/kb3-r11d`. Kod i instrukcja sprawdzone na przypiętym head #231. Benchmark ponownie sprawdza istniejący freeze, otwiera bazę tylko do odczytu i zapisuje osobny prywatny `~/KB3/private/soccer-data/r11f-report-v1.json`; oczekiwany `R11F_COMPLETE_OFFLINE`. Nie usuwać ani nie nadpisywać istniejących raportów, nie wykonywać dodatkowych GET. Następnie odczytać metryki, liczebności i porównania sparowane, udokumentować decyzję. Wciąż retrospektywny benchmark, nie automatyczna promocja modelu. Żadna nowa liga przed odbiorem R11f.
 
+## R11f — obliczenie benchmarku offline zakończone, 18.12.2026 07:54 CET
+
+Zrzut właściciela potwierdza `R11F_COMPLETE_OFFLINE /home/userland/KB3/private/soccer-data/r11f-report-v1.json` po uruchomieniu `scripts.kb3_r11f_experiment benchmark` na head `867856e`. Raport istnieje wg komunikatu programu; bez ponownego pobierania danych i bez modyfikacji produkcji. Nie odczytano jeszcze wartości metryk ani prób per pole — **ocena wyników i domknięcie etapu pozostają otwarte**. Następny krok: odczytać z prywatnego raportu wyłącznie agregaty N/OVER/UNDER/tygodnie, LL/Brier/ECE referencji oraz wariantów raw/calibrated, sparowane 95% CI nominowanego wariantu vs empiryczna częstość oraz vs wersja raw. Nie dopasowywać ponownie ani nie wybierać champion na podstawie eksploracyjnego holdoutu; zachować raport i freeze. Bez nowych lig i GET do odbioru wyników.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
