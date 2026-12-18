@@ -1,0 +1,49 @@
+{
+  "actual_derived_forecasts": 1,
+  "actual_generated_utc": "2026-12-18T12:59:00.260726Z",
+  "calibration_status": "NOT_STARTED",
+  "eligible_for_betting_claims": false,
+  "historic_provider_original_PIT_verified": false,
+  "individual_forecasts": [
+    {
+      "away": "Real Betis",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1575.91289,
+        "home": 1495.01651
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 1.2343521713932388,
+        "home": 1.3509110597811467
+      },
+      "feature_cutoff_utc": "2026-12-18T12:58:58.126384Z",
+      "feature_sha256": "fc7eb14bc06271dbff4c4b5a8fb08af78b3fb4aaa2023cc75436c55d1d557a22",
+      "feature_snapshot_id": "e1b9ec682cbb47eec31ab9b6b8221a7dddd522a851867ebdaf8ad463ba8ab5fe",
+      "forecast_sha256": "71d76f5d41adb103827ce6951496b9aaa657880c38b106da4b806daa7916b6a8",
+      "generated_at_utc": "2026-12-18T12:59:00.260726Z",
+      "home": "Athletic Club",
+      "kickoff_utc": "2026-12-21T20:00:00Z",
+      "league": "ESP",
+      "match_id": "m_00dgg0",
+      "p_1x2": {
+        "1": 0.39523297331156076,
+        "2": 0.34051348503248396,
+        "X": 0.2642535416559553
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    }
+  ],
+  "mode": "M0_SHADOW_PROVISIONAL_UNFITTED",
+  "original_2026_27_Premier_League_TEST_touched": false,
+  "original_M1_training_or_calibration": false,
+  "report_sha256": "254ae8196d4b911c135a2c26807cd569d3d5818d64d5d591f61b47cea7b92b3e",
+  "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+  "source": "REAL_PITCHAPI_OBSERVED_BEFORE_TARGET_FROM_SQLITE",
+  "total_immutable_forecasts": 198
+}
