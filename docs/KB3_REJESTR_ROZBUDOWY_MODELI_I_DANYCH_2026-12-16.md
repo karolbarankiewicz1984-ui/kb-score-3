@@ -635,11 +635,11 @@ Porównanie opisowe: faule rolling wykazały ujemne CI względem Emp i własnej 
 
 ### Serie A R05/R11 — audyt i preflight offline, 18.12.2026
 
-[Audyt, protokół i instrukcja UserLAnd](KB3_SERIE_A_R05_R11_COUNTS.md). Na `main` `092589e82c8bedf75f1ad148b2eca8224e124fad` sprawdzono 380/380 skierowanych par na sezon i 1095/1140 obserwacji PitchAPI (335/380, 380/380, 380/380). Brak 45 obserwacji obejmuje kolejki 1–4 i pięć meczów kolejki 5 sezonu 2023/24. Brakujący poprzednicy dotyczą 47/48/47 surowo kwalifikujących się celów rozgrzewki dla last5/10/15 poza kwarantanną. W TRAIN, VALIDATION i HOLDOUT żaden z 45 braków nie wchodzi już do dokładnych okien. W indeksie zachowano daty wznowienia Udinese–Roma i Fiorentina–Inter, ich liczniki objęto kwarantanną.
+[Draft PR #237](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/237) · [Audyt, protokół i instrukcja UserLAnd](KB3_SERIE_A_R05_R11_COUNTS.md). Na `main` `092589e82c8bedf75f1ad148b2eca8224e124fad` sprawdzono 380/380 skierowanych par na sezon i 1095/1140 obserwacji PitchAPI (335/380, 380/380, 380/380). Brak 45 obserwacji obejmuje kolejki 1–4 i pięć meczów kolejki 5 sezonu 2023/24. Brakujący poprzednicy dotyczą 47/48/47 surowo kwalifikujących się celów rozgrzewki dla last5/10/15 poza kwarantanną. W TRAIN, VALIDATION i HOLDOUT żaden z 45 braków nie wchodzi już do dokładnych okien. W indeksie zachowano daty wznowienia Udinese–Roma i Fiorentina–Inter, ich liczniki objęto kwarantanną.
 
 Na każde z czterech pól count górne granice po kwarantannie to 355/324/293 TRAIN, 156/146/137 VALIDATION i 214/214/214 HOLDOUT przed dowodem okresu A7. Kartki wyłączone. Audyt selektorów P2/A7, Core5, V3-R, Step17 i R05 nie wykazał równoważnego sparowanego benchmarku ITA. Wszystkie 214 potencjalnych HOLDOUT są już w walidacji V3-R. Wspólny moduł z #236 na `8a633b8c83ab842ae8dd9da0888214d545ccd59c` dostarcza dziewięć wariantów i sparowane tygodniowe CI. Odrębny TRAIN ITA i wspólna próba per pole po A7.
 
-Cloud preflight: `BLOCKED_A7_PERIOD_EVIDENCE_MISSING`, brak dopuszczonych pól. Status etapu **oczekuje na odbiór lokalnego preflightu UserLAnd z istniejącą parą A7**. Realny fit i ocena HOLDOUT pozostają wstrzymane. Zero nowych wywołań dostawców, bez zmian produkcyjnych ani dostępu do chronionego ENG TEST.
+114 testów offline PASS. Cloud preflight ma status `BLOCKED_A7_PERIOD_EVIDENCE_MISSING`, brak dopuszczonych pól. Status etapu **oczekuje na odbiór lokalnego preflightu UserLAnd z istniejącą parą A7**. Realny fit i ocena HOLDOUT pozostają wstrzymane. Zero nowych wywołań dostawców, bez zmian produkcyjnych ani dostępu do chronionego ENG TEST.
 
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
