@@ -1,24 +1,12 @@
-import hashlib
-import importlib.util
 import json
-import os
 import unittest
-from pathlib import Path
 
+from scripts import kb3_soccer_data_schema as schema
 from scripts.kb3_eng_soccer_pilot import Fixture, validate_stats
 
 
-@unittest.skipUnless(os.environ.get("KB3_R11_SCHEMA_PATH"), "requires pinned R11d schema from #231")
 class SoccerPilotTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        path = Path(os.environ["KB3_R11_SCHEMA_PATH"])
-        expected = "3ff9a5ee7d5e56d3fa2a5a6de1c66cd26e1223d62964e5cef4da4577f368df43"
-        if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
-            raise ValueError("R11D_SCHEMA_PIN_MISMATCH")
-        spec = importlib.util.spec_from_file_location("r11_schema", path)
-        cls.schema = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(cls.schema)
+    schema = schema
 
     def setUp(self):
         self.fixture = Fixture("2023/24", "competition_eng", "season_a", "match_a",

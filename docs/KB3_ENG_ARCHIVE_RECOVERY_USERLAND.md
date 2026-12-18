@@ -16,27 +16,67 @@ Przyjęto liczby z odbioru zapisanego w rejestrze. Pełnego pierwotnego raportu 
 - Żadne okno nie było kwalifikowane na wspólnych faulach, rożnych, strzałach ogółem i celnych obu drużyn w 90 min. Odzysk z istniejącej kopii oszacowano na 3–6 h pracy i 0 wywołań dostawców.
 - ENG pozostaje **BLOCKED** przed benchmarkiem. Jeśli diagnostyka wykaże kandydata, następny krok to osobny preflight wyłącznie w dozwolonym archiwum. Potwierdzi integralność pakietów, zgodność definicji, dojrzałość obserwacji i pokrycie wspólnych okien. Wspólny R13 czeka na odbiór ENG.
 
-## Diagnostyka offline na telefonie
+## UserLAnd po `ENG_METADATA_DIRECTORY_MISSING`
 
-Z osobnego checkoutu tego draftu, na OPPO/UserLAnd:
+Uruchom w UserLAnd. Polecenia pobierają kod draftu #238 z GitHuba i kopiują wyłącznie wymienione pliki źródłowe i testy. Jako argument podaj ścieżkę istniejącego checkoutu repozytorium KB3.
 
 ```sh
-python3 -m scripts.kb3_eng_archive_plan --allowlist-sha256 "${KB3_ENG_ALLOWLIST_SHA256:?wstaw SHA-256 z odbioru manifestu}"
+KB3_REPO="/ścieżka/do/kb-score-3"
+umask 077
+mkdir -p "$HOME/KB3/private"
+KB3_ENG_CODE=$(mktemp -d "$HOME/KB3/private/eng-238-code.XXXXXX")
+(
+  set -eu
+  git -C "$KB3_REPO" fetch --filter=blob:none origin refs/heads/codex/kb3-eng-archive-plan
+  KB3_ENG_REF=$(git -C "$KB3_REPO" rev-parse FETCH_HEAD)
+  mkdir "$KB3_ENG_CODE/scripts" "$KB3_ENG_CODE/tests"
+  for KB3_ENG_FILE in \
+    scripts/kb3_eng_archive_plan.py scripts/kb3_eng_archive_recover.py \
+    scripts/kb3_eng_soccer_pilot.py scripts/kb3_eng_soccer_collect.py \
+    scripts/kb3_soccer_data_schema.py scripts/kb3_soccer_data_collector.py \
+    scripts/kb3_soccer_data_autorun.py tests/test_kb3_eng_archive_plan.py \
+    tests/test_kb3_eng_archive_recover.py tests/test_kb3_eng_soccer_pilot.py \
+    tests/test_kb3_eng_soccer_collect.py
+  do
+    git -C "$KB3_REPO" show "$KB3_ENG_REF:$KB3_ENG_FILE" > "$KB3_ENG_CODE/$KB3_ENG_FILE"
+  done
+  printf 'Kod %s w %s\n' "$KB3_ENG_REF" "$KB3_ENG_CODE"
+  cd "$KB3_ENG_CODE"
+  python3 -m unittest discover -s tests -p 'test_kb3_eng_*.py' -v
+)
 ```
 
-Skrypt używa tylko biblioteki standardowej. Domyślna ścieżka to `~/KB3/private/eng-archive-metadata`. `--root /ścieżka/absolutna` pozwala wskazać inny prywatny katalog metadanych. Bez odebranego manifestu skrypt zwraca blokadę przed otwarciem pliku. Domyślny raport pokazuje agregaty osobno dla każdego źródła i sezonu. `--show-gaps` daje lokalny spis kluczy brakujących pakietów oraz ewentualne identyfikatory kandydatów do pilota. Wynik opcji z kluczami zostaje na telefonie.
+Utwórz prywatny katalog wejścia poleceniem `install -d -m 700 "$HOME/KB3/private/eng-archive-intake"`. Umieść tam wyłącznie dopuszczone eksporty metadanych i zapis odbioru opisane poniżej. Zachowaj dokładną przynależność do wykazu audytu. Jeśli audyt zapisał listę w innym formacie, przepisz zachowane klucze bez ponownego wyznaczania okien, dobierania meczów albo otwierania terminarza TEST. Potwierdź zgodność przekonwertowanej listy z oryginalnym artefaktem audytu przy odbiorze. Brak oryginalnego wykazu zatrzymuje odzysk.
 
-**Przyjęcie wejść.** Skorzystaj z gotowego katalogu lub manifestu prywatnych kopii i kluczy zachowanych po audycie. Przed wskazaniem plików potwierdź używając samych metadanych pochodzenie, uprawnienie do odczytu, daty i rozłączność kopii z chronionym ENG TEST. Zakres musi wykluczać także chronione rekordy umieszczone wewnątrz starszych kopii. Same lata, nazwa pliku i odcisk SHA nie dowodzą rozłączności. Jeżeli nie da się ustalić pochodzenia i rozłączności bez dostępu do chronionego zbioru, pomiń kopię. Dozwolone źródła metadanych to oddzielne historyczne manifesty indeksu, pokwitowań i potwierdzonych pól. Globalny katalog wyników, sam SHA stats, zbiorczy raport liczebności albo manifest zaszyfrowanej paczki bez metadanych per mecz pozwala oznaczyć kopię jako kandydat do dalszego odbioru. Brak metadanych per mecz pozostawia pakiet niepotwierdzony.
+### Dane wejściowe i dowód zakresu
 
-Prywatny kontrakt JSON v1:
+Każdy eksport JSON ma `schema: 1` i `league: "ENG"`. Pliki mogą leżeć w podkatalogach prywatnego katalogu wejścia.
 
-| Plik | Pola i znaczenie |
+| Typ w dowodzie | Pola eksportu poza `schema` i `league` |
 |---|---|
-| `allowlist.json` | `schema: 1`, `league: "ENG"`, `seasons: ["2023/24","2024/25","2025/26"]`, `disjoint_evidence_sha256` (SHA-256 odebranego zapisu rozłączności z TEST), `fixture_index: {file, sha256}`, `archives: [{file, sha256, provider, season}]`. Ścieżki względne wewnątrz katalogu metadanych. SHA samej allowlisty podaj z niezależnego odbioru, przed uruchomieniem. |
-| Indeks | `schema: 1`, ten sam `disjoint_evidence_sha256`, `fixtures: [{id, season, required_by_audit, native_ids}]`. `id` to stały lokalny klucz meczu. `required_by_audit` to bool z dokładnej listy 911, o ile dostępna. `native_ids` jest mapą znanych i zweryfikowanych identyfikatorów, z kluczami `pitchapi` i/lub `soccer-data`. Potwierdź mapowanie po lidze, sezonie, obu drużynach i kickoff UTC, z udokumentowanymi zmianami terminarza. Próbki i luki zachowuj jawnie. |
-| Metadane jednego źródła i sezonu | `schema: 1`, `provider`, `league: "ENG"`, `season`, ten sam `disjoint_evidence_sha256`, `packets: [{native_id, payload_sha256, verified_90m, both_sides_fields}]`. `verified_90m` to bool potwierdzony przed wpisem. Pole trafia do listy wyłącznie przy obecnych, poprawnych licznikach obu drużyn w danej wersji odpowiedzi. Nazwy to `fouls`, `corners`, `shots_total`, `shots_on_target`, `yellow_cards`, `red_cards`. |
+| `audit` | `audit_reference` wskazuje zakończony audyt, a `required_ids` zawiera dokładnie 911 stałych kluczy celów i poprzedników z jego zachowanego wykazu. |
+| `fixtures` | `fixtures: [{id, season, kickoff_utc, home, away}]` z dopuszczonego historycznego indeksu. Zawiera co najmniej wszystkie 911 kluczy. `home` i `away` to stałe lokalne klucze klubów. |
+| `archive` | Oddzielny eksport na dostawcę i sezon. Pola `provider` (`pitchapi` albo `soccer-data`), `season`, `mappings` i `packets`. Wpis `mappings` zawiera `id, native_id, kickoff_utc, home, away`. Dla Soccer Data dochodzą `competition_id, season_id, home_team_id, away_team_id`. `packets: [{native_id, payload_sha256, verified_90m, both_sides_fields}]` pochodzi z odebranych indeksów i pokwitowań tej kopii. Pusta lista oznacza brak potwierdzonych pakietów w danym eksporcie. |
+| `soccer_catalog` | Opcjonalne wejście dla odzysku, wymagane dla pilota. Zatwierdzony lokalny wyciąg katalogu i pokrycia zawiera `competition_id` oraz `coverage: [{season, season_id, covered_team_stats}]` dla trzech historycznych sezonów. |
 
-W repozytorium pozostaje kontrakt, bez realnych ścieżek, identyfikatorów i pokwitowań. Skrypt nie skanuje dysku i nie otwiera plików danych. Sprawdza SHA, zakres i mapowanie tylko wymienionych plików JSON. W obrębie źródła identyczne pokwitowania liczy jednokrotnie, sprzeczne wersje wskazuje do kwarantanny, a brak 90 min pozostawia bez kwalifikacji. Cztery pola muszą pochodzić z jednej wersji pakietu. Częściowo udokumentowany indeks daje górny koszt braków, z brakującymi kluczami ujętymi liczbowo względem 911 i 1140. Wynik `CANDIDATE_FOR_READ_ONLY_PREFLIGHT` wymaga 911 pełnych pakietów jednego dostawcy według odebranych metadanych. Fizyczna weryfikacja danych i pokrycia jest kolejnym krokiem.
+W mapowaniach zapisz uzgodniony kickoff UTC, kolejność drużyn i sezon. Zmiany terminarza uzgodnij z metadanymi źródłowymi przed odbiorem. Wpisz pole do `both_sides_fields` wyłącznie po potwierdzeniu wartości dla obu stron w tej samej wersji odpowiedzi. Nazwy pól to `fouls`, `corners`, `shots_total`, `shots_on_target`, `yellow_cards`, `red_cards`. Import korzysta z eksportów metadanych przygotowanych z zatwierdzonych kopii, indeksów i pokwitowań. Gdy kopia zawiera tylko zaszyfrowany pakiet, globalny indeks albo same skróty payloadów, pozostaw pakiety bez potwierdzenia.
+
+**Odbiór rozłączności** wykonuje osoba z uprawnieniami na podstawie zapisów pochodzenia i granicy chronionego zakresu. Musi potwierdzić, że każdy dopuszczony plik zawiera wyłącznie zatwierdzone historyczne rekordy i identyfikatory źródłowe i że zakres wyklucza rekordy chronione także wtedy, gdy były umieszczone we wcześniejszej kopii. Powołaj się na niezależny zapis tej kontroli i użyj jego identyfikatora jako `review_reference`. W `provenance` podaj identyfikator zapisu pochodzenia i uprawnienia dla konkretnego pliku. Zablokuj wejście, jeśli posiadasz tylko daty, nazwę pliku lub jego SHA albo jeśli do potwierdzenia potrzebny byłby odczyt chronionego TEST.
+
+Po potwierdzeniu zapisz w `scope-evidence.json` pola `schema: 1`, `league: "ENG"`, `seasons: ["2023/24","2024/25","2025/26"]`, `protected_scope: "ENG_TEST_2026_27"`, `review_reference`, `method: "CUSTODIAN_VERIFIED_RECORD_AND_NATIVE_ID_EXCLUSION"` i `sources: [{kind,file,sha256,provenance,record_disjoint}]`. `record_disjoint: true` odpowiada temu konkretnemu dowodowi i przypiętemu plikowi. SHA zapisu uzyskaj od osoby odbierającej zakres. Narzędzie sprawdza dowód dla wskazanych eksportów, zgodność kluczy, zakres historyczny, mapowania i SHA. Wartości dowodu i dane wejściowe pozostają na telefonie.
+
+### Odzysk i weryfikacja offline
+
+Ustaw `KB3_ENG_PROOF_SHA256` na wartość otrzymaną od osoby odbierającej. Poniższe polecenie odtwarza listę i wypisuje pokrycie osobno dla dostawcy i sezonu.
+
+```sh
+cd "$KB3_ENG_CODE"
+python3 -m scripts.kb3_eng_archive_recover \
+  --proof-sha256 "${KB3_ENG_PROOF_SHA256:?wstaw SHA dowodu z niezależnego odbioru}" \
+  --write-candidate
+```
+
+Artefakt `~/KB3/private/eng-archive-intake/manifest.candidate.json` zawiera dowód przypiętych źródeł, dokładną listę w `required_fixture_ids`, mapowanie i metadane. Jego status to `CANDIDATE_REQUIRES_INDEPENDENT_ACCEPTANCE`. Do akceptacji porównaj wykaz z audytem oraz dowód i przypięte źródła z zapisem odbioru, a następnie przekaż operatorowi zatwierdzony SHA kandydata. Wznowienie z identycznym wejściem jest powtarzalne. Przy zmianie wejść zachowaj poprzedni plik i użyj nowego prywatnego katalogu wraz z pasującym dowodem, podając `--root`. Raport przeznaczony do przekazania zawiera wyłącznie agregaty. Wcześniejszy `scripts.kb3_eng_archive_plan` zachowuje obsługę osobno odebranych zestawów v1.
 
 ## Plan źródła i zakres pobrania
 
@@ -50,7 +90,9 @@ Dla Soccer Data najpierw ustalić dokładne `competition_id` Premier League i tr
 
 ## Limit kolejnych etapów
 
-Pierwszy pilot zaplanowano dla najwyżej trzech zweryfikowanych meczów (po jednym na sezon) spośród 911, wybranych przed odczytem nowych statystyk. Zamrozić dokładne identyfikatory i endpointy oraz skrót scope przed zgodą. Maksimum **9 rezerwacji łącznie**. Jedna kontrola limitów, najwyżej dwa odczyty metadanych katalogu i pokrycia, do trzech detali i do trzech stats. Przed odczytem detali sprawdzić wynik kontroli limitów, katalogu i coverage. Jeśli sesja lub dowód quota wygaśnie i trzeba odpytać ponownie, nową próbę uwzględnić w pozostającym suficie i przeliczyć możliwą partię. Zatrzymać się po pilocie. Przyjąć tylko komplet 3 zweryfikowanych pakietów rdzenia, jednoznaczne ID i 90 min, zero niewyjaśnionych konfliktów oraz poprawne pokwitowania limitów. Brak definicji kartek utrzymuje ich osobną blokadę. Jeśli któregoś meczu nie da się bezpiecznie przypiąć lub nie ma pokrycia, odebrać wynik przy niższym wydatku, bez automatycznej zamiany próbki.
+Pierwszy pilot obejmuje po jednym zmapowanym brakującym meczu na sezon spośród 911, wybranym deterministycznie wg lokalnego klucza. Katalog i pokrycie pochodzą z zatwierdzonej lokalnej kopii. Plan zawiera trzy dokładne odczyty detalu, trzy odczyty stats i probe limitów. Pierwsza pełna partia zużywa 7 prób. Z pułapu 9 pozostają maksymalnie dwie dodatkowe kontrole limitów przy wznowieniu. Brak zatwierdzonego pokrycia lub kwalifikowanego meczu w którymkolwiek sezonie blokuje pilot. Po trzech potwierdzonych pakietach pilot się kończy.
+
+W historycznych oszacowaniach poniżej, sporządzonych przed wyborem wariantu z lokalnym katalogiem, ujęto możliwość dwóch GET metadanych oraz łącznie 9 prób w pilocie. Te liczby służą do wyceny dalszych etapów. Aktualna zgoda obejmuje 0 prób.
 
 | Wariant Soccer Data przy pustym cache | Stats | Katalog / coverage / detale pilota | Probe | Suma przed błędami |
 |---|---:|---:|---:|---:|
@@ -60,26 +102,27 @@ Pierwszy pilot zaplanowano dla najwyżej trzech zweryfikowanych meczów (po jedn
 
 Suma obu kampanii zawiera pilot. Partie do 20 statystyk i jedna kontrola salda na partię. Dodatkowy bezpiecznie dostępny indeks trzech sezonów dodałby do 12 stron + 1 probe, czyli odpowiednio 976 lub 1216 prób przy reużyciu pilota. Przed drugim etapem odjąć wyłącznie zaakceptowane pokwitowania tego dostawcy i sprawdzić czy są w zamrożonym zakresie. Przedłożyć do zatwierdzenia po odbiorze pilota wariant maks. 1000 łącznych prób dla 911 albo maks. 1250 dla 1140 (wliczając pilot, probe, rezerwacje i margines na odrębnie rozpatrywane zdarzenia). Oba wymagają minimum dwóch dób UTC przy pustym cache i limicie 800/dobę. Więcej dni lub probe może być potrzebne przy użyciu wspólnego konta, zatrzymaniu lub zbyt małym saldzie. Autoryzowany budżet tego draftu to **0 wywołań i 0 dodatkowych zakupów**. Przy obecnej ważnej subskrypcji i wykorzystaniu w limicie założenie kosztorysu to 0 dodatkowej opłaty. Rejestr podaje katalogowo 4,99 USD w pierwszym miesiącu i 19 USD/mies. potem; należność, podatki, warunki prywatnego użycia i brak dodatkowych kosztów potwierdzić przed akceptacją. [Cennik](https://soccer-data.co/pricing) · [Warunki](https://soccer-data.co/terms)
 
-## Skorzystanie z R11d/R11f po zgodzie
+## Plan pilota i odrębna zgoda
 
-Kolektor R11f z draftu #231, head `867856ecccefaaa31b2aa4155d6f2c4172222534`, ma twardy zakres POL oraz sprawdza zamrożone modele POL. Do ENG potrzeba małego adaptera zakresu i walidacji przed włączeniem transportu, opartego na tym samym kodzie. Ten draft dostarcza plan offline i parser detali/statystyk pilota w `scripts/kb3_eng_soccer_pilot.py`. Parser używa funkcji walidacyjnych R11d i jawnie zatwierdzonej tożsamości meczu. Transport oraz zapis danych ENG wymagają podpięcia tego parsera do istniejącego kolektora i osobnego odbioru.
-
-1. Wydzielić ligę/sezony jako jawne parametry walidacji `Request`, `verified_body` i `schema.check_private_payload` w R11d, z dotychczasowym zakresem POL dla istniejących wywołań. Bez podmiany globalnych stałych na telefonie. `collect_batch` z R11d ma robić rezerwację, walidację, pokwitowanie i checkpoint. `auto.probe` oraz `reservation_count` mają korzystać ze **wspólnej księgi tego samego konta**, z liczeniem probe, błędów i nierozstrzygniętych rezerwacji razem z wcześniejszymi kampaniami. Zgody ENG i klucze zapisu związać z SHA odebranej allowlisty/zakresu, kontem, fazą, endpointami, identyfikatorami, maks. liczbą prób i terminem zgody.
-2. Użyć blokady kolektora, transakcyjnej rezerwacji przed każdą próbą i atomowego zapisu pokwitowania/checkpointu. Klucz deduplikacji to dostawca + liga + sezon + endpoint i jego kanoniczne parametry (dla stats native match ID). Zgodny checkpoint pomija żądanie; niezgodny hash lub tożsamość trafia do kwarantanny. Przy wznowieniu z tą samą zgodą przejść do następnego endpointu bez zaakceptowanego checkpointu i sprawdzić wydatki oraz nowe saldo. Nierozstrzygnięta próba pozostaje naliczona i blokuje automatyczne wznowienie. Brak automatycznego retry, kasowania księgi, ponawiania 404 lub zmiany klucza. 401/403/429, niespójny zakres, nieprawidłowe nagłówki albo niejasne pokwitowanie zatrzymują kolekcję.
-3. Znane historyczne limity Soccer Data to 1000/dobę UTC i 60/min. Utrzymać 800/dobę UTC i 30 w ruchomych 60 s w księdze oraz rezerwę względem rzeczywistej kwoty konta. Dla każdej partii limit to minimum z pozostałych prób we wszystkich zaakceptowanych budżetach, limitu partii, miejsca w księdze i świeżych sald dostawcy po probe. Minimum 61 s między partiami przy maks. 20 zapytaniach danych na partię. Wyłączny dostęp do konta podczas kolekcji i ponowne potwierdzenie stanu po resecie UTC. Brak aktualnych sald w planie offline jest stanem oczekiwanym.
-4. Najpierw niezależny odbiór limitów i testy adaptera na sprzęcie bez połączenia. Następnie odrębna zgoda na dokładny pilot. Przed hurtową kampanią odebrać zakres, pokrycie, semantykę i nowy koszt. Badanie, jeśli później dopuszczone, pozostaje retrospektywne, `formal_pit=false`, z osobnymi TRAIN ENG / VALIDATION / retrospektywnym HOLDOUT. Bez strojenia po HOLDOUT i bez dostępu do chronionego ENG TEST. [R11d: rezerwacje i plan](https://github.com/karolbarankiewicz1984-ui/kb-score-3/blob/867856ecccefaaa31b2aa4155d6f2c4172222534/scripts/kb3_soccer_data_collector.py) · [R11f: rozdzielone zgody i bezpieczne wznowienie](https://github.com/karolbarankiewicz1984-ui/kb-score-3/blob/867856ecccefaaa31b2aa4155d6f2c4172222534/scripts/kb3_r11f_acquire.py)
-
-## Weryfikacja offline
+Po niezależnym odbiorze dowodu i kandydata uruchom polecenie planowania. Jest offline, nie otwiera księgi ani klucza API.
 
 ```sh
-python3 -m unittest discover -s tests -p test_kb3_eng_archive_plan.py -v
+python3 -m scripts.kb3_eng_soccer_collect plan \
+  --proof-sha256 "${KB3_ENG_PROOF_SHA256:?wstaw SHA dowodu}" \
+  --manifest-sha256 "${KB3_ENG_MANIFEST_SHA256:?wstaw SHA zaakceptowanego manifestu}"
 ```
 
-Testy diagnostyki sprawdzają przypięcie SHA, zakres i integralność ścieżek, deduplikację, konflikty, izolację źródeł i budżet. Cztery dodatkowe testy integrują parser pilota z rzeczywistym, przypiętym schematem z #231 oraz syntetycznymi odpowiedziami. W ścieżce wskazanej przez `KB3_R11_SCHEMA_PATH` umieść kopię wyłącznie pliku `scripts/kb3_soccer_data_schema.py` z commita `867856ecccefaaa31b2aa4155d6f2c4172222534`. Test sprawdza jego SHA-256 przed importem. Uruchom cały zestaw offline:
+Opcja `--show-requests` pokazuje dokładne ścieżki do lokalnego przeglądu. Operator odbiera SHA planu, konto Pro, okno ważności, zakres endpointów i limit. Gdy archiwum jednego dostawcy daje komplet 911 pakietów, polecenie kieruje do osobnego preflight archiwum. Niespójne pokwitowania Soccer Data blokują dobór pilota.
+
+Po osobnej, przyszłej zgodzie plik `pilot-approval.json` wskazuje `schema: 1`, `phase: "eng-pilot-v1"`, `plan_sha256`, `manifest_sha256`, `account_key_sha256` (SHA-256 bajtów klucza bez otaczających białych znaków), `max_attempts` (7–9) i `expires_utc`. Potwierdzenia `terms_reviewed`, `pro_account_verified`, `exclusive_account_use`, `wire_contract_reviewed` i `userland_offline_reviewed` wymagają odrębnego odbioru. Zatwierdzający przekazuje SHA tego pliku. Polecenie poniżej jest przeznaczone do wykonania dopiero po tej zgodzie i wykonuje rzeczywiste GET.
 
 ```sh
-KB3_R11_SCHEMA_PATH=/ścieżka/kb3_soccer_data_schema.py \
-  python3 -m unittest discover -s tests -p 'test_kb3_eng_*.py' -v
+python3 -m scripts.kb3_eng_soccer_collect run \
+  --proof-sha256 "${KB3_ENG_PROOF_SHA256:?wstaw SHA dowodu}" \
+  --manifest-sha256 "${KB3_ENG_MANIFEST_SHA256:?wstaw SHA zaakceptowanego manifestu}" \
+  --approval-sha256 "${KB3_ENG_APPROVAL_SHA256:?wstaw SHA odrębnej zgody na pilot}"
 ```
 
-Wynik na gałęzi draftu to 14/14 PASS. Dostęp do prywatnych manifestów z OPPO pozostaje osobnym odbiorem.
+Adapter korzysta z `~/KB3/private/soccer-data/history.sqlite` i blokady R11d. Zużycie danych, probe i nierozstrzygnięte rezerwacje liczą się do wspólnych 800/dobę UTC i 30 na ruchomą minutę. Partie stosują świeże saldo, rezerwę R11f i co najmniej 61 sekund odstępu. Pokwitowania ENG są przypięte do dostawcy, ligi, sezonu i endpointu. Przy wznowieniu użyj identycznej zgody. Zaakceptowane pokwitowania przechodzą ponownie kontrolę SHA i zakresu, a ich GET nie są powtarzane. Błąd HTTP, brak pokwitowania, błędna tożsamość lub niekompletny pakiet rdzenia zatrzymuje automat. Przegląd ręczny korzysta z istniejącej księgi.
+
+Do odbioru pilota wymagane są 3 kompletne pakiety rdzenia, jednoznaczne ID, regulaminowe 90 min oraz komplet zgodnych pokwitowań. Kartki oczekują potwierdzenia odrębnych definicji. ENG pozostaje zablokowany przed benchmarkiem do osobnego odbioru.

@@ -8,7 +8,7 @@ import os
 import re
 import stat
 from collections import Counter
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from math import ceil
 from pathlib import Path
 
@@ -50,6 +50,19 @@ def unique_pairs(pairs):
     return result
 
 
+@contextmanager
+def metadata_directory(root, subdirectories=()):
+    require(root.is_absolute() and ".." not in root.parts, "ROOT_MUST_BE_ABSOLUTE")
+    with ExitStack() as stack:
+        directory = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+        stack.callback(os.close, directory)
+        for part in (*root.parts[1:], *subdirectories):
+            directory = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                                dir_fd=directory)
+            stack.callback(os.close, directory)
+        yield directory
+
+
 def read_metadata(root, name, sha):
     """Pin each metadata file and use directory descriptors to refuse symlinks."""
     token(sha, SHA256)
@@ -57,13 +70,7 @@ def read_metadata(root, name, sha):
     parts = name.split("/")
     require(all(re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]*", part) for part in parts),
             "INVALID_METADATA_PATH")
-    with ExitStack() as stack:
-        directory = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
-        stack.callback(os.close, directory)
-        for part in (*root.parts[1:], *parts[:-1]):
-            directory = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
-                                dir_fd=directory)
-            stack.callback(os.close, directory)
+    with metadata_directory(root, parts[:-1]) as directory:
         fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
         with os.fdopen(fd, "rb") as stream:
             info = os.fstat(stream.fileno())
@@ -73,7 +80,6 @@ def read_metadata(root, name, sha):
     require(len(raw) <= MAX_METADATA_BYTES and hashlib.sha256(raw).hexdigest() == sha,
             "METADATA_SHA_MISMATCH")
     return json.loads(raw, object_pairs_hook=unique_pairs)
-
 
 def verified_scope(root, approval):
     shape(approval, "schema", "league", "seasons", "disjoint_evidence_sha256",
@@ -200,6 +206,10 @@ def build_report(root, approval, show_gaps=False):
             and all(sum(row["season"] == season for row in fixtures.values()) <= 380
                     for season in SEASONS), "FIXTURE_COUNT_EXCEEDS_AUDITED_SCOPE")
     entries = coverage(root, approval, fixtures, native)
+    return summarize(fixtures, entries, show_gaps)
+
+
+def summarize(fixtures, entries, show_gaps=False):
     providers = {p: report_provider(p, fixtures, entries, show_gaps) for p in PROVIDERS}
     pitch = providers["pitchapi"]
     soccer = providers["soccer-data"]
