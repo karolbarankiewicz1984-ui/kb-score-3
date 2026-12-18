@@ -381,6 +381,65 @@ Spełniono progi 100/50/50 i 8 tygodni oceny. Wspólna próba per pole, nie sumo
 
 Zrzut OPPO potwierdza jednorazowe uruchomienie `scripts.kb3_laliga_count_preflight benchmark` w odseparowanym checkout `~/kb3-laliga-counts` head `5a991922ce582d3a67583dfaff2d1d8b5c41b08b`, zgodny zatwierdzony manifest SHA `0b4a06596a8d3db901aec940eca7793a5759d7dab2812365c6dbb6e0d3a38e69`, istniejąca para A7 i prywatne DB. **COMPLETE_RESEARCH_ONLY** i powrót do promptu. Cztery pola, 312/129/209 per pole, bez żółtych. Raport `~/KB3/private/laliga-r05-r11-v1/benchmark.json` według kontraktu programu zapisany; zachować razem z preflight.json i benchmark.started. Bez nowych zapytań do dostawców, bez wpływu na produkcję. Nie powtarzać benchmarku, nie usuwać markerów. Wartości metryk i CI jeszcze nie odczytano. Następny krok: read-only odczyt agregatów VALIDATION oraz retrospektywnego HOLDOUT (LL/Brier/ECE wszystkich 9 wariantów per pole), sparowane CI porównań z empiryczną referencją, statyczną rodziną oraz krótszymi oknami; wybory diagnostyczne wyłącznie na podstawie VALIDATION, wnioski eksploracyjne, bez promowania na podstawie HOLDOUT wcześniej użytego przez A7. Po odbiorze liczb zamknięcie etapu i decyzja kolejnych prac, bez nowego GET.
 
+
+### La Liga R05/R11 — odbiór wyników i zamknięcie retrospektywnego benchmarku count, 18.12.2026 10:41 CET
+
+Dwa zrzuty terminala z read-only odczytu prywatnego `~/KB3/private/laliga-r05-r11-v1/benchmark.json` po COMPLETE_RESEARCH_ONLY na head #233 `5a991922ce582d3a67583dfaff2d1d8b5c41b08b`. W każdym z czterech pól TRAIN=312, VALIDATION=129 (17 tygodni), HOLDOUT=209 (20 tygodni), wszystkie warianty na wspólnej próbie per pole; nie sumować jako 836 niezależnych meczów. Odczyt agregatów ze zrzutów, nie bezpośrednio całego JSON. Progi fouls 24.5, corners 9.5, total_shots 24.5, ShotsOnTarget 8.5; yellow zablokowane. Wartości LL/Brier sum3/ECE OVER zaokrąglone do 4 miejsc. P = Poisson, NB = Negative Binomial, 5/10/15 = odpowiednio last5, last5+10, last5+10+15, bez dodatkowej kalibracji.
+
+| Pole | Wariant | VALIDATION LL/B/ECE | HOLDOUT LL/B/ECE |
+|---|---|---|---|
+| Strzały celne | Emp | .6915/.4983/.0193 | .7100/.5167/.1044 |
+| Strzały celne | NB | .6930/.4998/.0333 | .7163/.5230/.1184 |
+| Strzały celne | NB10 | .6813/.4882/.0209 | .6921/.4989/.0836 |
+| Strzały celne | NB15 | .6765/.4835/.0087 | .6918/.4987/.0798 |
+| Strzały celne | NB5 | .6875/.4943/.0237 | .6954/.5020/.0901 |
+| Strzały celne | P | .6926/.4995/.0308 | .7151/.5218/.1160 |
+| Strzały celne | P10 | .6812/.4881/.0289 | .6899/.4968/.0777 |
+| Strzały celne | P15 | .6761/.4831/.0071 | .6897/.4966/.0736 |
+| Strzały celne | P5 | .6877/.4946/.0238 | .6934/.5001/.0849 |
+| Rożne | Emp | .6931/.5000/.0188 | .6957/.5026/.0358 |
+| Rożne | NB | .6924/.4993/.0036 | .6940/.5008/.0206 |
+| Rożne | NB10 | .7081/.5145/.0252 | .6924/.4991/.0238 |
+| Rożne | NB15 | .7057/.5123/.0285 | .6886/.4954/.0207 |
+| Rożne | NB5 | .7108/.5171/.0163 | .6958/.5025/.0208 |
+| Rożne | P | .6924/.4993/.0009 | .6937/.5005/.0161 |
+| Rożne | P10 | .7105/.5168/.0318 | .6925/.4992/.0214 |
+| Rożne | P15 | .7080/.5145/.0353 | .6885/.4952/.0310 |
+| Rożne | P5 | .7133/.5193/.0281 | .6962/.5029/.0152 |
+| Faule | Emp | .6954/.5022/.0385 | .6952/.5020/.0359 |
+| Faule | NB | .6932/.5000/.0198 | .6932/.5000/.0172 |
+| Faule | NB10 | .6526/.4601/.0231 | .6649/.4720/.0361 |
+| Faule | NB15 | .6469/.4543/.0378 | .6621/.4692/.0342 |
+| Faule | NB5 | .6623/.4698/.0320 | .6690/.4760/.0171 |
+| Faule | P | .6927/.4995/.0122 | .6928/.4996/.0096 |
+| Faule | P10 | .6480/.4557/.0236 | .6625/.4697/.0495 |
+| Faule | P15 | .6414/.4491/.0353 | .6594/.4666/.0645 |
+| Faule | P5 | .6591/.4669/.0293 | .6670/.4742/.0458 |
+| Strzały ogółem | Emp | .6917/.4984/.0420 | .7186/.5250/.1139 |
+| Strzały ogółem | NB | .6886/.4954/.0160 | .7078/.5145/.0879 |
+| Strzały ogółem | NB10 | .6642/.4716/.0227 | .6785/.4856/.0516 |
+| Strzały ogółem | NB15 | .6572/.4649/.0571 | .6773/.4845/.0527 |
+| Strzały ogółem | NB5 | .6718/.4787/.0181 | .6889/.4956/.0497 |
+| Strzały ogółem | P | .6887/.4955/.0174 | .7083/.5150/.0893 |
+| Strzały ogółem | P10 | .6626/.4701/.0475 | .6763/.4835/.0359 |
+| Strzały ogółem | P15 | .6544/.4623/.0466 | .6751/.4825/.0443 |
+| Strzały ogółem | P5 | .6714/.4782/.0284 | .6887/.4953/.0433 |
+
+Wybrano diagnostycznie najlepszy wariant rolling wg LL na VALIDATION, nie wg HOLDOUT (wybór z sześciu rolling, nie z dziewięciu ogółem; dla rożnych oba statyczne warianty były punktowo lepsze na VALIDATION). Sparowane tygodniowe 95% CI na retrospektywnym HOLDOUT, 600 resampli, candidate minus reference, ujemne = poprawa; odczyt 5 miejsc, przedziały eksploracyjne bez korekty wielokrotnych porównań:
+
+| Pole / rolling | HOLDOUT LL vs Emp | Brier vs Emp | LL vs statyczna ta sama rodzina | Brier vs statyczna rodzina | LL vs last10 | Brier vs last10 |
+|---|---|---|---|---|---|---|
+| Celne P15 | [-.03826,-.00350] | [-.03781,-.00353] | [-.04471,-.00774] | [-.04427,-.00766] | [-.00334,.00309] | [-.00322,.00303] |
+| Rożne NB15 | [-.01855,.00467] | [-.01851,.00445] | [-.01713,.00555] | [-.01710,.00531] | [-.00660,-.00069] | [-.00648,-.00069] |
+| Faule P15 | [-.05726,-.01396] | [-.05616,-.01421] | [-.05469,-.01186] | [-.05365,-.01192] | [-.00603,.00024] | [-.00596,.00017] |
+| Strzały P15 | [-.06842,-.01891] | [-.06705,-.01830] | [-.05489,-.01357] | [-.05397,-.01309] | [-.00725,.00380] | [-.00690,.00379] |
+
+**Decyzja badawcza:** trzy kandydatury do przyszłego niezależnego R13: P15 dla strzałów ogółem (LL .6751 vs .7186, ~6.05% poprawy, B .4825 vs .5250), fauli (.6594 vs .6952, ~5.15%, B .4666 vs .5020), celnych (.6897 vs .7100, ~2.86%, B .4966 vs .5167). W każdym z tych trzech pól CI obu strat w całości poniżej 0 względem empirical TRAIN i statycznego P; jednak CI P15 vs P10 obejmują 0, więc brak dowodu przewagi last15 nad last10. Poprawa ECE względem Emp dla strzałów ogółem i celnych, ale pogorszenie dla fauli (.0645 vs .0359 Emp i .0096 P). Nie dobierać kalibratora na obejrzanym HOLDOUT. Dla rożnych NB15 punktowo lepszy od empirical na HOLDOUT (~1.02% niepotwierdzonej poprawy LL), lecz CI vs Emp i NB obejmują 0, a statyczne P/NB lepsze na VALIDATION; CI vs NB10 poniżej 0 nie dowodzi przewagi nad bazą. Nie promować rożnych. Żółte pozostają zablokowane (semantyka, okres, pokrycie). Wszystkie 209 HOLDOUT były w A7 (120 evaluation, 89 validation), brak formalnego PIT i potwierdzenia definicji bukmachera, brak kursów/ROI, bez uogólniania na inne ligi; słowo HOLDOUT ma tu znaczenie retrospektywne. Nie ponawiać w celu optymalizacji parametrów na tej próbie.
+
+**La Liga count: ZAKOŃCZONY etap retrospektywny; wdrożenie NO-GO.** PR #233 pozostaje draft research-only. #232 1X2 zakończony (Elo referencja); R11f POL oddzielnie zamknięty. Zachować prywatne raporty, manifesty i markery. Żadne nowe zapytania API ani zmiany w produkcji; brak zgody transferu parametrów między ligami i dostawcami. Oryginalny GATE16/17, ENG TEST, 15/29, TOP, A8/A9, M0 bez zmian.
+
+**Następny proponowany krok sekwencyjny: R13 La Liga – przygotowanie protokołu przyszłościowego (offline, bez nowej kolekcji lub wdrożenia).** Najpierw sprawdzić istniejące forward/freeze/rozliczenie A8/A9 (#206/207 i kolejne), rejestr, rzeczywiste czasy dostępności, cache i źródła, nie dublować. Zamrozić kandydatury P15 dla fouls, total_shots i ShotsOnTarget wobec empirical TRAIN, statycznego P i istniejącego champion (tylko porównywalna tożsamość rynku/okres/linia); P10 jako ustalona kontrola długości, bez dobierania na nowych wynikach. Jawnie zapisać wzór, parametry, source/hash, cutoff, zakres nowej chronologicznej próby, kryteria minimum N/tygodni i zakończenia przed ujrzeniem wyniku; tylko rzeczywiście nowe, po zamrożeniu prognozowane mecze, bez retrospektywnego backfillu prognoz, bez przecieku, korekt parametrów i bez auto-promocji. Ustalić, czy istniejące lokalne archiwa/obieg pozwalają na prospektywne zbieranie bez nowych zapytań API; jeśli nie, raport blokady i osobny plan/budżet przed zgodą użytkownika, nie pozyskiwać danych. W tym kroku wyłącznie określenie gotowości i ewentualny draft protokołu/izolowanego research-only adaptera z syntetycznym CI, żadnego live uruchomienia, treningu, promocji, dodatkowych GET ani zmian produkcji przed odbiorem. Po przygotowaniu R13 można przejść do następnej pojedynczej ligi z backlogu, nie trzeba czekać na zgromadzenie całej przyszłej próby, ale nie deklarować R13 zakończonego.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
