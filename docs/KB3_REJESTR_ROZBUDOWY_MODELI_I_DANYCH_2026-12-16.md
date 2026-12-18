@@ -641,6 +641,19 @@ Audyt Codexa: pełny indeks 1140 (20 klubów i 380 skierowanych par na sezon), 1
 
 **Odbiór wyłącznie na lokalny preflight** — nie uruchamiać faktycznego benchmarku. Odrębny checkout `~/kb3-serie-a-counts` dokładnego head; ponownie użyć istniejącego badawczego Pythona `~/KB3/private/laliga-venv-128/bin/python`, 11 testów syntetycznych, tej samej prywatnej pary A7 oraz SQLite `~/KB3/private/laliga-counts-source-v1.sqlite` read-only po sprawdzeniu SHA `57e56e854adc16414ad1e01643619fa9357f11f78ab24b9e37f916b4a2ad5c1d`. Recheck SHA i pozostałe wejścia weryfikuje preflight. Nie kopiować ponownie 203 MB archiwum. Nowy katalog `~/KB3/private/serie-a-r05-r11-v1`; odczytać status, SHA, candidate_fields i blocked_fields, common n/tygodnie/role A7 per faza. Brak rzeczywistego treningu i scoringu do odbioru manifestu; nie kasować markerów, nie publikować A7. Zero nowych provider calls, produkcja, A8/A9, TOP, GATE16/17 i ENG TEST bez zmian. R13 ESP nadal wstrzymany.
 
+
+### Serie A R05/R11 — lokalny preflight i odbiór manifestu, 18.12.2026 17:15 CET
+
+Zrzut OPPO potwierdza checkout `~/kb3-serie-a-counts` head `5648f0613c4b485a28fe6a11e8093405f6be750a`, reuse SQLite La Liga (SHA DOBRZE), 11/11 testów syntetycznych PASS (0.338 s); wypisy READY_FOR_REVIEW z innym SHA i COMPLETE_RESEARCH_ONLY podczas testów to symulacje, nie wynik rzeczywistego benchmarku. Następnie rzeczywisty preflight z prywatną parą A7: **READY_FOR_REVIEW**, SHA `2d2d2e88591a7f2b38b430a12f6ac67e10120f195e82225531646b7b4c2c5124`. Dopuszczone cztery pola fouls/corners/total_shots/ShotsOnTarget, oba typy kartek nadal zablokowane CARD_DEFINITION_AND_PERIOD_PENDING. W każdym dopuszczonym polu identyczne liczebności:
+
+| Faza | N wspólne per pole | Tygodnie UTC | Role A7 |
+|---|---:|---:|---|
+| TRAIN | 293 | 37 | RETRO_TRAIN 293 |
+| VALIDATION | 137 | 17 | RETRO_TRAIN 69, RETRO_VALIDATION 68 |
+| HOLDOUT | 214 | 20 | RETRO_EVALUATION 110, RETRO_VALIDATION 104 |
+
+Minima spełnione, A7 nie zmniejszył górnych granic próby po kwarantannie. Wszystkie 214 HOLDOUT były już w A7 i V3-R — retrospektywa, nie niezależny test/PIT. Zgoda badawcza na jednorazowy lokalny benchmark na tym samym dokładnym head, SQLite i parze A7, katalog `~/KB3/private/serie-a-r05-r11-v1`, z zatwierdzonym SHA manifestu powyżej, pod warunkiem braku markerów i zmian śledzonych. Nie usuwać markerów, nie ponawiać fit/oceny. Po COMPLETE_RESEARCH_ONLY odczytać istniejący benchmark.json i nominacje wg VALIDATION, metryki LL/Brier/ECE i sparowane tygodniowe CI; nie promować automatycznie. Zero nowych provider calls, produkcja, A8/A9, TOP, gate i ENG TEST bez zmian. Na moment odbioru rzeczywisty benchmark oczekuje.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
