@@ -467,6 +467,19 @@ Audyt Codexa: 917/918, wszystkie 917 mają pary czterech natywnych pól. 18 dru�
 
 **Odbiór wyłącznie na lokalny preflight** — nie uruchamiać benchmarku. Odrębny checkout `~/kb3-bundesliga-counts` dokładnego head, istniejący `~/KB3/private/laliga-venv-128/bin/python`, tests lokalne 14 syntetycznych (jeśli polecenie wykonane), istniejąca prywatna para A7 odnaleziona wcześniej. Reużyć `~/KB3/private/laliga-counts-source-v1.sqlite` read-only po sprawdzeniu tego samego SHA `57e56e854adc16414ad1e01643619fa9357f11f78ab24b9e37f916b4a2ad5c1d`, bez kolejnej dekompresji/kopii 203 MB; recheck pobrany z GitHub w checkout, jego SHA zweryfikuje preflight. Preflight do nowego `~/KB3/private/bundesliga-r05-r11-v1`; odczytać status, SHA, candidate_fields i blocked_fields, common n/tygodnie/role A7 per faza. Zachować prywatne pliki, nie nadpisywać manifestów ani nie kasować markerów. Zero nowych provider calls, bez zmian produkcyjnych i merge, GATE16/17 i ENG TEST bez zmian. R13 ESP pozostaje BLOCKED_NO_COMPLETE_WINDOWS, bez ponawiania.
 
+
+### Bundesliga R05/R11 — lokalny preflight i odbiór manifestu, 18.12.2026 15:42 CET
+
+Zrzut OPPO potwierdza osobny checkout `~/kb3-bundesliga-counts` head `fc148ba06602a1e54b96b1fa4735f05595ce1907`, read-only reuse istniejącego SQLite La Liga (SHA DOBRZE), 14/14 testów lokalnych PASS (0.679 s). Wypisy `BLOCKED_A7_PERIOD_EVIDENCE_MISSING` i `COMPLETE_RESEARCH_ONLY` **w obrębie testów syntetycznych** nie są rzeczywistą blokadą ani zakończeniem benchmarku. Po testach prywatne A7 i preflight rzeczywisty: **READY_FOR_REVIEW** SHA `55d45759a0694b300a77b3007ececd6fd1ba3b18e37f9f11517aa2a867d6d6fd`. Wszystkie cztery pola fouls/corners/total_shots/ShotsOnTarget dopuszczone, żółte i czerwone zablokowane semantycznie. W każdym pola identyczne liczebności i role A7:
+
+| Faza | N wspólne per pole | Tygodnie UTC | Role A7 |
+|---|---:|---:|---|
+| TRAIN | 216 | 33 | RETRO_TRAIN 216 |
+| VALIDATION | 106 | 15 | RETRO_TRAIN 57, RETRO_VALIDATION 49 |
+| HOLDOUT | 171 | 18 | RETRO_EVALUATION 90, RETRO_VALIDATION 81 |
+
+Wszystkie minima spełnione; liczebności potwierdzają zakres po dowodzie okresu i filtrze terminarza, nie sumować jako 684 niezależne mecze. Wszystkie 171 HOLDOUT wcześniej w A7 i V3-R — tylko retrospektywa, nie niezależny test/PIT. Zgoda badawcza na jednorazowe `benchmark` z dokładnym head, tym samym SQLite i parą A7, katalog `~/KB3/private/bundesliga-r05-r11-v1`, zatwierdzony SHA manifestu powyżej. Nie usuwać markerów, nie ponawiać fit/oceny. Po COMPLETE_RESEARCH_ONLY odczytać istniejący benchmark.json (LL/Brier/ECE i sparowane CI, najlepszego rolling wybrać na VALIDATION, nie HOLDOUT); nie promować automatycznie. 0 nowych wywołań providerów, bez zmian produkcyjnych, A8/A9, gate ani ENG TEST. Na moment odbioru tylko testy syntetyczne i rzeczywisty preflight, faktyczny benchmark oczekuje.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
