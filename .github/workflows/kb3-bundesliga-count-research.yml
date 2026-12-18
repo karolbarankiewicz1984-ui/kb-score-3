@@ -1,0 +1,30 @@
+name: KB3 Bundesliga R05/R11 offline tests
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/kb3-bundesliga-count-research.yml
+      - scripts/kb3_bundesliga_count_preflight.py
+      - src/kb3_bundesliga_count_comparison.py
+      - tests/test_kb3_bundesliga_count_preflight.py
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            scripts
+            src
+            tests
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p 'test_kb3_bundesliga_count_preflight.py' -v
