@@ -58,7 +58,8 @@ git clone --depth 1 --filter=blob:none --sparse --branch research/bundesliga-r05
 cd "$HOME/kb3-bundesliga-counts"
 git sparse-checkout set scripts src tests data/research/historical_multistat
 git rev-parse HEAD
-python3 -m unittest discover -s tests -p 'test_kb3_bundesliga_count_preflight.py'
+"$HOME/KB3/private/laliga-venv-128/bin/python" \
+  -m unittest discover -s tests -p 'test_kb3_bundesliga_count_preflight.py'
 ```
 
 Istniejący SQLite z La Liga #233 nadaje się po sprawdzeniu tego samego SHA. Jeżeli go brakuje, przygotuj prywatną kopię z archiwum. Potrzeba ok. 203 MB wolnego miejsca.
