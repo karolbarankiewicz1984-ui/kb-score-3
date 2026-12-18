@@ -44,7 +44,7 @@ Role mogą się nakładać między wcześniejszymi uruchomieniami. W rozgrzewce 
 
 ## UserLAnd
 
-Polecenia z katalogu osobnego checkoutu draftu z pełnym checkoutem archiwum. Potrzebny jest Python 3.11+ oraz przed właściwym uruchomieniem CatBoost `1.2.8` w lokalnym venv. Na etapie preflight biblioteka CatBoost jest zbędna. Środowiska Android/ARM64 nie używano do testów.
+Polecenia z katalogu osobnego checkoutu draftu z pełnym checkoutem archiwum. Potrzebny jest Python 3.11+ oraz biblioteka `cryptography` z istniejącego środowiska KB3. Właściwe uruchomienie wymaga również CatBoost `1.2.8` w lokalnym venv. Środowiska Android/ARM64 nie używano do testów.
 
 ```sh
 KB3_PY="$HOME/KB3/venv/bin/python"
