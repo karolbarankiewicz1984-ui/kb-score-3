@@ -228,6 +228,13 @@ Następny etap: zadanie Codex R11f acquisition, osobny draft na bazie head #230.
 
 **Stan:** plan wieloligowy zapisany wyłącznie jako backlog. R11f pozostaje jedynym aktywnym etapem tej rozbudowy; bieżąca produkcja bez zmian. W tym wpisie wykonano 0 zapytań do Soccer Data Pro.
 
+## R11f — odbiór pierwszej strony, 18.12.2026 07:06 CET
+
+- Właściciel potwierdził zgodę na 2 zapytania. Po resecie UTC plan lokalny: 0/800 rezerwacji, 800 wolnych. Na OPPO/UserLAnd wykonano `scripts.kb3_r11f_acquire first-page --approve-calls 2 --confirm-account-reviewed` na head `867856e`.
+- Probe #34: limit dostawcy 1000/dobę, 999 pozostałych po probe, 60/min i 59 pozostałych po probe. Następnie zaakceptowana pełna strona 1/4: 99 znanych kwalifikujących się meczów + wykluczony pilot, 3 strony pozostałe, 305 stats do uzupełnienia. R11f deferred/unavailable oba 0. Ogólny status partii `PHASE_COMPLETE_WITH_DEFERRED_STATS` odnosi się do wspólnego archiwum z wcześniejszym odłożonym przypadkiem R11d; nie jest nowym brakiem R11f.
+- Zatrzymanie zgodnie z kontraktem: `R11F_FIRST_PAGE_REVIEW_REQUIRED`. Rezerwacje R11f=2, lokalnie 2/800, 798 wolnych; plan pozostałych 325 wywołań przed błędami (3 listy + 305 stats + 17 probe), 348 wolnych w łącznym suficie 350. Aktualne saldo dostawcy nie jest odczytane po stronie danych; kolejna próba kwoty wymagana automatycznie.
+- Odbiór pierwszej strony PASS wg agregatów terminala. Dalsze pobieranie wstrzymane do osobnej wyraźnej zgody właściciela na kampanię R11f: łączny limit 350 z uwzględnieniem już wykonanych 2 (maks. 348 nowych rezerwacji), maks. 305 statystyk; bez innych endpointów/lig. Nie zmieniano freeze, produkcji ani modeli.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
