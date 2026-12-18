@@ -316,6 +316,39 @@ Zrzut właściciela potwierdza instalację CatBoost 1.2.8 z gotowego wheel CPyth
 
 Zrzut OPPO/UserLAnd potwierdza przejście wszystkich guardów dla osobnego checkout `~/kb3-laliga-232` head `117d051df550f001c7932d36507dafa1b33ee130` i Python-a z `~/KB3/private/laliga-venv-128`: `TRAIN 197`, `VALIDATION 79`, `HOLDOUT 157`, `PREFLIGHT VERIFIED`, następnie **`COMPLETE_RESEARCH_ONLY /home/userland/KB3/private/laliga-retro-1x2-v1`** i powrót do promptu. Właściwe obliczenia rzeczywistych danych zakończone. Nie wykonywać ponownie benchmarku ani nie kasować markerów, zachować `preflight.json`, `benchmark.started`, `benchmark.json`. Nie odczytano jeszcze wartości metryk ani sparowanych CI, brak podstaw do ogłoszenia przewagi jakiegokolwiek wariantu. Następny krok: read-only odczyt istniejącego `benchmark.json` w prywatnym katalogu, agregaty LL/Brier sum3/ECE top1/accuracy dla 3 modeli i 2 referencji, VALIDATION/HOLDOUT, 9 porównań z CI; priorytet LL i Brier, wnioski eksploracyjne (próba HOLDOUT w całości wcześniej użyta przez V3-R). 0 nowych wywołań dostawców danych. Odbiór wyników nadal otwarty, brak zmian produkcyjnych.
 
+
+### La Liga — odbiór wyników 1X2 i zamknięcie benchmarku, 18.12.2026 09:47 CET
+
+Źródło: dwa zrzuty terminala właściciela z odczytu istniejącego prywatnego `~/KB3/private/laliga-retro-1x2-v1/benchmark.json` (bez ponownego treningu), po COMPLETE_RESEARCH_ONLY na head PR #232 `117d051df550f001c7932d36507dafa1b33ee130`. TRAIN=197, VALIDATION=79 (16 tygodni), retrospektywny HOLDOUT=157 (20 tygodni), wspólna próba identyczna dla pięciu wariantów. CatBoost 1.2.8 bez kalibracji, tylko PitchAPI, żadnego nowego GET. Odczyt agregatów ze zrzutu, nie bezpośrednio całego JSON. Zachować prywatny raport, preflight i marker; zakaz ponownego oceniania tej próby po strojeniu.
+
+| Wariant | VALIDATION LL | Brier sum3 | ECE top1 | Accuracy | HOLDOUT LL | Brier sum3 | ECE top1 | Accuracy |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Elo-only | .9117 | .5323 | .0848 | 59.49% | .9822 | .5756 | .0559 | 55.41% |
+| Empirical TRAIN | 1.0456 | .6298 | .1216 | 53.16% | 1.0435 | .6284 | .1250 | 53.50% |
+| Last5 | .9724 | .5775 | .1634 | 55.70% | 1.0294 | .6170 | .0640 | 52.87% |
+| Last5+10 | .9572 | .5685 | .0604 | 54.43% | 1.0169 | .6081 | .0445 | 50.32% |
+| Last5+10+15 | .9272 | .5458 | .1282 | 58.23% | 1.0116 | .6034 | .0584 | 47.13% |
+
+Sparowane bootstrap 95% CI (600 resampli tygodniowych; kandydat minus referencja, ujemne to poprawa, zaokrąglenie do 5 miejsc, przedziały niekorygowane za wielokrotne porównania). L5=Last5, L10=Last5+10, L15=Last5+10+15, Emp=Empirical TRAIN.
+
+| Porównanie | VALIDATION LL | VALIDATION Brier | HOLDOUT LL | HOLDOUT Brier |
+|---|---|---|---|---|
+| L15 − Elo | [-.01499,.04503] | [-.00894,.03558] | [-.02148,.07353] | [.00137,.05355] |
+| L15 − Emp | [-.19253,-.05458] | [-.13908,-.03689] | [-.07811,.01768] | [-.05744,.00994] |
+| L15 − L5 | [-.08707,-.01156] | [-.06085,-.00816] | [-.03689,.00408] | [-.02703,.00055] |
+| L15 − L10 | [-.05129,-.00942] | [-.03447,-.01010] | [-.02216,.01119] | [-.01555,.00536] |
+| L10 − Elo | [.00412,.08654] | [.00755,.06633] | [-.01899,.08076] | [.00525,.05963] |
+| L10 − Emp | [-.16944,-.01546] | [-.12256,-.01169] | [-.07163,.02453] | [-.05185,.01460] |
+| L10 − L5 | [-.05186,.01061] | [-.03536,.00990] | [-.02944,.00644] | [-.01995,.00322] |
+| L5 − Elo | [.01417,.10728] | [.01423,.07632] | [-.00743,.09248] | [.01234,.06944] |
+| L5 − Emp | [-.13353,-.01444] | [-.09697,-.01243] | [-.05438,.03086] | [-.03982,.01980] |
+
+**Decyzja badawcza:** Elo ma najlepszy punktowy LL/Brier/accuracy w obu okresach. Na retrospektywnym HOLDOUT wszystkie 3 CatBoost mają Brier gorszy od Elo również wg CI w całości powyżej 0; CI LL vs Elo obejmują 0, więc nie ogłaszać rozstrzygniętej przewagi LL. L15 ma najlepsze LL/Brier spośród CatBoost w obu okresach; w VALIDATION CI obu strat vs L5 i L10 poniżej 0, ale na HOLDOUT obejmują 0. Żaden CatBoost nie wykazał przewagi nad empirical TRAIN na HOLDOUT wg CI, mimo poprawy punktowej LL/Brier. L10 ma najniższe ECE top1 w obu okresach, jednak ECE samo nie wystarcza do promocji. Trafność L15 na HOLDOUT 47.13% vs 55.41% Elo. Wszystkie 157 spotkań wcześniej w walidacji V3-R (także częściowo Core5/Step17), brak niezależnego testu i formalnego PIT; bez generalizacji na inne ligi, sezony, rynki, bez wniosków o ROI. Nie uznawać tej próby za nowy gate.
+
+**La Liga 1X2: ZAKOŃCZONY benchmark badawczy, NO-GO dla promocji CatBoost/nowego okna.** PR #232 pozostawić draft jako ślad badawczy, bez merge produkcji. Nie zmieniano modelu Elo, M0, writerów A8/A9, TOP, formalnych GATE16/17 ani 15/29. Nie powtarzać wcześniejszej ablacji xG, preflight ani benchmarku w nowym katalogu w celu obejścia guardu.
+
+**Następny proponowany etap (R05/R11, nadal jedna liga ESP):** offline sprawdzić, czy istnieje już równoważny benchmark rynków count (faule, rożne, żółte, wszystkie/celne strzały) na PitchAPI La Liga w A7/A8/A9, R11e/f oraz innych istniejących skryptach i PR; R11e/f dotyczyły Soccer Data POL, nie przenosić ich parametrów ani definicji. Wykorzystać obecny cache i wspólny kod, określić kompletność każdego pola/okna, poprawność definicji (w tym yellow) i wcześniejsze użycie meczów. Jeśli brak równoważnego badania i próbka wystarcza, przygotować osobny draft research-only z preflight/manifestem, empiryczną referencją TRAIN, prostym Poisson/NB i ewentualnym wariantem na cechach last5/10/15, uczonymi tylko na TRAIN. Progi i hipotezę zdefiniować przed oceną, na podstawie istniejącego protokołu i TRAIN (nie HOLDOUT), osobno per rynek, rynek nierozstrzygnięty semantycznie wykluczyć. Kalibracja tylko na wydzielonej wcześniejszej fazie, identyczna próba porównawcza, LL/Brier/ECE i sparowane tygodniowe CI, raport pokrycia. Przestrzegać identycznych cutoff/lag i RETROSPECTIVE, nie korzystać z chronionego ENG TEST. Najpierw raport audytu, plan i syntetyczne testy offline; bez rzeczywistego treningu/odczytu metryk HOLDOUT przed odbiorem. Jeśli wcześniejszy odpowiednik istnieje, podsumować istniejące wyniki zamiast duplikować. Zero nowych provider GET, bez nowych zakupów i bez zmian produkcyjnych. Niezależny prospektywny R13 pozostaje wymagany.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
