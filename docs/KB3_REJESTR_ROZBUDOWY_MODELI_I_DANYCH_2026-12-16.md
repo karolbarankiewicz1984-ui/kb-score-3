@@ -553,6 +553,19 @@ Audyt Codexa: 918/918 obserwacji w 23/24–25/26, po 18 drużyn i 306 skierowany
 
 **Odbiór wyłącznie na lokalny preflight** — nie uruchamiać faktycznego benchmarku. Odrębny checkout `~/kb3-ligue1-counts` dokładnego head; ponownie użyć istniejącego badawczego Pythona `~/KB3/private/laliga-venv-128/bin/python`, 15 testów syntetycznych, tej samej prywatnej pary A7 oraz SQLite `~/KB3/private/laliga-counts-source-v1.sqlite` read-only po sprawdzeniu SHA `57e56e854adc16414ad1e01643619fa9357f11f78ab24b9e37f916b4a2ad5c1d`. Recheck SHA i pozostałe wejścia weryfikuje preflight. Nie kopiować ponownie 203 MB archiwum. Nowy katalog `~/KB3/private/ligue1-r05-r11-v1`; odczytać status, SHA, candidate_fields i blocked_fields, common n/tygodnie/role A7 per faza. Brak rzeczywistego treningu i scoringu do odbioru manifestu; nie kasować markerów, nie publikować A7. Zero nowych provider calls, produkcja, A8/A9, TOP, GATE16/17 i ENG TEST bez zmian. R13 ESP nadal wstrzymany.
 
+
+### Ligue 1 R05/R11 — lokalny preflight i odbiór manifestu, 18.12.2026 16:32 CET
+
+Zrzut OPPO potwierdza checkout `~/kb3-ligue1-counts` head `8a633b8c83ab842ae8dd9da0888214d545ccd59c`, reuse SQLite La Liga (SHA DOBRZE), 15/15 testów syntetycznych PASS (0.518 s); wypisy BLOCKED_A7_PERIOD_EVIDENCE_MISSING i COMPLETE_RESEARCH_ONLY podczas testów to symulacje, nie wynik rzeczywistego benchmarku. Następnie rzeczywisty preflight z prywatną parą A7: **READY_FOR_REVIEW**, SHA `c180322f627df37eddc176f106b7bce7fe0b79803b680ba32296b760dfcbf07d`. Dopuszczone cztery pola fouls/corners/total_shots/ShotsOnTarget, oba typy kartek nadal zablokowane. W każdym dopuszczonym polu identyczne liczebności:
+
+| Faza | N wspólne per pole | Tygodnie UTC | Role A7 |
+|---|---:|---:|---|
+| TRAIN | 247 | 35 | RETRO_TRAIN 247 |
+| VALIDATION | 129 | 15 | RETRO_TRAIN 76, RETRO_VALIDATION 53 |
+| HOLDOUT | 161 | 18 | RETRO_EVALUATION 89, RETRO_VALIDATION 72 |
+
+Minima spełnione, A7 nie zmniejszył górnych granic próby po wyłączeniach. Wszystkie 161 HOLDOUT były już w A7 i V3-R — retrospektywa, nie niezależny test/PIT. Zgoda badawcza na jednorazowy lokalny benchmark na tym samym dokładnym head, SQLite i parze A7, katalog `~/KB3/private/ligue1-r05-r11-v1`, z zatwierdzonym SHA manifestu powyżej, pod warunkiem braku markerów i zmian śledzonych. Nie usuwać markerów, nie ponawiać fit/oceny. Po COMPLETE_RESEARCH_ONLY odczytać istniejący benchmark.json i nominacje wg VALIDATION, metryki LL/Brier/ECE i sparowane tygodniowe CI; nie promować automatycznie. Zero nowych provider calls, produkcja, A8/A9, TOP, gate i ENG TEST bez zmian. Na moment odbioru rzeczywisty benchmark oczekuje.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
