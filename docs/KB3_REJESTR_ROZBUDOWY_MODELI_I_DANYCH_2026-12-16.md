@@ -654,6 +654,11 @@ Zrzut OPPO potwierdza checkout `~/kb3-serie-a-counts` head `5648f0613c4b485a28fe
 
 Minima spełnione, A7 nie zmniejszył górnych granic próby po kwarantannie. Wszystkie 214 HOLDOUT były już w A7 i V3-R — retrospektywa, nie niezależny test/PIT. Zgoda badawcza na jednorazowy lokalny benchmark na tym samym dokładnym head, SQLite i parze A7, katalog `~/KB3/private/serie-a-r05-r11-v1`, z zatwierdzonym SHA manifestu powyżej, pod warunkiem braku markerów i zmian śledzonych. Nie usuwać markerów, nie ponawiać fit/oceny. Po COMPLETE_RESEARCH_ONLY odczytać istniejący benchmark.json i nominacje wg VALIDATION, metryki LL/Brier/ECE i sparowane tygodniowe CI; nie promować automatycznie. Zero nowych provider calls, produkcja, A8/A9, TOP, gate i ENG TEST bez zmian. Na moment odbioru rzeczywisty benchmark oczekuje.
 
+
+### Serie A R05/R11 — wykonanie benchmarku offline zakończone, 18.12.2026
+
+Właściciel potwierdził komunikat Complete po poleceniu jednorazowego benchmarku na head #237 `5648f0613c4b485a28fe6a11e8093405f6be750a`, z zatwierdzonym SHA preflight `2d2d2e88591a7f2b38b430a12f6ac67e10120f195e82225531646b7b4c2c5124`. Potwierdzenie tekstowe właściciela, bez bezpośredniego odczytu prywatnego JSON w tym odbiorze. Raport oczekiwany w `~/KB3/private/serie-a-r05-r11-v1/benchmark.json`; cztery dopuszczone pola, 293/137/214 TRAIN/VALIDATION/HOLDOUT per pole. Zachować marker benchmark.started i preflight.json, nie ponawiać dopasowania ani oceny. Następny krok: wyłącznie odczyt raportu (n, LL/Brier/ECE wszystkich wariantów, zamrożona nominacja rolling na VALIDATION, HOLDOUT CI wobec empirical TRAIN, statycznej rodziny i poprzedniego okna; także porównanie opisowe ESP/GER/FRA). Brak odczytu metryk oznacza brak podstaw do wniosków o przewadze. Wszystkie 214 HOLDOUT użyto wcześniej w A7 i V3-R, brak niezależnego PIT. Bez nowych zapytań do dostawców i bez zmian produkcyjnych.
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.
