@@ -32,3 +32,22 @@ Właściciel przekazał `PREFLIGHT_READY_FOR_REVIEW` i SHA `5e4736b73c1a92c68598
 **Nowy etap — osobny eksploracyjny benchmark native All.** Nie zmienia `training_allowed=false`; formalna kwalifikacja rynku/90 min, PIT, chroniony TEST i produkcja pozostają zablokowane. Właściciel może uruchomić wyłącznie badawczy wariant przez jawne `--accept NATIVE_ALL_RETROSPECTIVE_ONLY`. Podstawowa próba filtruje WYŁĄCZNIE zgodność daty/czasu i tożsamości: wspólne 316/156/156 na każdym polu, bez wyboru w oparciu o wynik lub zgodność statystyk. Dane celu i cech wyłącznie PitchAPI native All. Dodatkowo faule i celne — analiza wrażliwości w podzbiorze ze zgodnością wartości; nie używać tej próby poobserwacyjnej jako niezależnego wyniku ani do promocji. Rożne i strzały ogółem nie spełniają minimum tej próby. Nominacja wariantu odbywa się na VALIDATION, a HOLDOUT nie zmienia parametrów ani nominacji. Ten HOLDOUT nie jest nowym niezależnym TEST.
 
 Kod `src/kb3_rolling_count_comparison.py` jest identyczną kopią wspólnego modułu z #236 (head `8a633b8c83ab842ae8dd9da0888214d545ccd59c`). Runner przypina receipt preflightu, powtarza tylko obliczenie offline z istniejących plików (żadnego ponownego pobrania), weryfikuje identyczność liczebności i tygodni, dopasowuje parametry lokalnie na TRAIN każdej próby. Wynik to nominalne prawdopodobieństwa native-count (nie rzeczywiste kursy/rozliczenia rynku), LL, Brier sum3, ECE, MAE, NLL i sparowane CI 95% resamplujące tygodnie. `benchmark.started` i nieistniejący katalog wyjściowy; wynik przechowywany lokalnie, brak freeze i aktywacji. 14/14 testów (9 preflight i 5 benchmark, w tym rzeczywisty wspólny compare na syntetycznej próbie).
+
+## Finalny odbiór benchmarku ENG (20.12.2026 00:16 CET)
+
+UserLAnd wykonał `RESEARCH_BENCHMARK_COMPLETE_NO_GO_PRODUCTION`. SHA-256 lokalnego `benchmark.json`: `6b19aa7013845a70040ffa71ba199fa7160b8689405222d31a7c84e267d5e187`. Odczyt zagregowanych wyników właściciela ze zrzutu, bez dostępu Cloud do prywatnego JSON.
+
+| Pole | N TRAIN/VALID/HOLD | Nominacja z VALIDATION | LL HOLDOUT | Brier sum3 | Delta LL do empirycznej [CI95] | Delta LL do statycznej [CI95] |
+|---|---:|---|---:|---:|---|---|
+| Faule | 316/156/156 | Poisson last15 | 0.614120 | 0.424070 | -0.003677 [-0.032118,0.027188] | -0.004641 [-0.031776,0.023777] |
+| Rożne | 316/156/156 | Poisson last10 | 0.683961 | 0.490813 | -0.000948 [-0.021973,0.020426] | -0.001016 [-0.021806,0.020848] |
+| Strzały ogółem | 316/156/156 | NB last15 | 0.678514 | 0.485533 | -0.015118 [-0.044693,0.015612] | -0.009284 [-0.028761,0.011673] |
+| Strzały celne | 316/156/156 | NB last15 | 0.702603 | 0.509329 | -0.014673 [-0.030823,0.006257] | -0.013342 [-0.028601,0.006808] |
+
+Wrażliwość (zgodność wartości, selekcja po obserwacji, nie niezależny dowód):
+- Faule 184/146/104, Poisson15, LL 0.518600, Brier 0.338519, delta empiryczna -0.034947 CI [-0.064952,0.008813], delta statyczna -0.026581 CI [-0.054561,0.012584].
+- Celne 224/123/70, NB15, LL 0.712695, Brier 0.519288, delta empiryczna +0.008255 CI [-0.021323,0.039491], delta statyczna +0.009673 CI [-0.018353,0.039094].
+
+Wszystkie CI obejmują zero. Sygnał podstawowy największy dla ogólnej liczby strzałów i celnych (NB15), lecz odwrócenie kierunku celnych w próbie wrażliwości osłabia wniosek. Żadna nominacja nie uzyskała potwierdzonej przewagi nad referencją lub statycznym modelem. Poisson15 faule oraz NB15 strzały ogółem mogą pozostać hipotezami badawczymi dla przyszłego protokołu, bez aktywacji; celne i rożne nienominowane do priorytetowej ścieżki. Nie wyciągać wniosku o trafności kuponów, ROI ani rozliczeniu 90 min.
+
+**ENG retrospektywa zamknięta; produkcja NO-GO.** Brak niezależnego A7 dowodu tego payloadu, training_allowed=false, brak PIT i niezależnego prospektywnego TEST. Zero nowych API i zmian produkcji, protected TEST nietknięty. Nie ponawiać pobrania ani nie stroić po HOLDOUT. Kolejny krok: wspólny offline plan R13 dla wcześniej nominowanych lig z zachowaniem blokad #234; ENG wyłącznie warunkowy kandydat badawczy po ustaleniu definicji okresu. To nie jest zgoda na odczyt kolejnych danych ani wdrożenie.
