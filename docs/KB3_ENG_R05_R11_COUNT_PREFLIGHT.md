@@ -18,3 +18,17 @@ Przypięty kod + oryginalna kohorta + przyjęty JSON z #242. Pobierz wyłącznie
 - https://football-data.co.uk/mmz4281/2526/E0.csv
 
 Zapisz w prywatnym katalogu jako `2324.csv`, `2425.csv`, `2526.csv`. Nie pobieraj plików z bieżącego sezonu. Wywołanie `python3 -I scripts/kb3_eng_count_preflight.py --cohort PATH --counts PATH --reference DIRECTORY --output NEW_JSON` działa offline, wymaga wyłącznie Python 3.11+ i stref czasowych systemu, wypisuje tylko agregaty i SHA raportu. Publiczne pliki nie zostały pobrane przez Cloud, ich faktyczną zgodność wykaże lokalny raport. Dziewięć testów syntetycznych PASS (całe 1140, uszkodzony SHA, konflikt wartości/czasu, ochrona sezonu, duplikaty, cutoff, odmowa zmiany training_allowed i brak wiersza). Żadnego nowego fitu, modelu produkcyjnego, nowych API ani zmian chronionego TEST.
+
+## Odbiór rzeczywistego preflightu (20.12.2026 00:09 CET)
+
+Właściciel przekazał `PREFLIGHT_READY_FOR_REVIEW` i SHA `5e4736b73c1a92c68598e5032886be40edb547f759dc2f347706f0743c7ce9f4`. 1140 native, 1136 dokładnie zgodnych terminarzy. Dla obu stron: faule 1109, rożne 1083, wszystkie strzały 1105, celne 1120, wszystkie cztery pola 1026. Nadal brak potwierdzenia A7 tego samego payloadu; wspólny upstream nie wykluczony. Zero nowych odczytów provider, treningu i dostępu TEST. Akceptacja dotyczy agregatów z UserLAnd, nie odczytu prywatnych plików w Cloud.
+
+| Próba last15 (TRAIN / VALIDATION / retrospektywny HOLDOUT) | Faule | Rożne | Strzały | Celne |
+|---|---:|---:|---:|---:|
+| Native upper bound | 338/156/194 | 338/156/194 | 338/156/194 | 338/156/194 |
+| Dokładny publiczny terminarz | 316/156/156 | 316/156/156 | 316/156/156 | 316/156/156 |
+| Zgodność również wartości | 184/146/104 | 62/22/103 | 138/77/49 | 224/123/70 |
+
+**Nowy etap — osobny eksploracyjny benchmark native All.** Nie zmienia `training_allowed=false`; formalna kwalifikacja rynku/90 min, PIT, chroniony TEST i produkcja pozostają zablokowane. Właściciel może uruchomić wyłącznie badawczy wariant przez jawne `--accept NATIVE_ALL_RETROSPECTIVE_ONLY`. Podstawowa próba filtruje WYŁĄCZNIE zgodność daty/czasu i tożsamości: wspólne 316/156/156 na każdym polu, bez wyboru w oparciu o wynik lub zgodność statystyk. Dane celu i cech wyłącznie PitchAPI native All. Dodatkowo faule i celne — analiza wrażliwości w podzbiorze ze zgodnością wartości; nie używać tej próby poobserwacyjnej jako niezależnego wyniku ani do promocji. Rożne i strzały ogółem nie spełniają minimum tej próby. Nominacja wariantu odbywa się na VALIDATION, a HOLDOUT nie zmienia parametrów ani nominacji. Ten HOLDOUT nie jest nowym niezależnym TEST.
+
+Kod `src/kb3_rolling_count_comparison.py` jest identyczną kopią wspólnego modułu z #236 (head `8a633b8c83ab842ae8dd9da0888214d545ccd59c`). Runner przypina receipt preflightu, powtarza tylko obliczenie offline z istniejących plików (żadnego ponownego pobrania), weryfikuje identyczność liczebności i tygodni, dopasowuje parametry lokalnie na TRAIN każdej próby. Wynik to nominalne prawdopodobieństwa native-count (nie rzeczywiste kursy/rozliczenia rynku), LL, Brier sum3, ECE, MAE, NLL i sparowane CI 95% resamplujące tygodnie. `benchmark.started` i nieistniejący katalog wyjściowy; wynik przechowywany lokalnie, brak freeze i aktywacji. 14/14 testów (9 preflight i 5 benchmark, w tym rzeczywisty wspólny compare na syntetycznej próbie).
