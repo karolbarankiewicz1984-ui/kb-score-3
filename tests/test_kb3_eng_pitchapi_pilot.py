@@ -205,6 +205,38 @@ class OfflinePilotTest(unittest.TestCase):
                     self.launch()
         self.assertEqual(self.calls, [])
 
+    def owner_cost_approval(self):
+        approval = dict(self.approval)
+        for field in ("max_additional_eur", "pitchapi_included_without_overage",
+                      "github_runner_and_artifact_at_zero_cost"):
+            approval.pop(field)
+        return dict(approval, cost_policy="owner_accepts_possible_cost", max_http_attempts=18)
+
+    def test_owner_cost_acceptance_is_scoped_to_18_stats(self):
+        self.env["ENG_PILOT_APPROVAL"] = json.dumps(self.owner_cost_approval())
+        self.assertTrue(self.launch())
+        self.assertEqual(self.report["attempted_http_requests"], 18)
+        self.assertEqual(len(self.calls), 19)
+        self.assertEqual(self.report["complete_all_four"], 18)
+        self.output.unlink()
+        with self.assertRaisesRegex(pilot.PilotError, "RESERVATION_DENIED"):
+            self.launch()
+
+    def test_owner_cost_acceptance_rejects_modified_scope_or_expired_approval(self):
+        for key, value in (("cost_policy", "unknown"), ("max_http_attempts", 36),
+                           ("max_http_attempts", 19), ("max_http_attempts", True),
+                           ("used_http_attempts", 1), ("max_additional_eur", 0),
+                           ("pitchapi_included_without_overage", True),
+                           ("github_runner_and_artifact_at_zero_cost", True),
+                           ("cohort_sha256", "0" * 64), ("plan_sha256", "0" * 64),
+                           ("expires_utc", NOW.isoformat()), ("route", "GET_CARDS")):
+            with self.subTest(key=key):
+                self.env["ENG_PILOT_APPROVAL"] = json.dumps(dict(self.owner_cost_approval(), **{key: value}))
+                with self.assertRaises(pilot.PilotError):
+                    self.launch()
+                self.assertEqual(self.calls, [])
+                self.assertFalse(self.output.exists())
+
     def test_plan_bytes_must_match(self):
         self.env["ENG_PILOT_PLAN_B64"] = base64.b64encode(base64.b64decode(self.plan) + b"\n").decode()
         with self.assertRaisesRegex(pilot.PilotError, "PLAN_DIGEST_MISMATCH"):

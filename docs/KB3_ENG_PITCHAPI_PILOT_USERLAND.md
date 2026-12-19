@@ -12,7 +12,7 @@ Adapter łączy `planned_http_attempts` z `matches` po `match_id`. Każdej pozyc
    python3 -I scripts/kb3_eng_pitchapi_pilot.py --verify-cohort /ścieżka/plan.json /ścieżka/kohorta.json
    ```
 
-2. W panelu dostawcy potwierdzić, że istniejący klucz obejmuje wszystkie planowane odczyty bez dopłat, z zapasem do limitu pilota. Potwierdzić bezpłatny standardowy runner w publicznym repozytorium i brak dodatkowej opłaty za jednodniowy artefakt. Odbiór kosztu opiera się na tych ustawieniach kont. Kod nie wykonuje dodatkowych prób HTTP do weryfikacji kwoty i nie może sam zweryfikować warunków rozliczeniowych.
+2. Właściciel może zachować odbiór bez dopłat (zgoda zgodna z pierwotnym kontraktem) lub wyraźnie zaakceptować ewentualne koszty wyłącznie jednorazowego pilota 18 odczytów stats. Drugi tryb nie wymaga ani nie stwierdza braku dopłat; nie stanowi zgody na dalsze pobieranie. Kod nie wykonuje dodatkowych prób HTTP do weryfikacji kwoty i nie może sam zweryfikować warunków rozliczeniowych.
 3. Przed wprowadzeniem sekretów skonfigurować GitHub Environment `eng-pitchapi-pilot-v1`: jedynym wymaganym zatwierdzającym jest właściciel `karolbarankiewicz1984-ui`, z dozwolonym samodzielnym zatwierdzeniem (jednoosobowy odbiór, nie niezależny przegląd), dostęp wyłącznie z `main`. Zarówno warunek joba, jak i adapter wymagają, by inicjator oraz uruchamiający byli tym samym właścicielem. Ręczne zatwierdzenie środowiska pozostaje dodatkowym krokiem po ręcznym dispatchu; nie używać obejścia reguł ochronnych. Dodać regułę chroniącą tag `kb3-eng-hist-2023-2026-retro-v1-reserved` przed aktualizacją i usunięciem, z dozwolonym utworzeniem przez workflow. Tag powstaje atomowo przed pierwszym odczytem i zużywa następne uruchomienie nawet po przerwaniu. Zachować tag także wtedy, gdy upload artefaktu się nie powiedzie lub artefakt wygaśnie.
 4. W tym dedykowanym środowisku umieścić `ENG_PILOT_PLAN_B64` z oryginalnymi bajtami planu zakodowanymi w Base64 bez zawijania linii oraz `ENG_PILOT_RECIPIENT` z publicznym kluczem OpenPGP odbiorcy. Niezależnie potwierdzić w UserLAnd odcisk klucza i możliwość odszyfrowania. Klucz prywatny zostaje w UserLAnd. Workflow korzysta z istniejącego sekretu repozytorium `PITCHAPI_API_KEY`.
 5. Po osobnym odbiorze umieścić w tym środowisku sekret `ENG_PILOT_APPROVAL` w formacie JSON z polami poniżej. Workflow wymaga ręcznego `workflow_dispatch` na `main` z dokładnym SHA-256 planu oraz akceptacji zadania w dedykowanym środowisku.
@@ -23,16 +23,19 @@ Adapter łączy `planned_http_attempts` z `matches` po `match_id`. Każdej pozyc
 | `cohort_sha256` | SHA-256 kohorty zweryfikowanej offline względem planu |
 | `route` | `GET_MATCH_STATS_ALL` |
 | `used_http_attempts` | `0` |
-| `max_http_attempts` | `36` |
-| `max_additional_eur` | `0` |
-| `pitchapi_included_without_overage` | `true` po potwierdzeniu rozliczeń PitchAPI |
-| `github_runner_and_artifact_at_zero_cost` | `true` po potwierdzeniu rozliczeń GitHub |
+| `max_http_attempts` | `18` w trybie jawnej akceptacji kosztów (pierwotny tryb 0 EUR: `36` pozycji zamrożonego planu, faktycznie 18 odczytów) |
+| `cost_policy` | `owner_accepts_possible_cost` po zgodzie na ewentualne koszty tego pilota |
+| `max_additional_eur` | wyłącznie w pierwotnym trybie 0 EUR: `0` |
+| `pitchapi_included_without_overage` | wyłącznie w pierwotnym trybie 0 EUR: `true` po potwierdzeniu rozliczeń PitchAPI |
+| `github_runner_and_artifact_at_zero_cost` | wyłącznie w pierwotnym trybie 0 EUR: `true` po potwierdzeniu rozliczeń GitHub |
 | `expires_utc` | Termin ważności w UTC, ISO 8601 |
 | `recipient_fingerprint` | Pełny odcisk głównego klucza OpenPGP, wielkie litery szesnastkowe |
 
 ## Status odbioru
 
 2026-12-19: właściciel potwierdził lokalnie `PILOT_COHORT_VERIFIED` i `GPG_KEY_VERIFIED` oraz jednoosobowe zarządzanie repozytorium. Nie tworzyć dodatkowych kont, tokenów ani haseł. Warunki kosztowe, faktyczna konfiguracja środowiska i reguły tagu oraz zgoda na odczyty pozostają do odbioru; nie wykonano pilota. Nie publikować prywatnych plików wejściowych, klucza prywatnego ani poświadczeń.
+
+Właściciel zaakceptował ewentualne koszty pilota. Jeśli wcześniejszy przebieg jeszcze oczekuje, anulować go przed zmianą zgody i nowym dispatch; potwierdzić zakończenie starego joba i brak tagu rezerwacji. Nie ponawiać pobrania, jeśli tag już istnieje. Zmiana trybu kosztowego nie zwiększa liczby odczytów ani nie zmienia oryginalnego planu, kohorty i ochrony ENG TEST.
 
 ## Odbiór w UserLAnd
 

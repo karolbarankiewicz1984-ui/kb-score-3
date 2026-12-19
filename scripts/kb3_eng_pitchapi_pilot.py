@@ -184,11 +184,21 @@ def parse_approval(raw, now, cohort_sha256):
     require(approval["plan_sha256"] == PLAN_SHA and approval.get("cohort_sha256") == cohort_sha256
             and approval["route"] == "GET_MATCH_STATS_ALL"
             and type(approval["used_http_attempts"]) is int and approval["used_http_attempts"] == 0
-            and type(approval["max_http_attempts"]) is int and approval["max_http_attempts"] == MAX_ATTEMPTS
-            and type(approval["max_additional_eur"]) is int and approval["max_additional_eur"] == 0
-            and approval["pitchapi_included_without_overage"] is True
-            and approval["github_runner_and_artifact_at_zero_cost"] is True,
-            "APPROVAL_SCOPE_OR_ZERO_COST_MISSING")
+            and type(approval.get("max_http_attempts")) is int,
+            "APPROVAL_SCOPE_MISMATCH")
+    # The original frozen plan contains 36 slots, but this adapter only executes its 18 stats slots.
+    # An explicit owner cost acceptance does not assert that provider or GitHub charges are zero.
+    if approval.get("cost_policy") == "owner_accepts_possible_cost":
+        require(approval["max_http_attempts"] == MATCH_COUNT
+                and all(field not in approval for field in ("max_additional_eur",
+                    "pitchapi_included_without_overage", "github_runner_and_artifact_at_zero_cost")),
+                "APPROVAL_COST_POLICY_INVALID")
+    else:
+        require("cost_policy" not in approval and approval["max_http_attempts"] == MAX_ATTEMPTS
+                and type(approval.get("max_additional_eur")) is int and approval["max_additional_eur"] == 0
+                and approval.get("pitchapi_included_without_overage") is True
+                and approval.get("github_runner_and_artifact_at_zero_cost") is True,
+                "APPROVAL_SCOPE_OR_ZERO_COST_MISSING")
     expiry = datetime.fromisoformat(approval["expires_utc"])
     require(expiry.utcoffset() == timezone.utc.utcoffset(now) and now < expiry, "APPROVAL_EXPIRED")
     fingerprint = approval["recipient_fingerprint"]
