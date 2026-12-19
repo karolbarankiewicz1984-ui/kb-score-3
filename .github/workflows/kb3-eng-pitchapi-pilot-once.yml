@@ -19,6 +19,8 @@ jobs:
     if: >-
       github.repository == 'karolbarankiewicz1984-ui/kb-score-3' &&
       github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
+      github.actor == 'karolbarankiewicz1984-ui' &&
+      github.triggering_actor == 'karolbarankiewicz1984-ui' &&
       inputs.plan_sha256 == '2367e6bcd31a4cb4b7e8741bdfa9f60a5d5c99fba6f59cdd2b9936ed33ce425e'
     environment: eng-pitchapi-pilot-v1
     permissions:

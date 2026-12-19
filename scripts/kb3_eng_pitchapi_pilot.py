@@ -17,6 +17,7 @@ from pathlib import Path
 COHORT_ID = "ENG_HIST_2023_2026_RETRO_V1"
 PLAN_SHA = "2367e6bcd31a4cb4b7e8741bdfa9f60a5d5c99fba6f59cdd2b9936ed33ce425e"
 REPO = "karolbarankiewicz1984-ui/kb-score-3"
+OWNER = "karolbarankiewicz1984-ui"
 MARKER = "refs/tags/kb3-eng-hist-2023-2026-retro-v1-reserved"
 COHORT_MATCHES_PER_SEASON = 380
 PILOT_MATCHES_PER_SEASON = 6
@@ -307,6 +308,7 @@ class Recipient:
 def launch(env, send, recipient_factory, now, output):
     require(env["GITHUB_REPOSITORY"] == REPO and env["GITHUB_REF"] == "refs/heads/main"
             and env["GITHUB_EVENT_NAME"] == "workflow_dispatch" and env["GITHUB_RUN_ATTEMPT"] == "1"
+            and env.get("GITHUB_ACTOR") == OWNER and env.get("GITHUB_TRIGGERING_ACTOR") == OWNER
             and re.fullmatch(r"[a-f0-9]{40}", env["GITHUB_SHA"]), "UNAPPROVED_WORKFLOW_CONTEXT")
     key, token = env["PITCHAPI_API_KEY"], env["GH_TOKEN"]
     require(re.fullmatch(r"[!-~]{1,512}", key) and bool(token), "CREDENTIAL_MISSING_OR_INVALID")

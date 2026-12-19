@@ -91,6 +91,7 @@ class OfflinePilotTest(unittest.TestCase):
         self.env = {
             "GITHUB_REPOSITORY": pilot.REPO, "GITHUB_REF": "refs/heads/main", "GITHUB_SHA": "a" * 40,
             "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_RUN_ATTEMPT": "1",
+            "GITHUB_ACTOR": pilot.OWNER, "GITHUB_TRIGGERING_ACTOR": pilot.OWNER,
             "PITCHAPI_API_KEY": "fake-pitchapi-key", "GH_TOKEN": "fake-github-token",
             "ENG_PILOT_PLAN_B64": self.plan, "ENG_PILOT_APPROVAL": json.dumps(self.approval),
             "ENG_PILOT_RECIPIENT": "fake-public-key",
@@ -149,6 +150,21 @@ class OfflinePilotTest(unittest.TestCase):
         with self.assertRaisesRegex(pilot.PilotError, "RESERVATION_DENIED"):
             self.launch()
         self.assertEqual(self.calls[previous_calls:], [("api.github.com", "POST", f"/repos/{pilot.REPO}/git/refs")])
+
+    def test_only_repo_owner_can_dispatch_or_trigger(self):
+        for field in ("GITHUB_ACTOR", "GITHUB_TRIGGERING_ACTOR"):
+            with self.subTest(field=field):
+                original = self.env[field]
+                for invalid in ("another-user", "", None):
+                    if invalid is None:
+                        self.env.pop(field, None)
+                    else:
+                        self.env[field] = invalid
+                    with self.assertRaisesRegex(pilot.PilotError, "UNAPPROVED_WORKFLOW"):
+                        self.launch()
+                    self.assertEqual(self.calls, [])
+                    self.assertFalse(self.output.exists())
+                self.env[field] = original
 
     def test_github_rerun_is_rejected_before_reservation(self):
         self.env["GITHUB_RUN_ATTEMPT"] = "2"
