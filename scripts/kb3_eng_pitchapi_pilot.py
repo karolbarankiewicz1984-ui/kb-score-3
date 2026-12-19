@@ -1,5 +1,6 @@
 """One-shot, separately approved collection of four historical ENG counts."""
 
+import argparse
 import base64
 import hashlib
 import http.client
@@ -8,17 +9,32 @@ import os
 import re
 import subprocess
 import tempfile
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
 
-PLAN_ID = "ENG_HIST_2023_2026_RETRO_V1"
+COHORT_ID = "ENG_HIST_2023_2026_RETRO_V1"
 PLAN_SHA = "2367e6bcd31a4cb4b7e8741bdfa9f60a5d5c99fba6f59cdd2b9936ed33ce425e"
 REPO = "karolbarankiewicz1984-ui/kb-score-3"
 MARKER = "refs/tags/kb3-eng-hist-2023-2026-retro-v1-reserved"
+COHORT_MATCHES_PER_SEASON = 380
+PILOT_MATCHES_PER_SEASON = 6
 MATCH_COUNT = 18
 MAX_ATTEMPTS = 36
 SEASONS = ("2023/24", "2024/25", "2025/26")
+MATCH_ID = re.compile(r"m_[A-Za-z0-9]{6}")
+TEAM_ID = re.compile(r"t_[A-Za-z0-9]{6}")
+MATCH_FIELDS = {"match_id", "home_team_id", "away_team_id", "season", "kickoff_utc"}
+PROVIDER_OPERATIONS = {
+    "stats": "stats",
+    "match_stats": "stats",
+    "get_match_stats": "stats",
+    "get_match_stats_all": "stats",
+    "shots": "shots",
+    "match_shots": "shots",
+    "get_match_shots": "shots",
+}
 FIELDS = {
     "fouls": "fouls",
     "corners": "corners",
@@ -43,30 +59,127 @@ def unique_object(items):
     return obj
 
 
-def parse_plan(encoded):
-    raw = base64.b64decode(encoded, validate=True)
-    require(hashlib.sha256(raw).hexdigest() == PLAN_SHA, "PLAN_DIGEST_MISMATCH")
-    plan = json.loads(raw, object_pairs_hook=unique_object)
-    require(plan["plan_id"] == PLAN_ID and plan["league"] == "ENG"
-            and type(plan["max_http_attempts"]) is int and plan["max_http_attempts"] == MAX_ATTEMPTS,
-            "PLAN_SCOPE_MISMATCH")
-    fixtures = plan["fixtures"]
-    require(isinstance(fixtures, list) and len(fixtures) == MATCH_COUNT, "PLAN_MATCH_COUNT")
-    seen = set()
-    for row in fixtures:
+def kickoff(row):
+    value = row.get("kickoff_utc")
+    require(isinstance(value, str), "MATCH_KICKOFF_INVALID")
+    try:
+        timestamp = datetime.fromisoformat(value)
+    except ValueError:
+        raise PilotError("MATCH_KICKOFF_INVALID") from None
+    require(timestamp.utcoffset() == timezone.utc.utcoffset(None), "MATCH_KICKOFF_INVALID")
+    return timestamp
+
+
+def match_index(rows, per_season):
+    require(isinstance(rows, list) and len(rows) == per_season * len(SEASONS), "MATCH_COUNT_INVALID")
+    by_id = {}
+    for row in rows:
+        require(isinstance(row, dict) and MATCH_FIELDS <= row.keys(), "MATCH_FIELDS_INVALID")
         match = row["match_id"]
         home, away = row["home_team_id"], row["away_team_id"]
-        require(row["season"] in SEASONS and re.fullmatch(r"m_[A-Za-z0-9]{6}", match)
-                and re.fullmatch(r"t_[A-Za-z0-9]{6}", home)
-                and re.fullmatch(r"t_[A-Za-z0-9]{6}", away) and home != away
-                and match not in seen, "PLAN_FIXTURE_SCOPE_OR_IDENTITY")
-        seen.add(match)
-    return fixtures
+        require(row["season"] in SEASONS and isinstance(match, str) and MATCH_ID.fullmatch(match)
+                and isinstance(home, str) and TEAM_ID.fullmatch(home)
+                and isinstance(away, str) and TEAM_ID.fullmatch(away) and home != away
+                and match not in by_id, "MATCH_SCOPE_OR_IDENTITY")
+        kickoff(row)
+        by_id[match] = row
+    require(Counter(row["season"] for row in rows) == dict.fromkeys(SEASONS, per_season),
+            "MATCHES_PER_SEASON_INVALID")
+    return by_id
 
 
-def parse_approval(raw, now):
+def parse_plan(raw):
+    require(hashlib.sha256(raw).hexdigest() == PLAN_SHA, "PLAN_DIGEST_MISMATCH")
+    plan = json.loads(raw, object_pairs_hook=unique_object)
+    require(isinstance(plan, dict) and plan.get("cohort_id") == COHORT_ID
+            and all(isinstance(plan.get(field), str) and re.fullmatch(r"[a-f0-9]{64}", plan[field])
+                    for field in ("cohort_sha256", "stage_receipt_sha256")),
+            "PLAN_SCOPE_MISMATCH")
+    per_season = plan.get("matches_per_season")
+    require(type(plan.get("match_count")) is int and plan["match_count"] == MATCH_COUNT
+            and ((type(per_season) is int and per_season == PILOT_MATCHES_PER_SEASON)
+                 or (isinstance(per_season, dict) and set(per_season) == set(SEASONS)
+                     and all(type(count) is int and count == PILOT_MATCHES_PER_SEASON
+                             for count in per_season.values()))),
+            "PLAN_MATCH_COUNT")
+    by_id = match_index(plan.get("matches"), PILOT_MATCHES_PER_SEASON)
+    season_ranks = set()
+    for row in by_id.values():
+        rank = row.get("chronological_rank_in_season")
+        rank_key = (row["season"], rank)
+        stratum = row.get("season_stratum")
+        require(type(rank) is int and 1 <= rank <= COHORT_MATCHES_PER_SEASON and rank_key not in season_ranks
+                and (type(stratum) is int or (isinstance(stratum, str) and bool(stratum.strip()))),
+                "PLAN_MATCH_SELECTION_INVALID")
+        season_ranks.add(rank_key)
+    slot_limit = plan.get("http_attempt_limit_per_slot")
+    require(type(plan.get("http_attempt_limit_total")) is int and plan["http_attempt_limit_total"] == MAX_ATTEMPTS
+            and type(slot_limit) is int and 1 <= slot_limit <= 2
+            and type(plan.get("http_attempts_executed")) is int and plan["http_attempts_executed"] == 0
+            and all(plan.get(field) is False for field in (
+                "automatic_retries_enabled", "http_redirects_enabled", "additional_cards_fetch_enabled"
+            )), "PLAN_HTTP_POLICY_INVALID")
+    # The byte pin binds the source metadata. Runtime also stops on every non-200 response.
+    require(all(plan.get(field) for field in ("schema", "status", "selection_rule", "stop_on_http_status")),
+            "PLAN_METADATA_MISSING")
+    return plan, approved_stats(plan.get("planned_http_attempts"), by_id, slot_limit)
+
+
+def approved_stats(attempts, by_id, slot_limit):
+    require(isinstance(attempts, list) and len(attempts) == MAX_ATTEMPTS, "PLAN_HTTP_ATTEMPT_COUNT")
+    slots = Counter()
+    operations = set()
+    stats = []
+    for attempt in attempts:
+        require(isinstance(attempt, dict)
+                and set(attempt) == {"match_id", "method", "provider_operation", "slot"},
+                "PLAN_HTTP_ATTEMPT_INVALID")
+        match, provider_operation, slot = attempt["match_id"], attempt["provider_operation"], attempt["slot"]
+        require(isinstance(match, str) and match in by_id and attempt["method"] == "GET"
+                and isinstance(provider_operation, str)
+                and (type(slot) is int or (isinstance(slot, str) and bool(slot.strip()))),
+                "PLAN_HTTP_ATTEMPT_INVALID")
+        operation = PROVIDER_OPERATIONS.get(provider_operation.lower())
+        require(operation is not None, "PLAN_HTTP_ATTEMPT_INVALID")
+        require(slots[match, slot] < slot_limit and (match, operation) not in operations,
+                "PLAN_HTTP_ATTEMPT_DUPLICATE")
+        slots[match, slot] += 1
+        operations.add((match, operation))
+        if operation == "stats":
+            stats.append(by_id[match])
+    require(len(stats) == MATCH_COUNT, "PLAN_STATS_COVERAGE_INVALID")
+    return stats
+
+
+def verify_cohort(plan, raw):
+    require(hashlib.sha256(raw).hexdigest() == plan["cohort_sha256"], "COHORT_DIGEST_MISMATCH")
+    cohort = json.loads(raw, object_pairs_hook=unique_object)
+    if isinstance(cohort, dict):
+        require(cohort.get("cohort_id") == COHORT_ID, "COHORT_ID_MISMATCH")
+        cohort = cohort.get("matches")
+    by_id = match_index(cohort, COHORT_MATCHES_PER_SEASON)
+    season_times = {season: [] for season in SEASONS}
+    for row in by_id.values():
+        season_times[row["season"]].append(kickoff(row))
+    for match in plan["matches"]:
+        match_id = match["match_id"]
+        member = by_id.get(match_id)
+        timestamp = kickoff(match)
+        require(member is not None
+                and all(match[field] == member[field] for field in MATCH_FIELDS - {"kickoff_utc"})
+                and timestamp == kickoff(member),
+                "COHORT_MATCH_MISMATCH")
+        # A simultaneous kickoff can occupy any rank in the tied group.
+        times = season_times[match["season"]]
+        rank = match["chronological_rank_in_season"]
+        require(sum(time < timestamp for time in times) < rank <= sum(time <= timestamp for time in times),
+                "COHORT_MATCH_RANK_MISMATCH")
+
+
+def parse_approval(raw, now, cohort_sha256):
     approval = json.loads(raw, object_pairs_hook=unique_object)
-    require(approval["plan_sha256"] == PLAN_SHA and approval["route"] == "GET_MATCH_STATS_ALL"
+    require(approval["plan_sha256"] == PLAN_SHA and approval.get("cohort_sha256") == cohort_sha256
+            and approval["route"] == "GET_MATCH_STATS_ALL"
             and type(approval["used_http_attempts"]) is int and approval["used_http_attempts"] == 0
             and type(approval["max_http_attempts"]) is int and approval["max_http_attempts"] == MAX_ATTEMPTS
             and type(approval["max_additional_eur"]) is int and approval["max_additional_eur"] == 0
@@ -137,7 +250,7 @@ def collect(fixtures, key, send, now):
                for row in fixtures]
     attempts = 0
     for fixture, result in zip(fixtures, results):
-        require(attempts < MAX_ATTEMPTS, "HTTP_ATTEMPT_CAP")
+        require(attempts < MATCH_COUNT, "HTTP_ATTEMPT_CAP")
         attempts += 1
         try:
             status, body = send("api.pitchapi.dev", "GET", f"/v1/matches/{fixture['match_id']}/stats", {
@@ -155,7 +268,7 @@ def collect(fixtures, key, send, now):
             break
     observed = [row["fields"] for row in results if row["state"] == "observed"]
     return {
-        "plan_id": PLAN_ID,
+        "plan_id": COHORT_ID,
         "plan_sha256": PLAN_SHA,
         "expected_matches": MATCH_COUNT,
         "attempted_http_requests": attempts,
@@ -195,12 +308,12 @@ def launch(env, send, recipient_factory, now, output):
             and re.fullmatch(r"[a-f0-9]{40}", env["GITHUB_SHA"]), "UNAPPROVED_WORKFLOW_CONTEXT")
     key, token = env["PITCHAPI_API_KEY"], env["GH_TOKEN"]
     require(re.fullmatch(r"[!-~]{1,512}", key) and bool(token), "CREDENTIAL_MISSING_OR_INVALID")
-    fixtures = parse_plan(env["ENG_PILOT_PLAN_B64"])
-    fingerprint = parse_approval(env["ENG_PILOT_APPROVAL"], now())
+    plan, fixtures = parse_plan(base64.b64decode(env["ENG_PILOT_PLAN_B64"], validate=True))
+    fingerprint = parse_approval(env["ENG_PILOT_APPROVAL"], now(), plan["cohort_sha256"])
     require(not output.exists(), "PILOT_OUTPUT_ALREADY_EXISTS")
     with tempfile.TemporaryDirectory(prefix="eng-pilot-") as directory:
         recipient = recipient_factory(directory, env["ENG_PILOT_RECIPIENT"].encode(), fingerprint)
-        parse_approval(env["ENG_PILOT_APPROVAL"], now())
+        parse_approval(env["ENG_PILOT_APPROVAL"], now(), plan["cohort_sha256"])
         reserve_once(token, env["GITHUB_SHA"], send)
         report = collect(fixtures, key, send, now)
         ciphertext = recipient.encrypt(json.dumps(report, sort_keys=True).encode())
@@ -214,7 +327,17 @@ def launch(env, send, recipient_factory, now, output):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify-cohort", nargs=2, type=Path, metavar=("PLAN", "COHORT"),
+                        help="verify the original files offline, without credentials or network")
+    args = parser.parse_args()
     try:
+        if args.verify_cohort:
+            plan_path, cohort_path = args.verify_cohort
+            plan, _ = parse_plan(plan_path.read_bytes())
+            verify_cohort(plan, cohort_path.read_bytes())
+            print("PILOT_COHORT_VERIFIED")
+            return 0
         complete = launch(os.environ, request, Recipient, lambda: datetime.now(timezone.utc), OUTPUT)
     except PilotError as error:
         print(str(error))

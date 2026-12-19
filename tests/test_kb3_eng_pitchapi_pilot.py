@@ -1,12 +1,15 @@
 import base64
 import hashlib
+import io
 import json
 import os
 import shutil
 import subprocess
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from contextlib import redirect_stdout
+from copy import deepcopy
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -14,22 +17,50 @@ from scripts import kb3_eng_pitchapi_pilot as pilot
 
 
 NOW = datetime(2026, 12, 19, 12, tzinfo=timezone.utc)
+
+
+def json_bytes(value):
+    return json.dumps(value).encode()
+
+
+COHORT = {"cohort_id": pilot.COHORT_ID, "matches": [
+    {"match_id": f"m_{season_index * 380 + index:06}", "season": season,
+     "home_team_id": "t_111111", "away_team_id": "t_222222",
+     "kickoff_utc": (datetime(2023 + season_index, 8, 1, tzinfo=timezone.utc)
+                     + timedelta(hours=index)).isoformat()}
+    for season_index, season in enumerate(pilot.SEASONS)
+    for index in range(380)
+]}
 FIXTURES = [
-    {"match_id": f"m_{index:06}", "season": pilot.SEASONS[index % 3],
-     "home_team_id": "t_111111", "away_team_id": "t_222222"}
-    for index in range(18)
+    dict(COHORT["matches"][offset + index], chronological_rank_in_season=index + 1,
+         season_stratum=stratum)
+    for offset in range(0, 1140, 380)
+    for index, stratum in ((0, "early"), (1, "early"), (189, "middle"), (190, "middle"),
+                           (378, "late"), (379, "late"))
 ]
-PLAN = {"plan_id": pilot.PLAN_ID, "league": "ENG", "max_http_attempts": 36, "fixtures": FIXTURES}
+PLAN = {
+    "cohort_id": pilot.COHORT_ID, "cohort_sha256": hashlib.sha256(json_bytes(COHORT)).hexdigest(),
+    "match_count": 18, "matches": FIXTURES, "matches_per_season": dict.fromkeys(pilot.SEASONS, 6),
+    "http_attempt_limit_total": 36, "http_attempt_limit_per_slot": 1, "http_attempts_executed": 0,
+    "planned_http_attempts": [
+        {"match_id": row["match_id"], "method": "GET", "provider_operation": operation, "slot": slot}
+        for row in reversed(FIXTURES)
+        for slot, operation in enumerate(("stats", "shots"), start=1)
+    ],
+    "automatic_retries_enabled": False, "http_redirects_enabled": False, "additional_cards_fetch_enabled": False,
+    "stage_receipt_sha256": "a" * 64, "status": "planned", "schema": 1,
+    "selection_rule": "six in each historical season", "stop_on_http_status": [401, 403, 429],
+}
 APPROVAL = {
     "route": "GET_MATCH_STATS_ALL", "used_http_attempts": 0, "max_http_attempts": 36,
     "max_additional_eur": 0, "pitchapi_included_without_overage": True,
     "github_runner_and_artifact_at_zero_cost": True, "expires_utc": "2026-12-19T13:00:00Z",
-    "recipient_fingerprint": "A" * 40,
+    "recipient_fingerprint": "A" * 40, "cohort_sha256": PLAN["cohort_sha256"],
 }
 
 
 def encoded(plan):
-    raw = json.dumps(plan).encode()
+    raw = json_bytes(plan)
     return base64.b64encode(raw).decode(), hashlib.sha256(raw).hexdigest()
 
 
@@ -78,6 +109,7 @@ class OfflinePilotTest(unittest.TestCase):
             return 201, b""
         self.assertTrue(self.reserved)
         self.assertEqual(host, "api.pitchapi.dev")
+        self.assertEqual(method, "GET")
         self.assertEqual(headers["X-API-KEY"], "fake-pitchapi-key")
         self.assertNotIn("Authorization", headers)
         self.assertRegex(path, r"^/v1/matches/m_[0-9]{6}/stats$")
@@ -98,7 +130,10 @@ class OfflinePilotTest(unittest.TestCase):
         self.assertTrue(self.launch())
         calls = self.calls[1:]
         self.assertEqual(len(calls), 18)
-        self.assertEqual(len(set(calls)), 18)
+        self.assertEqual(calls, [
+            ("api.pitchapi.dev", "GET", f"/v1/matches/{row['match_id']}/stats")
+            for row in reversed(FIXTURES)
+        ])
         self.assertEqual(self.report["attempted_http_requests"], 18)
         self.assertEqual(self.report["complete_all_four"], 18)
         self.assertEqual(set(self.report["complete_both_sides_by_field"].values()), {18})
@@ -142,6 +177,7 @@ class OfflinePilotTest(unittest.TestCase):
 
     def test_budget_and_expiry_must_be_separately_approved(self):
         for key, value in (("max_additional_eur", 1), ("used_http_attempts", 1),
+                           ("cohort_sha256", "0" * 64),
                            ("pitchapi_included_without_overage", False),
                            ("github_runner_and_artifact_at_zero_cost", False),
                            ("expires_utc", NOW.isoformat()), ("route", "GET_CARDS")):
@@ -161,10 +197,88 @@ class OfflinePilotTest(unittest.TestCase):
         for invalid in (dict(FIXTURES[0], season="2026/27"), FIXTURES[1],
                         dict(FIXTURES[0], match_id="m_000000/extra")):
             with self.subTest(invalid=invalid):
-                plan, digest = encoded(dict(PLAN, fixtures=[invalid, *FIXTURES[1:]]))
-                with patch.object(pilot, "PLAN_SHA", digest):
-                    with self.assertRaisesRegex(pilot.PilotError, "PLAN_FIXTURE_SCOPE_OR_IDENTITY"):
-                        pilot.parse_plan(plan)
+                self.assert_rejects_plan(dict(PLAN, matches=[invalid, *FIXTURES[1:]]), "MATCH_SCOPE_OR_IDENTITY")
+
+    def assert_rejects_plan(self, plan, code):
+        blob, digest = encoded(plan)
+        self.env["ENG_PILOT_PLAN_B64"] = blob
+        self.env["ENG_PILOT_APPROVAL"] = json.dumps(dict(self.approval, plan_sha256=digest))
+        with patch.object(pilot, "PLAN_SHA", digest):
+            with self.assertRaisesRegex(pilot.PilotError, code):
+                self.launch()
+        self.assertEqual(self.calls, [])
+
+    def test_requires_six_real_rows_in_each_historical_season(self):
+        invalid = dict(FIXTURES[0], season=pilot.SEASONS[1])
+        self.assert_rejects_plan(dict(PLAN, matches=[invalid, *FIXTURES[1:]]), "MATCHES_PER_SEASON_INVALID")
+
+    def test_rejects_unapproved_request_plan_before_reservation(self):
+        for field, value, code in (
+            ("method", "POST", "PLAN_HTTP_ATTEMPT_INVALID"),
+            ("match_id", "m_999999", "PLAN_HTTP_ATTEMPT_INVALID"),
+            ("provider_operation", "cards", "PLAN_HTTP_ATTEMPT_INVALID"),
+            ("provider_operation", "shots", "PLAN_HTTP_ATTEMPT_DUPLICATE"),
+            ("slot", 2, "PLAN_HTTP_ATTEMPT_DUPLICATE"),
+        ):
+            with self.subTest(field=field, value=value):
+                attempts = PLAN["planned_http_attempts"]
+                changed = dict(attempts[0], **{field: value})
+                self.assert_rejects_plan(dict(PLAN, planned_http_attempts=[changed, *attempts[1:]]), code)
+        self.assert_rejects_plan(dict(PLAN, planned_http_attempts=[]), "PLAN_HTTP_ATTEMPT_COUNT")
+
+    def test_rejects_unsafe_request_policy_before_reservation(self):
+        for field, value in (
+            ("http_attempt_limit_total", 37), ("http_attempt_limit_per_slot", 0),
+            ("http_attempts_executed", 1), ("automatic_retries_enabled", True),
+            ("http_redirects_enabled", True), ("additional_cards_fetch_enabled", True),
+        ):
+            with self.subTest(field=field):
+                self.assert_rejects_plan(dict(PLAN, **{field: value}), "PLAN_HTTP_POLICY_INVALID")
+
+    def test_checks_original_cohort_bytes_and_all_pilot_members(self):
+        plan, _ = pilot.parse_plan(base64.b64decode(self.plan))
+        cohort_bytes = json_bytes(COHORT)
+        pilot.verify_cohort(plan, cohort_bytes)
+        with self.assertRaisesRegex(pilot.PilotError, "COHORT_DIGEST_MISMATCH"):
+            pilot.verify_cohort(plan, cohort_bytes + b"\n")
+        for field, value, code in (
+            ("match_id", "m_999999", "COHORT_MATCH_MISMATCH"),
+            ("home_team_id", "t_333333", "COHORT_MATCH_MISMATCH"),
+            ("chronological_rank_in_season", 3, "COHORT_MATCH_RANK_MISMATCH"),
+        ):
+            with self.subTest(field=field):
+                changed = deepcopy(plan)
+                changed["matches"][0][field] = value
+                with self.assertRaisesRegex(pilot.PilotError, code):
+                    pilot.verify_cohort(changed, cohort_bytes)
+
+    def test_verifies_cohort_from_local_files_without_contacting_providers(self):
+        plan_path = self.output.with_name("plan.json")
+        cohort_path = self.output.with_name("cohort.json")
+        plan_bytes = base64.b64decode(self.plan)
+        cohort_bytes = json_bytes(COHORT)
+        plan_path.write_bytes(plan_bytes)
+        cohort_path.write_bytes(cohort_bytes)
+        args = ["pilot", "--verify-cohort", str(plan_path), str(cohort_path)]
+        stdout = io.StringIO()
+        with patch("sys.argv", args), patch.object(pilot, "launch") as launch, redirect_stdout(stdout):
+            self.assertEqual(pilot.main(), 0)
+        launch.assert_not_called()
+        self.assertEqual(stdout.getvalue(), "PILOT_COHORT_VERIFIED\n")
+        self.assertEqual(plan_path.read_bytes(), plan_bytes)
+        self.assertEqual(cohort_path.read_bytes(), cohort_bytes)
+
+    def test_requires_the_full_cohort_and_checks_its_season_counts(self):
+        changed_season = dict(COHORT["matches"][0], season=pilot.SEASONS[1])
+        for matches, code in (
+            (COHORT["matches"][1:], "MATCH_COUNT_INVALID"),
+            ([changed_season, *COHORT["matches"][1:]], "MATCHES_PER_SEASON_INVALID"),
+        ):
+            with self.subTest(code=code):
+                raw = json_bytes(dict(COHORT, matches=matches))
+                plan = dict(PLAN, cohort_sha256=hashlib.sha256(raw).hexdigest())
+                with self.assertRaisesRegex(pilot.PilotError, code):
+                    pilot.verify_cohort(plan, raw)
 
     def test_field_completeness_excludes_missing_conflicting_and_card_values(self):
         items = [{"key": "fouls", "home": 0, "away": "4"},
