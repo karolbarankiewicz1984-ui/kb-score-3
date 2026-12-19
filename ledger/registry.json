@@ -3,7 +3,17 @@
   "audit": [],
   "models": {
     "1b12c7d6201ebcdb32cde3cc0c46ef1a0ba0cf53dc1d3fced3a4a40ac4440be2": {
-      "freezes": {},
+      "freezes": {
+        "be84461064f2a1691620a64496acef3d4176e906686cda8299fc6d6311103638": {
+          "at": "2026-12-19T12:32:59.467707Z",
+          "pin": "ac652bd800ce1d0eb6e58db886458da92ebdbad801665be4c72e68f63750b40a",
+          "proof": {
+            "artifact_id": 17310105613,
+            "artifact_sha256": "8bfc97976923baeb03cb592bb37697b080f1d7a9c7f1168ccc053a7cc2b50217",
+            "host_created_at_utc": "2026-12-19T12:33:00.000000Z"
+          }
+        }
+      },
       "review": {
         "candidate": "1b12c7d6201ebcdb32cde3cc0c46ef1a0ba0cf53dc1d3fced3a4a40ac4440be2",
         "compared_to": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1",
@@ -34,7 +44,7 @@
         }
       },
       "settlements": {},
-      "status": "STAGED"
+      "status": "SHADOW"
     },
     "5679952ddf2233ed0e6522e2d49967a68da85693abb8a7f4df3060bf3eea5ec1": {
       "freezes": {
@@ -972,6 +982,15 @@
             "artifact_id": 15939479855,
             "artifact_sha256": "a31dcb241fe17b47a6d43ef466a04259d04f31065a407eaf0be77ae9d90679cb",
             "host_created_at_utc": "2026-12-05T15:48:47.000000Z"
+          }
+        },
+        "be84461064f2a1691620a64496acef3d4176e906686cda8299fc6d6311103638": {
+          "at": "2026-12-19T12:32:59.467707Z",
+          "pin": "da7b250cea7e02964b175285703f8bdc54f2599a4b3461399410b2dd568a0796",
+          "proof": {
+            "artifact_id": 17310105613,
+            "artifact_sha256": "8bfc97976923baeb03cb592bb37697b080f1d7a9c7f1168ccc053a7cc2b50217",
+            "host_created_at_utc": "2026-12-19T12:33:00.000000Z"
           }
         },
         "c025d4f707def5fd191ff232e2585c324582ef0cf7db040a7c52952676b49151": {
