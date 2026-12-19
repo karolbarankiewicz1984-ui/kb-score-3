@@ -1375,21 +1375,21 @@
         "candidate": "5679952ddf2233ed0e6522e2d49967a68da85693abb8a7f4df3060bf3eea5ec1",
         "compared_to": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1",
         "coverage": 1.0,
-        "eligible_settled_parents": 90,
+        "eligible_settled_parents": 97,
         "horizon": "EARLY_90MIN_OR_MORE",
         "market": "1X2_90MIN",
-        "matched_sha256": "15e4df3fd1df8ea37b38682446405be10754d973962e3bd5a53a6dbfa2e509a2",
-        "paired": 90,
+        "matched_sha256": "3f21da4c69f7499bfc1437982df95409289d2e18f6123c38359ded561ac09690",
+        "paired": 97,
         "paired_ci": {
           "brier_sum3": {
             "ci95": null,
-            "n": 90,
+            "n": 97,
             "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
             "week_blocks": 3
           },
           "log_loss": {
             "ci95": null,
-            "n": 90,
+            "n": 97,
             "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
             "week_blocks": 3
           }
@@ -1397,42 +1397,42 @@
         "recommendation": "KEEP_ACTIVE",
         "scores": {
           "active": {
-            "brier_sum3": 0.597887518469034,
-            "log_loss": 1.0009472001382034,
-            "n": 90,
+            "brier_sum3": 0.5896928004112176,
+            "log_loss": 0.9897478590783219,
+            "n": 97,
             "reliability_top1": [
               {
                 "bin": 3,
-                "count": 19,
-                "mean_confidence": 0.39119807712525756,
-                "observed_top1_accuracy": 0.3684210526315789
+                "count": 20,
+                "mean_confidence": 0.3915666433338862,
+                "observed_top1_accuracy": 0.4
               },
               {
                 "bin": 4,
-                "count": 48,
-                "mean_confidence": 0.4416291652158177,
-                "observed_top1_accuracy": 0.4375
+                "count": 52,
+                "mean_confidence": 0.440603078951094,
+                "observed_top1_accuracy": 0.46153846153846156
               },
               {
                 "bin": 5,
-                "count": 17,
-                "mean_confidence": 0.5356639415934349,
-                "observed_top1_accuracy": 0.7058823529411765
+                "count": 18,
+                "mean_confidence": 0.5375520048605501,
+                "observed_top1_accuracy": 0.7222222222222222
               },
               {
                 "bin": 6,
-                "count": 6,
-                "mean_confidence": 0.6327624719143521,
-                "observed_top1_accuracy": 0.8333333333333334
+                "count": 7,
+                "mean_confidence": 0.6323621033784504,
+                "observed_top1_accuracy": 0.8571428571428571
               }
             ],
-            "top1_accuracy": 0.5,
-            "top1_ece_10bins": 0.05253446174627376
+            "top1_accuracy": 0.5257731958762887,
+            "top1_ece_10bins": 0.0634519197600653
           },
           "candidate": {
-            "brier_sum3": 0.5906200064913555,
-            "log_loss": 0.9901800908841916,
-            "n": 90,
+            "brier_sum3": 0.579209399473603,
+            "log_loss": 0.97461818614234,
+            "n": 97,
             "reliability_top1": [
               {
                 "bin": 3,
@@ -1442,9 +1442,9 @@
               },
               {
                 "bin": 4,
-                "count": 47,
-                "mean_confidence": 0.44358886954281596,
-                "observed_top1_accuracy": 0.40425531914893614
+                "count": 52,
+                "mean_confidence": 0.4451787962223022,
+                "observed_top1_accuracy": 0.4423076923076923
               },
               {
                 "bin": 5,
@@ -1454,19 +1454,19 @@
               },
               {
                 "bin": 6,
-                "count": 13,
-                "mean_confidence": 0.6356959881775002,
-                "observed_top1_accuracy": 0.7692307692307693
+                "count": 14,
+                "mean_confidence": 0.6379795469831031,
+                "observed_top1_accuracy": 0.7857142857142857
               },
               {
                 "bin": 7,
-                "count": 6,
-                "mean_confidence": 0.7449476574694928,
-                "observed_top1_accuracy": 0.8333333333333334
+                "count": 7,
+                "mean_confidence": 0.744517524633918,
+                "observed_top1_accuracy": 0.8571428571428571
               }
             ],
-            "top1_accuracy": 0.5,
-            "top1_ece_10bins": 0.06537713454257221
+            "top1_accuracy": 0.5257731958762887,
+            "top1_ece_10bins": 0.04922639283301497
           }
         }
       },
@@ -1488,6 +1488,12 @@
           "outcome_pin": "ab3fb37475b168f13eaa1e5a599c217d098a8fad9eb2b7495fad11d33a8ac358",
           "parent_proof": "d8e8722576f9902f141a926d4dda2e78455ef161c9ed276eb287265ca70e8f37",
           "settlement": "9751bfd3554abe55468a9220daae3383916c15a305ca220bd9263e04abfd16b3"
+        },
+        "0543eefbb0b44edfb50c8a2c7ecf96ae45cca9b4905c9d00fee806a389f60fde": {
+          "forecast_pin": "ed13415d7bd279f9f73cb736c2d07b1cce276705531339bde036b71f01b25cad",
+          "outcome_pin": "ad07b1794b7c147e02d0c66fb091a3607bf240bab8143c66780eafffb7be4920",
+          "parent_proof": "322be1e11f8ddfdd309940196fdfa95cf4bb5271db1ebb3ab689aafdac3c3507",
+          "settlement": "8f58d1f06dcd1ddbfb1702206cfb7c8cc70c1bfe012bef5ec1b33e9bb78e6444"
         },
         "05b97a299635667ee72f520a4cd17e9d4c7b43d7e14fd432f7192e8bf6ec528b": {
           "forecast_pin": "08541f1d7ae0adeb0040888e82a51ea53055bd2d5c6fb8302ddba2a5ef43c0e8",
@@ -1542,6 +1548,12 @@
           "outcome_pin": "a619f12bc9007d54b6b59692678a11dfc884ea9071d6fc74a8ee1b36b37711d1",
           "parent_proof": "6d33c82c2590dcbb0f75a16ff88f709c665b49758c1f23e9258ece524827e702",
           "settlement": "19dd8e04390eb51b7353a0731dc98f5759924f5252c105b52a757f6e9ed61fb5"
+        },
+        "1a293b00a521c919c8288c6e736112288054b66a014f3b34c53179bdb52a9459": {
+          "forecast_pin": "5b0f9c22ace507e7d3952854d622fc2fb2d4023004038944e7b092a55ababf3b",
+          "outcome_pin": "8326334c0152b579acf4f5f09361fe83932128d604997b033112bd8e546d2d7c",
+          "parent_proof": "59e656e64fea5e304d9d9a6282b878e503ee829db67afcd6a1cf6ae2fb742646",
+          "settlement": "c3f0d957d0f91a8cd9e238c8dbbe44df5e9dada3cd321b1eee0b2fe1a236cd83"
         },
         "1a339c2d5cd091d61b0a6892a2ab3be4cf596df83fba20cd16ca54ef90d74589": {
           "forecast_pin": "be7e4e203167c57fae28f8e085ad0cb157b683f43829a10e0b92cba2f69e1301",
@@ -1615,6 +1627,12 @@
           "parent_proof": "0a6ae6c128f5927ffce8ecff269c35c7cc9b0ec90749cc136464c2043dc1bf5d",
           "settlement": "47052dc31a8375449eda9ef2ad0a776cc2b426a136ceb1cdcb5521fb840a24b2"
         },
+        "404cbf2cf2c0e3eddd6271a00b8d26b92fd914e035867bb10e80e6ccd5c4ac99": {
+          "forecast_pin": "74cb6dc4eb416dba4aeedef69bcd58ae9841bd60756498462737600f1cef31d6",
+          "outcome_pin": "1c80fa5453a5e12f2ceda68f2237674750dc85cc9b7d2c28836b067f177af39b",
+          "parent_proof": "54fe5ca3b1826a0d6f7edaea2966ed7c32685c7482191a74ba6cdad6c2a782fb",
+          "settlement": "cb209090273e8b14ac07e2ed2dc7ba6dcc9c523b09955f2fec2a391ac86397ce"
+        },
         "42902eff68358c1cb7a0b6aa3b259779f5da0b822339b5f10888d031297458b2": {
           "forecast_pin": "b57d110e3e6ca1e28659614d2d2e1b90581a6cad7082faacbbdf42c7a335fb76",
           "outcome_pin": "e0d5eeca5080c10dc400da91a529d08789424b38a1d11f2121d7624d3741edbb",
@@ -1668,6 +1686,12 @@
           "outcome_pin": "3417666b8c58398b0e86b07437f5e0e9a433ccf4b227a71a3a56d34da8162310",
           "parent_proof": "d0ccfdefdcc7b7e4b2093e17c1c3b4c04e7274e71e4986c0de793078c8e187e2",
           "settlement": "0bf7a06a77778fa55fe03d4f66680cd10e86a2c6f7d8865f56e955e10fb56806"
+        },
+        "5a49db2dcad327fd22657a918279a11204f4b04fbd4abdd768ddc44044222174": {
+          "forecast_pin": "5a0ab52e59ccc39f803dc3cd11a82b2cea10fc7f22ee7fedb0996d719dbe712b",
+          "outcome_pin": "0970f84335e2bb3855affeb2beeb07bf7c852966eb6512bf2d8a7e0db1245060",
+          "parent_proof": "54f189f3418177f5698f7faf24631bd25e6b657b0a9b6cf44c2f97094374e1ed",
+          "settlement": "47794c0aa3056fa924c06b77ce02e2eb6a7c30da01bc63105160cf31418eb943"
         },
         "5bc009407f87fd263e0ff3f807a545e9ca4b381577928d976b2c0d4741bfa35b": {
           "forecast_pin": "b1621b1961069bf34ea0688456cc756acae61e96a272e9f489e429052b9de5d4",
@@ -1777,6 +1801,12 @@
           "parent_proof": "b587a68e75a4b5fa626cd3a688fe2cb0f74a40d6cda0e9ebdfe1683ca881022f",
           "settlement": "f9935d5e662d731049202b730916be69ada20defda66046ec7039038bfe90f15"
         },
+        "9b2a72ccaf7eccf186978cedff77e12b12ee19932c93fc01bfeda57ddd13c22f": {
+          "forecast_pin": "e81d677aac2611f25413cdbfb6a1effbf40b0d5fdccf35a912f2648a67382ce1",
+          "outcome_pin": "1b6a660823dc2016cabeecfb21ce77132ba135d4aed7866bbee0750ad14a58d3",
+          "parent_proof": "b4d7855c7c77e6fdbdd8ab704666067d79807d596ba9f56c18471317257219a8",
+          "settlement": "387061e7183dd7d4de25ddcb2dfd6e29ce3b92f301c3cfdfe41ce031c5309287"
+        },
         "9cedcfa4910f4a7d7b8d0fafd2b070074d0bcf2ded9144bb0871fac1bc492f64": {
           "forecast_pin": "c756d4c24c40ce4ea0a2d31285dee54302a9e638f6dd4dd1a876d832e4f97d53",
           "outcome_pin": "be413603487ebfbefd92f37b941eb82eba5a59526253395b0e9f0f29173c76f3",
@@ -1824,6 +1854,12 @@
           "outcome_pin": "0a07c1feea6615c2ba75190c51850f7952b510009031bd49253189130f87566c",
           "parent_proof": "67af6fed8bfaa100c35cc54e18f348a5c3c65b0fe771a4f6554398de94bd0b8a",
           "settlement": "72e83ecb81ea559ef0576d14b5f954aa7c270a74df9077b752ca98ba3b9e908d"
+        },
+        "aed7bf9dcec9fb6920915b4843a51de3cade6f053596143a0d47d9dac5d8eb5d": {
+          "forecast_pin": "5856c2a4a48ca2e44161515cb2cc976a1814a4f0d0468367e4740dbf8a1daf82",
+          "outcome_pin": "4a75d4c4f53f9ce9f31a4864bf3eba276a6503ca8c438087242058592e08a113",
+          "parent_proof": "3afe5d1c4ac8f1a95e45e12766a63d6c9af8ca1569ead1a5f194021e5a9f99a1",
+          "settlement": "9b4067840548943c22d845c371c45779f31c009b33fb13d296aba820c44e9e0d"
         },
         "aefa13f1d0add79c3e026aedac3a135e2eda89a5b574181e4239854eb7fcc3f2": {
           "forecast_pin": "69bdb06c7504f83478dbf338663b5f8ab776d09276da4a0286df957fbb931d49",
@@ -1956,6 +1992,12 @@
           "outcome_pin": "e12c3598c4230a8693403d8fb655c5a088ea5139febb0a9692ce73cbe23115a6",
           "parent_proof": "4f879a4ff6defdeb1db923d91c285300176bf7ec1ba7b2eec010b9408550e6b8",
           "settlement": "22b6a093c8d719bcb8fc8a7a3977fc21b97125aa4f610de64db7d5d41dd80fc3"
+        },
+        "e11401f560b41a365f2615633f61752eb07a9f3eab6211122808249e6083892e": {
+          "forecast_pin": "079af6c576a62ecdeff11160d2d27c2c9ac9942a638b166197bd26d90ec221a6",
+          "outcome_pin": "e7bd1d66c533c8f4a33876d5bf6256d9f6e026c0cdd29dfdf04ec4b0ff8ec50a",
+          "parent_proof": "52a2694e8c30e41b710559026beacfd2fc75f7d088e5d5376cfe7b05f9780ab4",
+          "settlement": "5dd3bf8b631605f569f601351d6bcc85620b940e514402301ccbb565d4067cc0"
         },
         "e60042c367be48f044eaa6dc022161de510fd3b191bbe1b907334ac92bd0cdd5": {
           "forecast_pin": "74463700e0f9a17cbc200b9fa59516be28ecfb6a379bc5697d753d4aa5bbce6c",
