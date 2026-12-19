@@ -7,6 +7,14 @@ on:
         description: SHA-256 of the separately approved ENG pilot plan
         required: true
         type: string
+      phase:
+        description: Collection phase (pilot is already reserved after use)
+        required: true
+        type: choice
+        default: pilot
+        options:
+          - pilot
+          - diagnostic
 
 permissions: {}
 
@@ -21,6 +29,7 @@ jobs:
       github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
       github.actor == 'karolbarankiewicz1984-ui' &&
       github.triggering_actor == 'karolbarankiewicz1984-ui' &&
+      (inputs.phase == 'pilot' || inputs.phase == 'diagnostic') &&
       inputs.plan_sha256 == '2367e6bcd31a4cb4b7e8741bdfa9f60a5d5c99fba6f59cdd2b9936ed33ce425e'
     environment: eng-pitchapi-pilot-v1
     permissions:
@@ -42,7 +51,13 @@ jobs:
           ENG_PILOT_PLAN_B64: ${{ secrets.ENG_PILOT_PLAN_B64 }}
           ENG_PILOT_APPROVAL: ${{ secrets.ENG_PILOT_APPROVAL }}
           ENG_PILOT_RECIPIENT: ${{ secrets.ENG_PILOT_RECIPIENT }}
-        run: python3 -I scripts/kb3_eng_pitchapi_pilot.py
+          ENG_PHASE: ${{ inputs.phase }}
+        run: |
+          if [ "$ENG_PHASE" = diagnostic ]; then
+            python3 -I scripts/kb3_eng_pitchapi_pilot.py --diagnostic
+          else
+            python3 -I scripts/kb3_eng_pitchapi_pilot.py
+          fi
 
       - name: Upload ciphertext only
         if: ${{ !cancelled() && hashFiles('eng-pitchapi-pilot.json.gpg') != '' }}
