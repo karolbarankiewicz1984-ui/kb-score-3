@@ -753,6 +753,12 @@ Jeżeli odzysk nie wystarczy, przygotować osobny izolowany **plan/pilot Soccer 
 
 - **Odbiór UserLAnd 18.12.2026, 20:57 CET:** kontrola obecności zakończona `ENG_METADATA_DIRECTORY_MISSING`. Nie ma podstaw do uruchomienia planera #238 z domyślną ścieżką. Nie jest to dowód braku innych kopii statystyk. Następne zadanie: odzyskać dokładną listę audytu i przygotować narzędzie odbioru metadanych wyłącznie ze wskazanych, zatwierdzonych źródeł oraz offline adapter pilota R11d/R11f (wspólna księga limitów; maks. 9 prób dopiero po osobnej zgodzie). Jeśli brak dowodu rozłączności lub mapowania, zwrócić konkretną blokadę, nie tworzyć pozornego manifestu. Bez zapytań API, odczytu TEST, treningu i zmian produkcyjnych.
 
+### ENG — korekta walidacji planu PitchAPI w drafcie #239 (19.12.2026 UTC)
+
+- Diagnostyka właściciela w UserLAnd potwierdziła 18 unikatowych meczów planu (6 na sezon) i 1140 unikatowych meczów kohorty (380 na sezon), poprawne identyfikatory oraz różne drużyny w każdym meczu. Przyczyną `MATCH_SCOPE_OR_IDENTITY` na `da8800b` był format sezonów. Walidator odczytuje `2023-24`, `2024-25` i `2025-26` oraz po 18 wpisów `matches.stats` i `matches.shots`. [Draft PR #239](https://github.com/karolbarankiewicz1984-ui/kb-score-3/pull/239)
+- **Testy lokalne 17/17 PASS.** Sprawdzono potwierdzony format na danych syntetycznych, weryfikację plików po SHA-256, odrzucenie sezonu ENG TEST, 18 symulowanych odczytów `stats` oraz zatrzymanie po błędzie. Oryginały planu i kohorty oraz ich przypięcia SHA-256 zachowano. Limit pilota to 18 odczytów `stats`, 0 odczytów `shots`, 0 ponowień i 0 dodatkowych odczytów kartek.
+- **Stan odbioru: oczekuje na `PILOT_COHORT_VERIFIED` na oryginalnych plikach w UserLAnd.** W tej sesji wykonano 0 rzeczywistych zapytań API i 0 uruchomień workflow. Zmiana trafia do draftu bez wdrożenia. Wymogi rozłączności z chronionym ENG TEST i osobnego odbioru uruchomienia pilota obowiązują. [Instrukcja weryfikacji offline](KB3_ENG_PITCHAPI_PILOT_USERLAND.md)
+
 ## Aktualizacja 16.12.2026 — dostęp Soccer Data Pro i kierunek lokalny
 
 - Właściciel poinformował, że ma dostęp API do **Soccer Data Pro**. Nie kupować kolejnej subskrypcji ani generować nowego klucza bez potrzeby. Plan i rzeczywiste limity jeszcze niezweryfikowane; autoryzacja potwierdzona (R11a); żadnego klucza nie pozyskano do czatu ani repozytorium.

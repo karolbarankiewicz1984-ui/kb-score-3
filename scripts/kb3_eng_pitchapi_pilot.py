@@ -22,15 +22,17 @@ COHORT_MATCHES_PER_SEASON = 380
 PILOT_MATCHES_PER_SEASON = 6
 MATCH_COUNT = 18
 MAX_ATTEMPTS = 36
-SEASONS = ("2023/24", "2024/25", "2025/26")
+SEASONS = ("2023-24", "2024-25", "2025-26")
 MATCH_ID = re.compile(r"m_[A-Za-z0-9]{6}")
 TEAM_ID = re.compile(r"t_[A-Za-z0-9]{6}")
 MATCH_FIELDS = {"match_id", "home_team_id", "away_team_id", "season", "kickoff_utc"}
 PROVIDER_OPERATIONS = {
+    "matches.stats": "stats",
     "stats": "stats",
     "match_stats": "stats",
     "get_match_stats": "stats",
     "get_match_stats_all": "stats",
+    "matches.shots": "shots",
     "shots": "shots",
     "match_shots": "shots",
     "get_match_shots": "shots",

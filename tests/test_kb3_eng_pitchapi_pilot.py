@@ -17,6 +17,8 @@ from scripts import kb3_eng_pitchapi_pilot as pilot
 
 
 NOW = datetime(2026, 12, 19, 12, tzinfo=timezone.utc)
+# Keep the UserLAnd input format independent of the validator's allowlists.
+USERLAND_SEASONS = ("2023-24", "2024-25", "2025-26")
 
 
 def json_bytes(value):
@@ -28,7 +30,7 @@ COHORT = {"cohort_id": pilot.COHORT_ID, "matches": [
      "home_team_id": "t_111111", "away_team_id": "t_222222",
      "kickoff_utc": (datetime(2023 + season_index, 8, 1, tzinfo=timezone.utc)
                      + timedelta(hours=index)).isoformat()}
-    for season_index, season in enumerate(pilot.SEASONS)
+    for season_index, season in enumerate(USERLAND_SEASONS)
     for index in range(380)
 ]}
 FIXTURES = [
@@ -40,12 +42,12 @@ FIXTURES = [
 ]
 PLAN = {
     "cohort_id": pilot.COHORT_ID, "cohort_sha256": hashlib.sha256(json_bytes(COHORT)).hexdigest(),
-    "match_count": 18, "matches": FIXTURES, "matches_per_season": dict.fromkeys(pilot.SEASONS, 6),
+    "match_count": 18, "matches": FIXTURES, "matches_per_season": dict.fromkeys(USERLAND_SEASONS, 6),
     "http_attempt_limit_total": 36, "http_attempt_limit_per_slot": 1, "http_attempts_executed": 0,
     "planned_http_attempts": [
         {"match_id": row["match_id"], "method": "GET", "provider_operation": operation, "slot": slot}
         for row in reversed(FIXTURES)
-        for slot, operation in enumerate(("stats", "shots"), start=1)
+        for slot, operation in enumerate(("matches.stats", "matches.shots"), start=1)
     ],
     "automatic_retries_enabled": False, "http_redirects_enabled": False, "additional_cards_fetch_enabled": False,
     "stage_receipt_sha256": "a" * 64, "status": "planned", "schema": 1,
@@ -194,7 +196,8 @@ class OfflinePilotTest(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
     def test_rejects_protected_season_duplicate_match_and_out_of_scope_ids(self):
-        for invalid in (dict(FIXTURES[0], season="2026/27"), FIXTURES[1],
+        for invalid in (dict(FIXTURES[0], season="2026-27"), dict(FIXTURES[0], season="2026/27"),
+                        FIXTURES[1], dict(FIXTURES[0], away_team_id=FIXTURES[0]["home_team_id"]),
                         dict(FIXTURES[0], match_id="m_000000/extra")):
             with self.subTest(invalid=invalid):
                 self.assert_rejects_plan(dict(PLAN, matches=[invalid, *FIXTURES[1:]]), "MATCH_SCOPE_OR_IDENTITY")
@@ -209,14 +212,15 @@ class OfflinePilotTest(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
     def test_requires_six_real_rows_in_each_historical_season(self):
-        invalid = dict(FIXTURES[0], season=pilot.SEASONS[1])
+        invalid = dict(FIXTURES[0], season="2024-25")
         self.assert_rejects_plan(dict(PLAN, matches=[invalid, *FIXTURES[1:]]), "MATCHES_PER_SEASON_INVALID")
 
     def test_rejects_unapproved_request_plan_before_reservation(self):
         for field, value, code in (
             ("method", "POST", "PLAN_HTTP_ATTEMPT_INVALID"),
             ("match_id", "m_999999", "PLAN_HTTP_ATTEMPT_INVALID"),
-            ("provider_operation", "cards", "PLAN_HTTP_ATTEMPT_INVALID"),
+            ("provider_operation", "matches.cards", "PLAN_HTTP_ATTEMPT_INVALID"),
+            ("provider_operation", "matches.shots", "PLAN_HTTP_ATTEMPT_DUPLICATE"),
             ("provider_operation", "shots", "PLAN_HTTP_ATTEMPT_DUPLICATE"),
             ("slot", 2, "PLAN_HTTP_ATTEMPT_DUPLICATE"),
         ):
@@ -261,18 +265,22 @@ class OfflinePilotTest(unittest.TestCase):
         cohort_path.write_bytes(cohort_bytes)
         args = ["pilot", "--verify-cohort", str(plan_path), str(cohort_path)]
         stdout = io.StringIO()
-        with patch("sys.argv", args), patch.object(pilot, "launch") as launch, redirect_stdout(stdout):
-            self.assertEqual(pilot.main(), 0)
+        with (patch("sys.argv", args), patch.object(pilot, "launch") as launch,
+              patch.object(pilot, "request") as request, redirect_stdout(stdout)):
+            self.assertEqual(pilot.main(), 0, stdout.getvalue())
         launch.assert_not_called()
+        request.assert_not_called()
         self.assertEqual(stdout.getvalue(), "PILOT_COHORT_VERIFIED\n")
         self.assertEqual(plan_path.read_bytes(), plan_bytes)
         self.assertEqual(cohort_path.read_bytes(), cohort_bytes)
 
     def test_requires_the_full_cohort_and_checks_its_season_counts(self):
-        changed_season = dict(COHORT["matches"][0], season=pilot.SEASONS[1])
+        changed_season = dict(COHORT["matches"][0], season="2024-25")
+        protected = dict(COHORT["matches"][0], season="2026-27")
         for matches, code in (
             (COHORT["matches"][1:], "MATCH_COUNT_INVALID"),
             ([changed_season, *COHORT["matches"][1:]], "MATCHES_PER_SEASON_INVALID"),
+            ([protected, *COHORT["matches"][1:]], "MATCH_SCOPE_OR_IDENTITY"),
         ):
             with self.subTest(code=code):
                 raw = json_bytes(dict(COHORT, matches=matches))
