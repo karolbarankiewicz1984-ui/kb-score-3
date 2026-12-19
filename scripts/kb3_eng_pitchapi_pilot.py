@@ -5,6 +5,7 @@ import base64
 import hashlib
 import http.client
 import json
+import math
 import os
 import re
 import subprocess
@@ -19,6 +20,9 @@ PLAN_SHA = "2367e6bcd31a4cb4b7e8741bdfa9f60a5d5c99fba6f59cdd2b9936ed33ce425e"
 REPO = "karolbarankiewicz1984-ui/kb-score-3"
 OWNER = "karolbarankiewicz1984-ui"
 MARKER = "refs/tags/kb3-eng-hist-2023-2026-retro-v1-reserved"
+DIAGNOSTIC_MARKER = "refs/tags/kb3-eng-hist-2023-2026-retro-v1-shots-diagnostic-reserved"
+DIAGNOSTIC_COUNT = 3
+PRIOR_PILOT_RUN = 50545888491
 COHORT_MATCHES_PER_SEASON = 380
 PILOT_MATCHES_PER_SEASON = 6
 MATCH_COUNT = 18
@@ -179,17 +183,20 @@ def verify_cohort(plan, raw):
                 "COHORT_MATCH_RANK_MISMATCH")
 
 
-def parse_approval(raw, now, cohort_sha256):
+def parse_approval(raw, now, cohort_sha256, diagnostic=False):
     approval = json.loads(raw, object_pairs_hook=unique_object)
     require(approval["plan_sha256"] == PLAN_SHA and approval.get("cohort_sha256") == cohort_sha256
-            and approval["route"] == "GET_MATCH_STATS_ALL"
+            and approval["route"] == ("GET_MATCH_STATS_DIAGNOSTIC" if diagnostic else "GET_MATCH_STATS_ALL")
             and type(approval["used_http_attempts"]) is int and approval["used_http_attempts"] == 0
             and type(approval.get("max_http_attempts")) is int,
             "APPROVAL_SCOPE_MISMATCH")
     # The original frozen plan contains 36 slots, but this adapter only executes its 18 stats slots.
     # An explicit owner cost acceptance does not assert that provider or GitHub charges are zero.
+    if diagnostic:
+        require(approval.get("prior_pilot_run_id") == PRIOR_PILOT_RUN and
+                approval.get("cost_policy") == "owner_accepts_possible_cost", "DIAGNOSTIC_APPROVAL_MISSING")
     if approval.get("cost_policy") == "owner_accepts_possible_cost":
-        require(approval["max_http_attempts"] == MATCH_COUNT
+        require(approval["max_http_attempts"] == (DIAGNOSTIC_COUNT if diagnostic else MATCH_COUNT)
                 and all(field not in approval for field in ("max_additional_eur",
                     "pitchapi_included_without_overage", "github_runner_and_artifact_at_zero_cost")),
                 "APPROVAL_COST_POLICY_INVALID")
@@ -222,7 +229,7 @@ def request(host, method, path, headers, body=None):
         connection.close()
 
 
-def reserve_once(token, sha, send):
+def reserve_once(token, sha, send, marker=MARKER):
     # POST for a new ref is atomic. Every response other than 201, including
     # an ambiguous timeout after a successful creation, denies collection.
     status, _ = send("api.github.com", "POST", f"/repos/{REPO}/git/refs", {
@@ -230,11 +237,27 @@ def reserve_once(token, sha, send):
         "Accept": "application/vnd.github+json",
         "Content-Type": "application/json",
         "User-Agent": "kb3-eng-pilot",
-    }, json.dumps({"ref": MARKER, "sha": sha}).encode())
+    }, json.dumps({"ref": marker, "sha": sha}).encode())
     require(status == 201, "PILOT_RESERVATION_DENIED_OR_ALREADY_EXISTS")
 
 
-def parse_counts(raw, fixture):
+def parse_count(value):
+    """Match the historical count parser: integral decimals and agreeing duplicates only."""
+    if type(value) is int:
+        n = value
+    elif type(value) is float and math.isfinite(value) and value.is_integer():
+        n = int(value)
+    elif type(value) is str and re.fullmatch(r"(?:[0-9]+(?:\.0*)?|\.0+)", value.strip()):
+        integer = value.strip().split(".", 1)[0].lstrip("0") or "0"
+        if len(integer) > 6:
+            return None
+        n = int(integer)
+    else:
+        return None
+    return n if 0 <= n <= 999999 else None
+
+
+def parse_counts(raw, fixture, diagnostic=None):
     outer = json.loads(raw, object_pairs_hook=unique_object)
     require(not outer.get("error") and not outer.get("errors"), "PITCHAPI_REPORTED_ERROR")
     stats = outer.get("data", outer)
@@ -244,26 +267,67 @@ def parse_counts(raw, fixture):
     periods = [p for p in stats["periods"] if p["period"] == "All"]
     require(len(periods) == 1, "STATS_FULL_MATCH_PERIOD_NOT_UNIQUE")
     provider_items = {key: [] for key in FIELDS.values()}
+    inventory = Counter()
     for group in periods[0]["groups"]:
         for item in group["items"]:
-            if item.get("key") in provider_items:
-                provider_items[item["key"]].append(item)
+            key = item.get("key")
+            if isinstance(key, str) and 0 < len(key) <= 120:
+                inventory[key] += 1
+                if key in provider_items:
+                    provider_items[key].append(item)
     counts = {}
+    status = {}
     for field, key in FIELDS.items():
         rows = provider_items[key]
-        if len(rows) == 1:
-            pair = {side: rows[0].get(side) for side in ("home", "away")}
-            if all(type(v) in (str, int) and re.fullmatch(r"[0-9]{1,6}", str(v)) for v in pair.values()):
-                counts[field] = {side: int(value) for side, value in pair.items()}
+        if not rows:
+            status[field] = "FIELD_MISSING"
+            continue
+        pair = {}
+        for side in ("home", "away"):
+            values = [parse_count(row.get(side)) for row in rows]
+            if any(value is None for value in values):
+                status[field] = "VALUE_UNAVAILABLE"
+                break
+            if len(set(values)) != 1:
+                status[field] = "CONFLICTING_DUPLICATE"
+                break
+            pair[side] = values[0]
+        if len(pair) == 2:
+            counts[field] = pair
+            status[field] = "COMPLETE"
+    if "shots_total" in counts and "shots_on_target" in counts:
+        if any(counts["shots_on_target"][side] > counts["shots_total"][side] for side in ("home", "away")):
+            for field in ("shots_total", "shots_on_target"):
+                counts.pop(field)
+                status[field] = "SHOTS_SUBCATEGORY_CONTRADICTION"
+    if diagnostic is not None:
+        def scalar(value):
+            if value is None or type(value) in (bool, int, float):
+                return value if type(value) is not float or math.isfinite(value) else None
+            return value[:100] if type(value) is str else None
+
+        diagnostic.update({
+            "stat_key_occurrences": dict(inventory),
+            "field_status": status,
+            "native_candidates": {
+                field: [{"home": scalar(row.get("home")), "away": scalar(row.get("away")),
+                         "home_type": type(row.get("home")).__name__,
+                         "away_type": type(row.get("away")).__name__}
+                        for row in provider_items[key]]
+                for field, key in FIELDS.items()
+            },
+        })
     return counts
 
 
-def collect(fixtures, key, send, now):
+def collect(fixtures, key, send, now, diagnostic=False):
+    cap = DIAGNOSTIC_COUNT if diagnostic else MATCH_COUNT
+    require(len(fixtures) == cap, "COLLECTION_SCOPE_MISMATCH")
     results = [{"fixture": row["match_id"], "season": row["season"], "state": "not_attempted"}
                for row in fixtures]
     attempts = 0
     for fixture, result in zip(fixtures, results):
-        require(attempts < MATCH_COUNT, "HTTP_ATTEMPT_CAP")
+        require(attempts < cap, "HTTP_ATTEMPT_CAP")
         attempts += 1
         try:
             status, body = send("api.pitchapi.dev", "GET", f"/v1/matches/{fixture['match_id']}/stats", {
@@ -274,7 +338,10 @@ def collect(fixtures, key, send, now):
             if status != 200:
                 result["state"] = "http_error"
                 break
-            result["fields"] = parse_counts(body, fixture)
+            observation = {} if diagnostic else None
+            result["fields"] = parse_counts(body, fixture, observation)
+            if diagnostic:
+                result["diagnostic"] = observation
             result["state"] = "observed"
         except (OSError, http.client.HTTPException, ValueError, TypeError, KeyError, AttributeError):
             result["state"] = "unavailable_or_invalid"
@@ -283,7 +350,8 @@ def collect(fixtures, key, send, now):
     return {
         "plan_id": COHORT_ID,
         "plan_sha256": PLAN_SHA,
-        "expected_matches": MATCH_COUNT,
+        "expected_matches": cap,
+        "phase": "shots_diagnostic" if diagnostic else "pilot",
         "attempted_http_requests": attempts,
         "validated_responses": len(observed),
         "complete_both_sides_by_field": {field: sum(field in row for row in observed) for field in FIELDS},
@@ -315,7 +383,7 @@ class Recipient:
         return self.run(["--trust-model", "always", "--recipient", self.fingerprint, "--encrypt"], raw)
 
 
-def launch(env, send, recipient_factory, now, output):
+def launch(env, send, recipient_factory, now, output, diagnostic=False):
     require(env["GITHUB_REPOSITORY"] == REPO and env["GITHUB_REF"] == "refs/heads/main"
             and env["GITHUB_EVENT_NAME"] == "workflow_dispatch" and env["GITHUB_RUN_ATTEMPT"] == "1"
             and env.get("GITHUB_ACTOR") == OWNER and env.get("GITHUB_TRIGGERING_ACTOR") == OWNER
@@ -323,13 +391,22 @@ def launch(env, send, recipient_factory, now, output):
     key, token = env["PITCHAPI_API_KEY"], env["GH_TOKEN"]
     require(re.fullmatch(r"[!-~]{1,512}", key) and bool(token), "CREDENTIAL_MISSING_OR_INVALID")
     plan, fixtures = parse_plan(base64.b64decode(env["ENG_PILOT_PLAN_B64"], validate=True))
-    fingerprint = parse_approval(env["ENG_PILOT_APPROVAL"], now(), plan["cohort_sha256"])
+    if diagnostic:
+        fixtures = [min((row for row in fixtures if row["season"] == season),
+                        key=lambda row: row["chronological_rank_in_season"]) for season in SEASONS]
+    fingerprint = parse_approval(env["ENG_PILOT_APPROVAL"], now(), plan["cohort_sha256"], diagnostic)
     require(not output.exists(), "PILOT_OUTPUT_ALREADY_EXISTS")
     with tempfile.TemporaryDirectory(prefix="eng-pilot-") as directory:
         recipient = recipient_factory(directory, env["ENG_PILOT_RECIPIENT"].encode(), fingerprint)
-        parse_approval(env["ENG_PILOT_APPROVAL"], now(), plan["cohort_sha256"])
-        reserve_once(token, env["GITHUB_SHA"], send)
-        report = collect(fixtures, key, send, now)
+        parse_approval(env["ENG_PILOT_APPROVAL"], now(), plan["cohort_sha256"], diagnostic)
+        if diagnostic:
+            status, _ = send("api.github.com", "GET", f"/repos/{REPO}/git/ref/{MARKER.removeprefix('refs/')}", {
+                "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                "User-Agent": "kb3-eng-pilot",
+            })
+            require(status == 200, "PRIOR_PILOT_NOT_RESERVED")
+        reserve_once(token, env["GITHUB_SHA"], send, DIAGNOSTIC_MARKER if diagnostic else MARKER)
+        report = collect(fixtures, key, send, now, diagnostic)
         ciphertext = recipient.encrypt(json.dumps(report, sort_keys=True).encode())
         require(bool(ciphertext), "PILOT_CIPHERTEXT_EMPTY")
         # Publish only a complete ciphertext file. The temporary file is not an artifact candidate.
@@ -337,13 +414,14 @@ def launch(env, send, recipient_factory, now, output):
             spool.write(ciphertext)
             spool.flush()
             os.link(spool.name, output)
-    return report["validated_responses"] == MATCH_COUNT
+    return report["validated_responses"] == (DIAGNOSTIC_COUNT if diagnostic else MATCH_COUNT)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-cohort", nargs=2, type=Path, metavar=("PLAN", "COHORT"),
                         help="verify the original files offline, without credentials or network")
+    parser.add_argument("--diagnostic", action="store_true", help="one-shot three-match shots diagnostic")
     args = parser.parse_args()
     try:
         if args.verify_cohort:
@@ -352,7 +430,7 @@ def main():
             verify_cohort(plan, cohort_path.read_bytes())
             print("PILOT_COHORT_VERIFIED")
             return 0
-        complete = launch(os.environ, request, Recipient, lambda: datetime.now(timezone.utc), OUTPUT)
+        complete = launch(os.environ, request, Recipient, lambda: datetime.now(timezone.utc), OUTPUT, args.diagnostic)
     except PilotError as error:
         print(str(error))
         return 1

@@ -348,6 +348,88 @@ class OfflinePilotTest(unittest.TestCase):
         with self.assertRaisesRegex(pilot.PilotError, "IDENTITY_MISMATCH"):
             pilot.parse_counts(stats("m_000000", items, home_id="t_999999"), FIXTURES[0])
 
+    def test_counts_accept_agreeing_repeated_integral_decimal_values(self):
+        items = [{"key": "total_shots", "home": 12.0, "away": "9.0"},
+                 {"key": "total_shots", "home": "12.000", "away": 9},
+                 {"key": "ShotsOnTarget", "home": " 5.0 ", "away": 4.0},
+                 {"key": "ShotsOnTarget", "home": 5, "away": "4"},
+                 {"key": "yellow_cards", "home": 2, "away": 3}]
+        evidence = {}
+        result = pilot.parse_counts(stats("m_000000", items), FIXTURES[0], evidence)
+        self.assertEqual(result, {"shots_total": {"home": 12, "away": 9},
+                                  "shots_on_target": {"home": 5, "away": 4}})
+        self.assertEqual(evidence["stat_key_occurrences"]["total_shots"], 2)
+        self.assertEqual(evidence["field_status"]["shots_total"], "COMPLETE")
+        self.assertEqual(len(evidence["native_candidates"]["shots_total"]), 2)
+        self.assertNotIn("yellow_cards", evidence["native_candidates"])
+
+    def test_inconsistent_shots_and_nonintegral_values_are_rejected(self):
+        items = [{"key": "total_shots", "home": 4, "away": 9},
+                 {"key": "ShotsOnTarget", "home": 5, "away": 4}]
+        evidence = {}
+        self.assertEqual(pilot.parse_counts(stats("m_000000", items), FIXTURES[0], evidence), {})
+        self.assertEqual(evidence["field_status"]["shots_total"], "SHOTS_SUBCATEGORY_CONTRADICTION")
+        for value in (True, None, -1, 1.5, "3.1", "nan", float("inf"), 1000000):
+            with self.subTest(value=value):
+                self.assertIsNone(pilot.parse_count(value))
+        items[0]["home"] = 12
+        items.append({"key": "total_shots", "home": 12, "away": "9.1"})
+        evidence = {}
+        self.assertNotIn("shots_total", pilot.parse_counts(stats("m_000000", items), FIXTURES[0], evidence))
+        self.assertEqual(evidence["field_status"]["shots_total"], "VALUE_UNAVAILABLE")
+
+    def diagnostic_approval(self):
+        return dict(self.owner_cost_approval(), route="GET_MATCH_STATS_DIAGNOSTIC",
+                    max_http_attempts=3, prior_pilot_run_id=pilot.PRIOR_PILOT_RUN)
+
+    def test_diagnostic_is_separate_one_shot_one_match_per_season(self):
+        self.env["ENG_PILOT_APPROVAL"] = json.dumps(self.diagnostic_approval())
+
+        def send(host, method, path, headers, body=None):
+            if host != "api.github.com":
+                return self.send(host, method, path, headers, body)
+            self.calls.append((host, method, path))
+            if method == "GET":
+                self.assertEqual(path, f"/repos/{pilot.REPO}/git/ref/{pilot.MARKER.removeprefix('refs/')}")
+                return 200, b""
+            self.assertEqual(json.loads(body), {"ref": pilot.DIAGNOSTIC_MARKER, "sha": "a" * 40})
+            if self.reserved:
+                return 422, b""
+            self.reserved = True
+            return 201, b""
+
+        self.assertTrue(pilot.launch(self.env, send, self.recipient, lambda: NOW, self.output, True))
+        selected = [min((row for row in FIXTURES if row["season"] == season),
+                        key=lambda row: row["chronological_rank_in_season"]) for season in pilot.SEASONS]
+        self.assertEqual(self.calls[2:], [
+            ("api.pitchapi.dev", "GET", f"/v1/matches/{row['match_id']}/stats") for row in selected])
+        self.assertEqual(self.report["attempted_http_requests"], 3)
+        self.assertEqual(self.report["phase"], "shots_diagnostic")
+        self.assertTrue(all("diagnostic" in x for x in self.report["fixtures"]))
+        self.output.unlink()
+        with self.assertRaisesRegex(pilot.PilotError, "RESERVATION_DENIED"):
+            pilot.launch(self.env, send, self.recipient, lambda: NOW, self.output, True)
+        self.assertEqual(len(self.calls), 7)
+
+    def test_diagnostic_requires_prior_pilot_and_distinct_approval(self):
+        self.env["ENG_PILOT_APPROVAL"] = json.dumps(self.diagnostic_approval())
+        with patch.object(self, "send", return_value=(404, b"")) as send:
+            with self.assertRaisesRegex(pilot.PilotError, "PRIOR_PILOT_NOT_RESERVED"):
+                pilot.launch(self.env, self.send, self.recipient, lambda: NOW, self.output, True)
+            self.assertEqual(send.call_count, 1)
+            self.assertEqual(send.call_args.args[1], "GET")
+        for key, value in (("route", "GET_MATCH_STATS_ALL"), ("max_http_attempts", 18),
+                           ("prior_pilot_run_id", 0), ("cost_policy", "unknown")):
+            with self.subTest(key=key):
+                self.env["ENG_PILOT_APPROVAL"] = json.dumps(dict(self.diagnostic_approval(), **{key: value}))
+                with self.assertRaises(pilot.PilotError):
+                    pilot.launch(self.env, self.send, self.recipient, lambda: NOW, self.output, True)
+                self.assertEqual(self.calls, [])
+        self.env["ENG_PILOT_APPROVAL"] = json.dumps(self.diagnostic_approval())
+        with self.assertRaisesRegex(pilot.PilotError, "APPROVAL_SCOPE_MISMATCH"):
+            self.launch()
+        self.assertEqual(self.calls, [])
+
     def test_recipient_failure_leaves_the_reservation_unused(self):
         with patch.object(self, "recipient", side_effect=pilot.PilotError("BAD_KEY")):
             with self.assertRaisesRegex(pilot.PilotError, "BAD_KEY"):

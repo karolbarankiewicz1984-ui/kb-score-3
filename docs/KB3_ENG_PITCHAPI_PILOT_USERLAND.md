@@ -37,6 +37,14 @@ Adapter łączy `planned_http_attempts` z `matches` po `match_id`. Każdej pozyc
 
 Właściciel zaakceptował ewentualne koszty pilota. Jeśli wcześniejszy przebieg jeszcze oczekuje, anulować go przed zmianą zgody i nowym dispatch; potwierdzić zakończenie starego joba i brak tagu rezerwacji. Nie ponawiać pobrania, jeśli tag już istnieje. Zmiana trybu kosztowego nie zwiększa liczby odczytów ani nie zmienia oryginalnego planu, kohorty i ochrony ENG TEST.
 
+## Wynik pilota i oddzielny test strzałów
+
+Przebieg 50545888491 zakończony sukcesem 19.12.2026: 18 odczytów, 18 odpowiedzi, faule i rożne 18/18, strzały ogółem i celne 0/18, pełny komplet 0/18 (odbiór właściciela z UserLAnd). Zachować oryginalny raport i tag. Poprzedni adapter nie zachował surowych wartości odrzuconych pól, więc nie dowodzi ich nieobecności u źródła.
+
+Parser przyjmuje teraz takie same integralne reprezentacje liczb i niesprzeczne duplikaty jak wcześniej używana kontrola historyczna; nadal odrzuca wartości brakujące, niecałkowite, niezgodne duplikaty oraz sprzeczność strzałów celnych z ogółem. Bez zgadywania aliasów.
+
+Opcjonalny, osobno zatwierdzany `phase=diagnostic` wybiera deterministycznie jeden najwcześniejszy według rangi mecz z każdej z trzech sezonowych części oryginalnego pilota. Wykonuje maksymalnie trzy nowe odczyty stats, **bez usuwania pierwszego tagu**; wymaga jego obecności oraz odrębnego tagu `kb3-eng-hist-2023-2026-retro-v1-shots-diagnostic-reserved`, chronionego przed zmianą i usunięciem tak samo jak pierwszy. Zgoda ma osobną trasę `GET_MATCH_STATS_DIAGNOSTIC`, `max_http_attempts=3`, `prior_pilot_run_id=50545888491`, oraz jawny tryb akceptacji ewentualnych kosztów. Pozostałe wartości i przypięcia planu bez zmian. Zachować oba tagi, nie ponawiać po próbie. Raport szyfrowany zawiera liczebność kluczy, status każdego pola oraz ograniczone surowe pary czterech pól (bez wartości kartek), żeby nie potrzebować kolejnego odczytu do diagnozy. Nie jest to zgoda na pobranie pełnych 1140 meczów.
+
 ## Odbiór w UserLAnd
 
 Po zatwierdzonym przebiegu pobrać artefakt `eng-pitchapi-pilot-userland` w ciągu jednego dnia także wtedy, gdy job oznaczył wynik jako częściowy. Rozpakować wyłącznie do prywatnego katalogu poza repozytorium. Odszyfrować plik i odczytać z JSON klucze `complete_both_sides_by_field`, `complete_all_four`, `validated_responses` i `attempted_http_requests`. Szczegóły meczów pozostają w tym samym lokalnym raporcie.
