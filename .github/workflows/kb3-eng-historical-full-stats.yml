@@ -1,0 +1,187 @@
+name: KB3 ENG historical full stats
+
+on:
+  workflow_dispatch:
+    inputs:
+      cohort_sha256:
+        description: SHA-256 of the approved historical cohort
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: kb3-eng-hist-2023-2026-retro-v1
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: >-
+      github.repository == 'karolbarankiewicz1984-ui/kb-score-3' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
+      github.actor == 'karolbarankiewicz1984-ui' &&
+      github.triggering_actor == 'karolbarankiewicz1984-ui' &&
+      inputs.cohort_sha256 == '5a07240802066391e82b6e9c15cbc1c7fb9f89d176afdec29b67d9ab20c15952'
+    environment: eng-pitchapi-pilot-v1
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/kb3_eng_pitchapi_pilot.py
+            /scripts/kb3_eng_full_counts.py
+
+      - name: Reserve, collect and seal batch 00
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PITCHAPI_API_KEY: ${{ secrets.PITCHAPI_API_KEY }}
+          ENG_PILOT_PLAN_B64: ${{ secrets.ENG_PILOT_PLAN_B64 }}
+          ENG_PILOT_RECIPIENT: ${{ secrets.ENG_PILOT_RECIPIENT }}
+          ENG_FULL_APPROVAL: ${{ secrets.ENG_FULL_APPROVAL }}
+          ENG_FULL_INPUT_00: ${{ secrets.ENG_FULL_INPUT_00 }}
+          ENG_FULL_INPUT_01: ${{ secrets.ENG_FULL_INPUT_01 }}
+          ENG_FULL_INPUT_02: ${{ secrets.ENG_FULL_INPUT_02 }}
+          ENG_FULL_INPUT_03: ${{ secrets.ENG_FULL_INPUT_03 }}
+          ENG_FULL_INPUT_04: ${{ secrets.ENG_FULL_INPUT_04 }}
+          ENG_FULL_INPUT_05: ${{ secrets.ENG_FULL_INPUT_05 }}
+        run: python3 -I scripts/kb3_eng_full_counts.py collect --batch 0
+
+      - name: Upload encrypted batch 00
+        if: ${{ !cancelled() && hashFiles('eng-full-batch-00.json.gpg') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eng-full-batch-00
+          path: eng-full-batch-00.json.gpg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Reserve, collect and seal batch 01
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PITCHAPI_API_KEY: ${{ secrets.PITCHAPI_API_KEY }}
+          ENG_PILOT_PLAN_B64: ${{ secrets.ENG_PILOT_PLAN_B64 }}
+          ENG_PILOT_RECIPIENT: ${{ secrets.ENG_PILOT_RECIPIENT }}
+          ENG_FULL_APPROVAL: ${{ secrets.ENG_FULL_APPROVAL }}
+          ENG_FULL_INPUT_00: ${{ secrets.ENG_FULL_INPUT_00 }}
+          ENG_FULL_INPUT_01: ${{ secrets.ENG_FULL_INPUT_01 }}
+          ENG_FULL_INPUT_02: ${{ secrets.ENG_FULL_INPUT_02 }}
+          ENG_FULL_INPUT_03: ${{ secrets.ENG_FULL_INPUT_03 }}
+          ENG_FULL_INPUT_04: ${{ secrets.ENG_FULL_INPUT_04 }}
+          ENG_FULL_INPUT_05: ${{ secrets.ENG_FULL_INPUT_05 }}
+        run: python3 -I scripts/kb3_eng_full_counts.py collect --batch 1
+
+      - name: Upload encrypted batch 01
+        if: ${{ !cancelled() && hashFiles('eng-full-batch-01.json.gpg') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eng-full-batch-01
+          path: eng-full-batch-01.json.gpg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Reserve, collect and seal batch 02
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PITCHAPI_API_KEY: ${{ secrets.PITCHAPI_API_KEY }}
+          ENG_PILOT_PLAN_B64: ${{ secrets.ENG_PILOT_PLAN_B64 }}
+          ENG_PILOT_RECIPIENT: ${{ secrets.ENG_PILOT_RECIPIENT }}
+          ENG_FULL_APPROVAL: ${{ secrets.ENG_FULL_APPROVAL }}
+          ENG_FULL_INPUT_00: ${{ secrets.ENG_FULL_INPUT_00 }}
+          ENG_FULL_INPUT_01: ${{ secrets.ENG_FULL_INPUT_01 }}
+          ENG_FULL_INPUT_02: ${{ secrets.ENG_FULL_INPUT_02 }}
+          ENG_FULL_INPUT_03: ${{ secrets.ENG_FULL_INPUT_03 }}
+          ENG_FULL_INPUT_04: ${{ secrets.ENG_FULL_INPUT_04 }}
+          ENG_FULL_INPUT_05: ${{ secrets.ENG_FULL_INPUT_05 }}
+        run: python3 -I scripts/kb3_eng_full_counts.py collect --batch 2
+
+      - name: Upload encrypted batch 02
+        if: ${{ !cancelled() && hashFiles('eng-full-batch-02.json.gpg') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eng-full-batch-02
+          path: eng-full-batch-02.json.gpg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Reserve, collect and seal batch 03
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PITCHAPI_API_KEY: ${{ secrets.PITCHAPI_API_KEY }}
+          ENG_PILOT_PLAN_B64: ${{ secrets.ENG_PILOT_PLAN_B64 }}
+          ENG_PILOT_RECIPIENT: ${{ secrets.ENG_PILOT_RECIPIENT }}
+          ENG_FULL_APPROVAL: ${{ secrets.ENG_FULL_APPROVAL }}
+          ENG_FULL_INPUT_00: ${{ secrets.ENG_FULL_INPUT_00 }}
+          ENG_FULL_INPUT_01: ${{ secrets.ENG_FULL_INPUT_01 }}
+          ENG_FULL_INPUT_02: ${{ secrets.ENG_FULL_INPUT_02 }}
+          ENG_FULL_INPUT_03: ${{ secrets.ENG_FULL_INPUT_03 }}
+          ENG_FULL_INPUT_04: ${{ secrets.ENG_FULL_INPUT_04 }}
+          ENG_FULL_INPUT_05: ${{ secrets.ENG_FULL_INPUT_05 }}
+        run: python3 -I scripts/kb3_eng_full_counts.py collect --batch 3
+
+      - name: Upload encrypted batch 03
+        if: ${{ !cancelled() && hashFiles('eng-full-batch-03.json.gpg') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eng-full-batch-03
+          path: eng-full-batch-03.json.gpg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Reserve, collect and seal batch 04
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PITCHAPI_API_KEY: ${{ secrets.PITCHAPI_API_KEY }}
+          ENG_PILOT_PLAN_B64: ${{ secrets.ENG_PILOT_PLAN_B64 }}
+          ENG_PILOT_RECIPIENT: ${{ secrets.ENG_PILOT_RECIPIENT }}
+          ENG_FULL_APPROVAL: ${{ secrets.ENG_FULL_APPROVAL }}
+          ENG_FULL_INPUT_00: ${{ secrets.ENG_FULL_INPUT_00 }}
+          ENG_FULL_INPUT_01: ${{ secrets.ENG_FULL_INPUT_01 }}
+          ENG_FULL_INPUT_02: ${{ secrets.ENG_FULL_INPUT_02 }}
+          ENG_FULL_INPUT_03: ${{ secrets.ENG_FULL_INPUT_03 }}
+          ENG_FULL_INPUT_04: ${{ secrets.ENG_FULL_INPUT_04 }}
+          ENG_FULL_INPUT_05: ${{ secrets.ENG_FULL_INPUT_05 }}
+        run: python3 -I scripts/kb3_eng_full_counts.py collect --batch 4
+
+      - name: Upload encrypted batch 04
+        if: ${{ !cancelled() && hashFiles('eng-full-batch-04.json.gpg') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eng-full-batch-04
+          path: eng-full-batch-04.json.gpg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Reserve, collect and seal batch 05
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PITCHAPI_API_KEY: ${{ secrets.PITCHAPI_API_KEY }}
+          ENG_PILOT_PLAN_B64: ${{ secrets.ENG_PILOT_PLAN_B64 }}
+          ENG_PILOT_RECIPIENT: ${{ secrets.ENG_PILOT_RECIPIENT }}
+          ENG_FULL_APPROVAL: ${{ secrets.ENG_FULL_APPROVAL }}
+          ENG_FULL_INPUT_00: ${{ secrets.ENG_FULL_INPUT_00 }}
+          ENG_FULL_INPUT_01: ${{ secrets.ENG_FULL_INPUT_01 }}
+          ENG_FULL_INPUT_02: ${{ secrets.ENG_FULL_INPUT_02 }}
+          ENG_FULL_INPUT_03: ${{ secrets.ENG_FULL_INPUT_03 }}
+          ENG_FULL_INPUT_04: ${{ secrets.ENG_FULL_INPUT_04 }}
+          ENG_FULL_INPUT_05: ${{ secrets.ENG_FULL_INPUT_05 }}
+        run: python3 -I scripts/kb3_eng_full_counts.py collect --batch 5
+
+      - name: Upload encrypted batch 05
+        if: ${{ !cancelled() && hashFiles('eng-full-batch-05.json.gpg') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eng-full-batch-05
+          path: eng-full-batch-05.json.gpg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
