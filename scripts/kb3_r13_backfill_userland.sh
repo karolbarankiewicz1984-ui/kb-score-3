@@ -3,7 +3,11 @@
 set -eEuo pipefail
 trap 'echo "R13_SETUP_STOPPED line $LINENO" >&2' ERR
 umask 077
-test "$#" = 4
+test "$#" = 4 || { test "$#" = 5 && test "$5" = "--recover-recipient"; }
+recovery=${5:-}
+failed=50597844300
+failed_ref=6895456302b6bbb4060d863207d76a84a068e33b
+failed_plan=cfd89f4d91684036841ed7412b675e4b6e48d157b811298f7730d87c8388e009
 ref=$1
 preflight=$2
 reuse=$3
@@ -18,8 +22,22 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$here"
 test "$(gh api user --jq .login)" = karolbarankiewicz1984-ui
 test "$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha)" = "$ref"
-test "$(gh api "repos/$repo/git/matching-refs/tags/$tag" --jq length)" = 0
-test "$(gh run list --repo "$repo" --workflow "$wf" --limit 1 --json databaseId --jq length)" = 0
+verify_history() {
+  # Same immutable marker, never delete/replace or create a recovery marker.
+  test "$(gh api "repos/$repo/git/matching-refs/tags/$tag" --jq length)" = 0
+  local ids
+  ids="$(gh run list --repo "$repo" --workflow "$wf" --limit 2 --json databaseId --jq 'map(.databaseId|tostring)|join(",")')"
+  if [ "$recovery" = "--recover-recipient" ]; then
+    test "$ids" = "$failed"
+    test "$(gh api "repos/$repo/actions/runs/$failed" --jq '[.status,.conclusion,.head_sha,(.run_attempt|tostring),.event,.head_branch]|join("|")')" = "completed|failure|$failed_ref|1|workflow_dispatch|main"
+    test "$(gh api "repos/$repo/actions/runs/$failed/artifacts" --jq .total_count)" = 0
+    test "$(gh run view "$failed" --repo "$repo" --log-failed | grep -c 'RECIPIENT_PUBLIC_KEY_MISMATCH[[:space:]]*$')" = 1
+    echo R13_FAILED_BEFORE_RESERVATION_VERIFIED
+  else
+    test -z "$ids"
+  fi
+}
+verify_history
 
 # Reuse existing environment; do not weaken its approval policy.
 gh api "repos/$repo/environments/$envname" | "$py" -c '
@@ -68,14 +86,26 @@ if (type(params) is not dict or set(params)-{"update_allows_fetch_and_merge"}
 print("R13_RESERVATION_RULE_VERIFIED")
 ' "$here/expected-rule.json"
 
+# Check the actual owner-local public key BEFORE changing any secret.
+"$py" - "$HOME/KB3/private/eng-239-gpg.CENvun/public.asc" <<'PYKEY'
+import pathlib,sys,tempfile
+from scripts.kb3_r13_backfill_once import RECIPIENT
+from scripts.kb3_eng_pitchapi_pilot import Recipient
+with tempfile.TemporaryDirectory() as d:
+    Recipient(d, pathlib.Path(sys.argv[1]).read_bytes(), RECIPIENT)
+print("R13_LOCAL_RECIPIENT_VERIFIED")
+PYKEY
 "$py" -m scripts.kb3_r13_backfill_once prepare --preflight "$preflight" --reuse "$reuse" --a7-cohort "$cohort" --out "$here/intake"
+sha="$(cat "$here/intake/plan.sha256")"
+if [ "$recovery" = "--recover-recipient" ]; then
+  test "$sha" = "$failed_plan"
+  echo R13_ORIGINAL_PLAN_UNCHANGED
+fi
 for file in "$here/intake"/R13_BACKFILL_INPUT_B64 "$here/intake"/R13_BACKFILL_APPROVAL; do
   gh secret set "$(basename "$file")" --repo "$repo" --env "$envname" < "$file"
 done
 test "$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha)" = "$ref"
-test "$(gh api "repos/$repo/git/matching-refs/tags/$tag" --jq length)" = 0
-test "$(gh run list --repo "$repo" --workflow "$wf" --limit 1 --json databaseId --jq length)" = 0
-sha="$(cat "$here/intake/plan.sha256")"
+verify_history
 gh workflow run "$wf" --repo "$repo" --ref main -f plan_sha256="$sha"
 echo R13_WORKFLOW_DISPATCHED
 echo "Approve the existing environment as repository owner. Do not redispatch."
