@@ -1,0 +1,9 @@
+# R13 — review of received predecessor stats and protocol inputs
+
+2026-12-20, owner-local receipt screen at 11:21 CET: 173 new predecessor matches plus 57 exact A7 reuse matches verified; original coverage 230/230. At 09:31:24 UTC, 1/14 original target cutoffs had elapsed. The last cached index host time was 2026-12-19 12:43:36 UTC. ESP: 6 complete targets (3 fields); GER: 2 of 3 (2 fields; one incomplete visible fixture window); ITA: 4 complete (1 field); FRA: no visible targets. 12 distinct complete visible targets / 26 field candidates, not frozen or scored forecasts. ENG remains blocked on A7 period evidence; POL remains blocked on unverified prospective source. The estimated 13 future settlement reads are not an authorization; zero mature predecessors still missing in this cache.
+
+## Next owner-local review
+
+`kb3_r13_protocol_intake.py` verifies original R05/R11 TRAIN preflight commitments and benchmark receipts for ESP, GER, FRA and ITA, using the existing A7 originals. It recovers the ESP role means solely from the pinned warmup and TRAIN seasons with ordered TRAIN identity and prior mean/empirical agreement. No benchmark rerun, HOLDOUT scoring, prediction, fit, freeze, provider call or production change. The latest cached schedule receives a structural round-robin check; structural completeness is not proof of official schedule completeness or independent historical point-in-time evidence. A stale index is explicitly reported. Report contains no live forecast and protocol start is null; publishing a genuine future protocol commitment is a separate step. No data or private parameters are committed.
+
+Offline test suite `test_kb3_r13*.py`: 84/84 PASS, including 8 intake tests. Owner-original files unavailable in test environment: actual receipt/parameter validation remains to be run in UserLAnd. Retain the current approved scope and do not read protected ENG TEST or change A8/A9, TOP or production models.
