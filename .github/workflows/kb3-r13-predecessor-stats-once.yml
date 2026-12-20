@@ -1,0 +1,56 @@
+name: KB3 R13 predecessor stats once
+on:
+  workflow_dispatch:
+    inputs:
+      plan_sha256:
+        description: SHA-256 of exact owner-local R13 plan
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: kb3-r13-predecessors-20261220
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: >-
+      github.repository == 'karolbarankiewicz1984-ui/kb-score-3' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
+      github.actor == 'karolbarankiewicz1984-ui' &&
+      github.triggering_actor == 'karolbarankiewicz1984-ui'
+    environment: eng-pitchapi-pilot-v1
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/kb3_r13_backfill_once.py
+            /scripts/kb3_eng_pitchapi_pilot.py
+            /scripts/kb3_p2_source_value_review.py
+            /scripts/kb3_p2_source_audit.py
+            /scripts/pitchapi_step06_audit.py
+            /src/kb3_p2_source_contract.py
+            /src/kb3_pitch_native.py
+            /src/kb3_pit_ledger.py
+      - name: Reserve, collect once and seal
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PITCHAPI_API_KEY: ${{ secrets.PITCHAPI_API_KEY }}
+          ENG_PILOT_RECIPIENT: ${{ secrets.ENG_PILOT_RECIPIENT }}
+          R13_BACKFILL_INPUT_B64: ${{ secrets.R13_BACKFILL_INPUT_B64 }}
+          R13_BACKFILL_APPROVAL: ${{ secrets.R13_BACKFILL_APPROVAL }}
+          R13_PLAN_SHA256: ${{ inputs.plan_sha256 }}
+        run: python3 -m scripts.kb3_r13_backfill_once collect
+      - name: Upload ciphertext only
+        if: ${{ !cancelled() && hashFiles('r13-predecessors.json.gpg') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r13-predecessors-userland
+          path: r13-predecessors.json.gpg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
