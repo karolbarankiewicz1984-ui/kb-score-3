@@ -1,5 +1,11 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+## 20.12.2026 — aktualna kolejka rozbudowy i odbiór R13
+
+Właściciel wymaga sekwencyjnego wykonania etapów i wpisu po każdym odbiorze, także przy BLOCKED/NO-GO. [W aktualnym rejestrze rozbudowy](KB3_REJESTR_ROZBUDOWY_MODELI_I_DANYCH_2026-12-16.md#aktualny-plan-dalszych-prac--20122026-europewarsaw) dopisano 18 kroków z kryteriami PASS, stanem prac i standardem wpisów (commit [39b3ad0](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/39b3ad07c2bcfcb007b47d0e6de82e584f8aaefe)). To nie zastępuje planu 29 kroków.
+
+R13 #249 (badawczy, oddzielny od produkcji): screen 12:01 CET — 26 wierszy rynku/12 spotkań faktycznie zamrożonych; screen 12:30 CET — 26/26 zweryfikowanych, wszystkie NOT_MATURE, brak dojrzałych braków, 0 nowych rozliczeń, `R13_CYCLE_READY`, 15 zachowanych archiwów. Pierwszy cykl PASS, rzeczywiste dojrzałe rozliczenie i działanie pętli godzinowej jeszcze niepotwierdzone. Następny krok 01: sprawdzić naturalny cykl, świeżość Step17, pierwszy dojrzały wynik i bezpieczne ponowienie; osobno odbiór otwartych kwestii R00 bez powtarzania migracji/backupów. Następny niezależny etap badawczy ENG (dowód okresu, nie ponawiać 1140/1140 historycznych odczytów i zakończonego #243). Żadnej zmiany produkcyjnego writera, TOP, modeli, harmonogramów, budżetów, chronionego ENG TEST ani GATE. Sam wpis nie uruchamia workflow ani GET.
+
 ## 16.12.2026 — rejestr rozbudowy modeli, TOP i źródeł danych
 
 Utworzono [osobny rejestr rozbudowy KB3](KB3_REJESTR_ROZBUDOWY_MODELI_I_DANYCH_2026-12-16.md): stan danych, proponowane eksperymenty, dziennik decyzji, porównanie płatnych API i kryteria odbioru. Najpierw wykorzystać dotychczasowe dane i dokończyć odbiór rozliczeń; rozważyć pilotaż Soccer Data Pro dla braków historycznych (zwłaszcza Ekstraklasa), sędziów i absencji oraz PitchAPI Data wyłącznie w razie potrzeby eksportu hurtowego. Prawdziwe kursy Superbet/STS wymagają osobnego potwierdzenia pokrycia przez dostawcę. Bez zakupu, zmiany kluczy, budżetów, kodu, TEST, GATE ani writera Android. Nowe modele i TOP najpierw eksperymentalnie; przed pracą sprawdzać rejestry pod kątem duplikatów.
