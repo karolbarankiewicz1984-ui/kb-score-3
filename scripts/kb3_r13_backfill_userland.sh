@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Owner-operated approval setup. No PitchAPI requests in UserLAnd.
-set -euo pipefail
+set -eEuo pipefail
+trap 'echo "R13_SETUP_STOPPED line $LINENO" >&2' ERR
 umask 077
 test "$#" = 4
 ref=$1
@@ -51,9 +52,20 @@ test -n "$rule"
 gh api "repos/$repo/rulesets/$rule" | "$py" -c '
 import json,sys
 expected=json.load(open(sys.argv[1])); actual=json.load(sys.stdin)
-assert all(actual[k]==v for k,v in expected.items() if k!="rules")
-assert {x["type"] for x in actual["rules"]}=={"update","deletion"}
-assert next(x for x in actual["rules"] if x["type"]=="update")["parameters"]["update_allows_fetch_and_merge"] is False
+# GitHub may omit the optional parameters object for a tag update rule.
+# The upstream fetch/merge option concerns branches, not tags. Preserve
+# exact scope, active enforcement, no bypass and both update/delete rules.
+if not all(actual.get(k)==v for k,v in expected.items() if k!="rules"):
+    raise SystemExit("R13_RULESET_SCOPE_OR_ENFORCEMENT_MISMATCH")
+rules=actual.get("rules")
+if not isinstance(rules,list) or len(rules)!=2 or {x.get("type") for x in rules}!={"update","deletion"}:
+    raise SystemExit("R13_RULESET_UPDATE_DELETE_REQUIRED")
+update=next(x for x in rules if x["type"]=="update")
+params=update.get("parameters",{})
+if (type(params) is not dict or set(params)-{"update_allows_fetch_and_merge"}
+        or params.get("update_allows_fetch_and_merge",False) is not False):
+    raise SystemExit("R13_RULESET_UPDATE_PARAMETERS_INVALID")
+print("R13_RESERVATION_RULE_VERIFIED")
 ' "$here/expected-rule.json"
 
 "$py" -m scripts.kb3_r13_backfill_once prepare --preflight "$preflight" --reuse "$reuse" --a7-cohort "$cohort" --out "$here/intake"
