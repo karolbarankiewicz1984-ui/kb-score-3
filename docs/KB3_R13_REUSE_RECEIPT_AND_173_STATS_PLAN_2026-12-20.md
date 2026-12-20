@@ -6,7 +6,7 @@ Oryginały prywatne pozostają lokalne; nie odczytano ich w Cloud.
 
 - Snapshot UTC: 2026-12-19T23:39:46.957505+00:00.
 - SHA źródłowego raportu preflight: `7c97711be67221042d23bff262249395336c93f4cc9cfd7e212b0cf6caa01266`.
-- Canonical SHA A7: `361855c828310808854042e92f9f93861d9ed85b7498990fd0652934806c7e26`.
+- Canonical SHA A7: `361855c828310808854042e92f7f93861d9ed85b7498990fd0652934806c7e26`.
 - Deduplikacja dokładnego ID, obu drużyn, kickoff i zegarów A7: 57/230;
   konflikty/overlap do ręcznej weryfikacji: 0. Pozostałe: 173/230.
 
@@ -51,3 +51,6 @@ prognoz ustalić osobno. Dane dojrzałych poprzedników można zachować
 dla przyszłych okien po walidacji; nie odtwarzać prognoz po cutoffie.
 Nie uruchamiać workflow przed odrębnym odbiorem jego kodu/warunków
 i zakresem zgody. R13 nadal nieaktywny, produkcja bez zmian.
+
+
+Korekta transkrypcji 20.12, 08:39: znak `7` zamiast `9` w SHA A7 odczytanym z oryginalnego zrzutu UserLAnd 00:55; błąd spowodował bezpieczny stop R13_A7_SHA_MISMATCH. Nie zmieniono prywatnych danych ani warunku dokładnej zgodności trzech pinów (lokalna kohorta, poprzedni receipt i przypięty plan). Rzeczywista weryfikacja nadal wymagana lokalnie. Brak dispatch/provider calls.
