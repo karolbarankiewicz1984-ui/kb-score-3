@@ -47,6 +47,9 @@ class FakeRecipient:
     def encrypt(self,raw): return b"TESTSEALED:"+raw
 
 class PlanTests(unittest.TestCase):
+    def test_owner_verified_a7_pin(self):
+        # Original UserLAnd R13_REUSE_PLAN_REVIEW_READY screenshot, 20.12 00:55.
+        self.assertEqual(r.A7_SHA,"361855c828310808854042e92f7f93861d9ed85b7498990fd0652934806c7e26")
     def test_exact_scope(self): self.assertEqual(len(r.validate_plan(plan())),173)
     def test_wrong_count(self):
         p=plan(); p["fixtures"].pop()

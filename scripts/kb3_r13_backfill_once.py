@@ -20,7 +20,7 @@ from src.kb3_pit_ledger import as_utc, canonical, hexdigest
 
 AS_OF = "2026-12-19T23:39:46.957505+00:00"
 PREFLIGHT_SHA = "7c97711be67221042d23bff262249395336c93f4cc9cfd7e212b0cf6caa01266"
-A7_SHA = "361855c828310808854042e92f9f93861d9ed85b7498990fd0652934806c7e26"
+A7_SHA = "361855c828310808854042e92f7f93861d9ed85b7498990fd0652934806c7e26"
 CACHE_SHA = "2b91a14e2823fbec4296f20f817c6020a3534f82b6753ba87c8490e704953372"
 RECIPIENT = "B61092025F60762543E2B8122E44BC8BEA72A30EB"
 COUNTS = {"ESP":73, "GER":34, "ITA":66}
@@ -58,7 +58,11 @@ def fixture(row, *, mature=True):
 def prepare_plan(preflight_raw, reuse_raw, a7_raw):
     need(hexdigest(preflight_raw) == PREFLIGHT_SHA, "R13_PREFLIGHT_SHA_MISMATCH")
     pre, reuse, a7 = map(read, (preflight_raw, reuse_raw, a7_raw))
-    need(hexdigest(canonical(a7)) == A7_SHA, "R13_A7_SHA_MISMATCH")
+    actual_a7_sha = hexdigest(canonical(a7))
+    if actual_a7_sha != A7_SHA:
+        # Hash only, never raw protected inputs or private file contents.
+        print("R13_A7_CANONICAL_SHA256", actual_a7_sha)
+    need(actual_a7_sha == A7_SHA, "R13_A7_SHA_MISMATCH")
     ps, private = pre["summary"], pre["private_missing_and_settlement_ids"]
     rs, candidates = reuse["summary"], reuse["private_candidates"]
     need(ps["status"] == "FEASIBILITY_ONLY_REVIEW_REQUIRED"
