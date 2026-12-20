@@ -45,3 +45,25 @@ helpera przeszły. Na UserLAnd istniejący klucz i odszyfrowanie już wcześniej
 zweryfikowano. W nowej workflow GPG recipient preflight jest warunkiem
 przed rezerwacją i wywołaniem provider API. Rzeczywiste prywatne wejścia
 sprawdzi dopiero UserLAnd. Brak zapytań API podczas przygotowania.
+
+## 20.12.2026 — awaria przed rezerwacją, odbiór logów
+
+Run 50597844300, job 156125846096, commit 6895456302b6bbb4060d863207d76a84a068e33b:
+właściwy krok zakończył się `RECIPIENT_PUBLIC_KEY_MISMATCH`, zero artefaktów.
+Przyczyna: w R13 wpisano 41 znaków fingerprintu (nadmiarowe E po BC8B).
+Pierwotny fingerprint UserLAnd ma 40 znaków, potwierdzony wcześniejszym
+lokalnym GPG_KEY_VERIFIED i udanym odbiorem ENG. Recipient sprawdza pin
+przed atomową rezerwacją, więc ten run nie mógł wykonać GET PitchAPI.
+Poprawka nie modyfikuje istniejącego klucza ani sekretu ENG.
+
+Wyłącznie dla tej udokumentowanej awarii właściciel może użyć
+`--recover-recipient`: skrypt wymaga dokładnie jednego zakończonego
+niepowodzeniem runu o podanym ID i SHA, attempt 1, kodu błędu, braku
+artefaktów, braku tagu, istniejącej ochrony tagu oraz lokalnego testu
+oryginalnego klucza publicznego. Przypięty plan pozostaje identyczny:
+cfd89f4d91684036841ed7412b675e4b6e48d157b811298f7730d87c8388e009.
+Nowa zgoda czasu wykonania dotyczy dokładnie tego planu, max 173.
+Nie ma nowej rezerwacji alternatywnej, nie usuwa się istniejącej.
+Drugi dispatch po tym recovery jest blokowany, a runner nadal wymaga
+atomowego utworzenia tego samego tagu i samodzielnej zgody właściciela.
+Testy R13 offline: 63/63 PASS, w tym fingerprint i guard recovery.
