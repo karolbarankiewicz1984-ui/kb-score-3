@@ -42,7 +42,7 @@ def by_fixture(row):
     return digest(identity)
 
 
-def inspect_league(scope, fixtures, targets, observations, *, at, check_pair):
+def inspect_league(scope, fixtures, targets, observations, *, at, check_pair, on_ready=None):
     """Count exact visible predecessors, never substitute older available matches."""
     if scope not in CANDIDATES:
         raise ValueError("R13_SCOPE_EXCLUDED")
@@ -80,10 +80,12 @@ def inspect_league(scope, fixtures, targets, observations, *, at, check_pair):
                 raise ValueError("R13_TARGET_CUTOFF")
             blockers = set()
             previous = set()
+            ordered_windows = []
             for team in (target.home_id, target.away_id):
                 # Include known not-yet-mature fixtures, do not jump over them.
                 prior = [r for r in teams[team] if as_utc(r.kickoff_utc) < kickoff]
                 window = prior[-size:]
+                ordered_windows.append(window)
                 if len(prior) > size and as_utc(prior[-size-1].kickoff_utc) == as_utc(window[0].kickoff_utc):
                     blockers.add("AMBIGUOUS_FIXTURE_WINDOW")
                 if len(window) != size:
@@ -124,6 +126,8 @@ def inspect_league(scope, fixtures, targets, observations, *, at, check_pair):
             else:
                 ready += 1
                 complete_targets.add(target.match_id)
+                if on_ready is not None:
+                    on_ready(target, field, model, ordered_windows, results)
         markets[field] = {"candidate": model, "window": size, "complete_visible_windows": ready,
                           "blockers": dict(sorted(reasons.items()))}
     summary = {"provider": "PitchAPI", "indexed_fixtures": len(rows),
