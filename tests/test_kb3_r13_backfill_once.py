@@ -50,6 +50,12 @@ class PlanTests(unittest.TestCase):
     def test_owner_verified_a7_pin(self):
         # Original UserLAnd R13_REUSE_PLAN_REVIEW_READY screenshot, 20.12 00:55.
         self.assertEqual(r.A7_SHA,"361855c828310808854042e92f7f93861d9ed85b7498990fd0652934806c7e26")
+    def test_owner_verified_recipient_pin(self):
+        # Actual GPG fingerprint displayed in UserLAnd at 18:39 after
+        # successful local encryption/decryption; primary key, not subkey.
+        self.assertEqual(r.RECIPIENT, "B61092025F60762543E2B8122E44BC8BA72A30EB")
+        self.assertRegex(r.RECIPIENT, r"^[A-F0-9]{40}$")
+        self.assertEqual(r.approval_for(canonical(plan()), NOW)["recipient_fingerprint"], r.RECIPIENT)
     def test_exact_scope(self): self.assertEqual(len(r.validate_plan(plan())),173)
     def test_wrong_count(self):
         p=plan(); p["fixtures"].pop()
@@ -156,6 +162,12 @@ class CollectionTests(unittest.TestCase):
         out=r.collect(self.fixtures,"test",send,lambda:NOW,NOW+timedelta(hours=1),lambda _:None)
         self.assertEqual(len(calls),173);self.assertEqual(len(set(calls)),173)
         self.assertTrue(all(x["state"]=="observed" for x in out))
+    def test_wrong_recipient_stops_before_reservation_and_provider(self):
+        def wrong_recipient(*args):
+            raise r.transport.PilotError("RECIPIENT_PUBLIC_KEY_MISMATCH")
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(ValueError, "RECIPIENT_PUBLIC_KEY_MISMATCH"):
+                r.launch(env_for(plan()),lambda *a: self.fail("network"),wrong_recipient,lambda:NOW,Path(d)/"out.gpg")
     def test_reservation_denial_no_provider(self):
         calls=[]
         def send(*a): calls.append(a);return 422,b""
