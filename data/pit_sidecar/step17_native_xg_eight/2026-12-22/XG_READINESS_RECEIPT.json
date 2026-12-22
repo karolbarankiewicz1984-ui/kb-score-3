@@ -1,0 +1,130 @@
+{
+  "auto_promotion": false,
+  "cumulative_verified_xg_matches": 207,
+  "current_2026_capture_is_NOT_historic_2023_25_PIT": true,
+  "encrypted_source_sha256": "e5afef2d7c6eccc1851e97c150eb67b9950b6e7b32a853798769546da2043388",
+  "future_form5_coverage": {
+    "complete_last5_both_team_xg": 0,
+    "future_targets_scanned": 1,
+    "missing_by_country": {
+      "BEL": 1
+    },
+    "research_only_no_fitted_xg_model": true
+  },
+  "gate17": "PENDING",
+  "hard_limit_calls": 33,
+  "last5_priority_shadow_comparison": {
+    "additional_api_calls": 0,
+    "baseline_selected_count": 1,
+    "observed_baseline_complete_last5_after_real_capture": null,
+    "overlap_exact_native_pairs": 1,
+    "priority_different_native_pairs": 0,
+    "priority_live_activated": false,
+    "priority_meta": {
+      "activated_in_live": false,
+      "candidates": 8,
+      "max_provider_calls": 33,
+      "no_network": true,
+      "score_missing_last5": 0.03757389725411551,
+      "selected_pairs": 1,
+      "training_allowed": false
+    },
+    "priority_real_outcome_verified": false,
+    "priority_selected_count": 1,
+    "research_not_training": true,
+    "source": "IDENTICAL_REAL_FIXTURES_SAME_OBSERVATION_CUTOFF",
+    "theoretical_if_all_success": {
+      "additional_provider_calls": 0,
+      "baseline_if_all_selected_xg_pairs_validate": 0,
+      "counterfactual_gain_if_all_valid": 0,
+      "current_verified_last5": 0,
+      "experimental_if_all_selected_xg_pairs_validate": 0,
+      "model_fit_or_promotion": false,
+      "only_a_theoretical_ceiling_not_observed_gain": true,
+      "targets": 1
+    }
+  },
+  "leagues": [
+    "ESP",
+    "ITA",
+    "GER",
+    "FRA",
+    "NED",
+    "BEL",
+    "TUR",
+    "POL"
+  ],
+  "missing_catalog_leagues": [],
+  "missing_id_inventory_source": "SAME_AUTHENTIC_FIXTURE_GROUPS_NO_EXTRA_API",
+  "network_calls": 33,
+  "new_shots_stats_xg_verified": 0,
+  "observed_at_utc": "2026-12-22T14:33:28.883335Z",
+  "original_catboost_noxg_modified": false,
+  "original_m0_modified": false,
+  "original_provider_published_at_not_known": true,
+  "partial_source_coverage_research_only": false,
+  "prior_matches_selected": 0,
+  "protected_premier_league_TEST_2026_27_requested": false,
+  "provider_error_types": {},
+  "real_missing_last5_predecessor_ids": [
+    {
+      "both_teams_last5_verified": false,
+      "country": "BEL",
+      "kickoff_utc": "2026-12-26T12:30:00Z",
+      "target_provider_match_id": "m_2JCyqT",
+      "teams": {
+        "away_team": {
+          "actual_last5_provider_ids": [
+            "m_2IgIMQ",
+            "m_3pDLQw",
+            "m_3yaq0f",
+            "m_3TVwFX",
+            "m_49BmX0"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_2IgIMQ",
+            "m_3pDLQw",
+            "m_3yaq0f",
+            "m_3TVwFX",
+            "m_49BmX0"
+          ],
+          "native_team_id": "t_3UiOcj"
+        },
+        "home_team": {
+          "actual_last5_provider_ids": [
+            "m_3upOb8",
+            "m_0XQ3wo",
+            "m_14DPpA",
+            "m_3J0Hxd",
+            "m_3j0Gh6"
+          ],
+          "exact_last5_verified": false,
+          "fewer_than_five_finished_predecessors": false,
+          "missing_native_xg_provider_ids": [
+            "m_3upOb8",
+            "m_0XQ3wo",
+            "m_14DPpA"
+          ],
+          "native_team_id": "t_1mTmMO"
+        }
+      }
+    }
+  ],
+  "report_sha256": "a40e44417fcde1259644784f887fecd305180a8338021c34366a577476331135",
+  "schema": "kb3-step17-native-xg-eight-asof-shadow-v1",
+  "settlement_priority": {
+    "attempted": 16,
+    "batch_status": "ELIGIBLE",
+    "outcomes": {
+      "FETCHED": 16
+    },
+    "requested": 30,
+    "run_call_budget": 33
+  },
+  "source_chain_sha256": "ea4073bd0b795189d6afed6a143f7bb93ca397dac4488c6fd2b4032aedbb733b",
+  "trained_xg_catboost_exists": false,
+  "training_ready": false,
+  "xg_semantic_errors": {}
+}
