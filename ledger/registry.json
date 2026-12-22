@@ -2512,6 +2512,40 @@
         }
       },
       "status": "EVALUATED"
+    },
+    "9fe028f2740187b9894961a6da04490cccaf76146c1060bd3402c10b4b2af1f6": {
+      "freezes": {},
+      "review": {
+        "candidate": "9fe028f2740187b9894961a6da04490cccaf76146c1060bd3402c10b4b2af1f6",
+        "compared_to": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1",
+        "coverage": null,
+        "eligible_settled_parents": 0,
+        "horizon": "EARLY_90MIN_OR_MORE",
+        "market": "1X2_90MIN",
+        "matched_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "paired": 0,
+        "paired_ci": {
+          "brier_sum3": {
+            "ci95": null,
+            "n": 0,
+            "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+            "week_blocks": 0
+          },
+          "log_loss": {
+            "ci95": null,
+            "n": 0,
+            "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+            "week_blocks": 0
+          }
+        },
+        "recommendation": "KEEP_ACTIVE",
+        "scores": {
+          "active": null,
+          "candidate": null
+        }
+      },
+      "settlements": {},
+      "status": "STAGED"
     }
   },
   "schema": "kb3-operational-v1"
