@@ -1,0 +1,93 @@
+{
+  "calibration_100_fit_50_holdout_unchanged": true,
+  "champion_promotion_authorized": false,
+  "formal_g17_ready": false,
+  "gates_16_17": "PENDING",
+  "historical_original_pit_certified": false,
+  "independent_generalization_evidence": false,
+  "is_this_the_existing_M0_comparison": false,
+  "model_m0_unchanged": true,
+  "paired_results": {
+    "NO_XG_FORM_AND_CORE5": {
+      "feature_count": 14,
+      "fit_only_earlier_records": true,
+      "metrics": {
+        "brier_sum3": 0.613622387417393,
+        "log_loss": 1.0244904112225086,
+        "n": 629,
+        "top1_accuracy": 0.49920508744038156,
+        "top1_ece5": 0.02872018995967841
+      }
+    },
+    "WITH_NATIVE_XG5_FORM_AND_CORE5": {
+      "feature_count": 18,
+      "fit_only_earlier_records": true,
+      "metrics": {
+        "brier_sum3": 0.6136462522628,
+        "log_loss": 1.0245732467698574,
+        "n": 629,
+        "top1_accuracy": 0.49761526232114467,
+        "top1_ece5": 0.02153542808065528
+      }
+    }
+  },
+  "protected_2026_27_premier_league_test_accessed": false,
+  "report_sha256": "638e44abe81b90a19643fb33772f8b01322d286365b0c65c7350d8bdccf1f093",
+  "research_fit_status": "EXECUTED_RESEARCH_ABLATION",
+  "same_games_and_fixed_parameters": true,
+  "schema": "kb3-step17-real-xg5-chronological-ablation-v1",
+  "source": {
+    "excluded_reasons": {
+      "true_last5_xg_incomplete": 5309,
+      "ucl_mapping_not_certified": 284
+    },
+    "full_xg5_by_scope": {
+      "BEL": 202,
+      "ESP": 407,
+      "FRA": 211,
+      "GER": 278,
+      "ITA": 351,
+      "NED": 266,
+      "POL": 69,
+      "TUR": 311
+    },
+    "full_xg5_targets": 2095,
+    "research_targets": 7688,
+    "source_observations": 7688,
+    "source_sqlite_sha256": "57e56e854adc16414ad1e01643619fa9357f11f78ab24b9e37f916b4a2ad5c1d"
+  },
+  "split_fixture_ids_sha256": "35841025ece5b9f497200b0446c97400c978d824dc18f160022491195f455cca",
+  "status": "RESEARCH_NOT_PRODUCTION",
+  "train_last_kickoff_utc": "2025-08-29T18:45:00Z",
+  "train_league_counts": {
+    "BEL": 115,
+    "ESP": 297,
+    "FRA": 154,
+    "GER": 223,
+    "ITA": 265,
+    "NED": 222,
+    "POL": 1,
+    "TUR": 189
+  },
+  "train_n": 1466,
+  "train_only_before_validation": true,
+  "validation_first_kickoff_utc": "2025-08-30T13:30:00Z",
+  "validation_league_counts": {
+    "BEL": 87,
+    "ESP": 110,
+    "FRA": 57,
+    "GER": 55,
+    "ITA": 86,
+    "NED": 44,
+    "POL": 68,
+    "TUR": 122
+  },
+  "validation_n": 629,
+  "validation_unique_iso_weeks": 38,
+  "why": "paired CatBoost no-xG vs xG5 feature ablation only",
+  "with_xg_minus_without_xg": {
+    "brier_sum3": 2.386484540706224e-05,
+    "log_loss": 8.283554734878074e-05,
+    "top1_accuracy": -0.0015898251192368873
+  }
+}
