@@ -1538,31 +1538,31 @@
         "candidate": "5679952ddf2233ed0e6522e2d49967a68da85693abb8a7f4df3060bf3eea5ec1",
         "compared_to": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1",
         "coverage": 1.0,
-        "eligible_settled_parents": 144,
+        "eligible_settled_parents": 146,
         "horizon": "EARLY_90MIN_OR_MORE",
         "market": "1X2_90MIN",
-        "matched_sha256": "4a8083b307aa3d9e04d3d20df978f092a481b62f5eaa74110794db91e665fa92",
-        "paired": 144,
+        "matched_sha256": "9554b738de6f613dd9ea795be4a4e2a7f414db2fd1c421f0c47a325cff9ac40a",
+        "paired": 146,
         "paired_ci": {
           "brier_sum3": {
             "ci95": null,
-            "n": 144,
+            "n": 146,
             "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
-            "week_blocks": 3
+            "week_blocks": 4
           },
           "log_loss": {
             "ci95": null,
-            "n": 144,
+            "n": 146,
             "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
-            "week_blocks": 3
+            "week_blocks": 4
           }
         },
         "recommendation": "KEEP_ACTIVE",
         "scores": {
           "active": {
-            "brier_sum3": 0.6002658364708332,
-            "log_loss": 1.0049417429653729,
-            "n": 144,
+            "brier_sum3": 0.6029385544537387,
+            "log_loss": 1.0083867608804753,
+            "n": 146,
             "reliability_top1": [
               {
                 "bin": 3,
@@ -1572,15 +1572,15 @@
               },
               {
                 "bin": 4,
-                "count": 85,
-                "mean_confidence": 0.441930303547663,
-                "observed_top1_accuracy": 0.4588235294117647
+                "count": 86,
+                "mean_confidence": 0.4416403933468309,
+                "observed_top1_accuracy": 0.45348837209302323
               },
               {
                 "bin": 5,
-                "count": 26,
-                "mean_confidence": 0.5295498325252654,
-                "observed_top1_accuracy": 0.6923076923076923
+                "count": 27,
+                "mean_confidence": 0.5301281360513757,
+                "observed_top1_accuracy": 0.6666666666666666
               },
               {
                 "bin": 6,
@@ -1589,13 +1589,13 @@
                 "observed_top1_accuracy": 0.8
               }
             ],
-            "top1_accuracy": 0.5138888888888888,
-            "top1_ece_10bins": 0.050481519610893796
+            "top1_accuracy": 0.5068493150684932,
+            "top1_ece_10bins": 0.04319984089015315
           },
           "candidate": {
-            "brier_sum3": 0.5935620106716977,
-            "log_loss": 0.9961004500110159,
-            "n": 144,
+            "brier_sum3": 0.5975121674941063,
+            "log_loss": 1.0010901555807572,
+            "n": 146,
             "reliability_top1": [
               {
                 "bin": 3,
@@ -1605,9 +1605,9 @@
               },
               {
                 "bin": 4,
-                "count": 73,
-                "mean_confidence": 0.4483595180687097,
-                "observed_top1_accuracy": 0.4520547945205479
+                "count": 74,
+                "mean_confidence": 0.44841148845695133,
+                "observed_top1_accuracy": 0.44594594594594594
               },
               {
                 "bin": 5,
@@ -1617,9 +1617,9 @@
               },
               {
                 "bin": 6,
-                "count": 15,
-                "mean_confidence": 0.6365349851468187,
-                "observed_top1_accuracy": 0.7333333333333333
+                "count": 16,
+                "mean_confidence": 0.6364645511280264,
+                "observed_top1_accuracy": 0.6875
               },
               {
                 "bin": 7,
@@ -1628,8 +1628,8 @@
                 "observed_top1_accuracy": 0.8
               }
             ],
-            "top1_accuracy": 0.5138888888888888,
-            "top1_ece_10bins": 0.034304971889265824
+            "top1_accuracy": 0.5068493150684932,
+            "top1_ece_10bins": 0.028884951205742113
           }
         }
       },
@@ -2078,6 +2078,12 @@
           "parent_proof": "e49d3232a7d4144be33c377f7c6701a3f4c0447b2ea2566e8a3d5c41908b124f",
           "settlement": "f9c91bd500d3f24637c0e6a85006574b95e3c9486eab5acaf963919c4a3fdd92"
         },
+        "8f5bdb949625dfea2cc2d6fe4a0a6029a6f31c85a62bb252a193f4126ee43784": {
+          "forecast_pin": "5218409ee620cb8f15e32c4ef133e643a163ed50de2e375d516c5b2ab6b2a8ce",
+          "outcome_pin": "71473ad046cd2856cc3b0ce8268bf261327f16845b3c0e16a92fca6733a3c077",
+          "parent_proof": "ded866052379d4e50f2cd211910926bdb5a8972616d71759b3a4b0639cc836e2",
+          "settlement": "e86dff10f57ae38c13a492e276d5a87e45e53d76e9bff4babd3b3410ca6f76a5"
+        },
         "8f8591ca34f40e7f59762940f783a62d282c64d39f8a0d7a84d43c14b16468ea": {
           "forecast_pin": "0a82d54d2f55f21932cf67ef59873e79e119abf85d50b4c13c85e892b53f3aae",
           "outcome_pin": "c007a5615662e3a10bae925986089fdc10ca987c0ae609c55688c0b8c8f455cb",
@@ -2425,6 +2431,12 @@
           "outcome_pin": "16630f0a236db5128a7a9c80fb3593f1fee6358f257c171dd138767fd42cfe4a",
           "parent_proof": "d68d8fa5f9e94b046896cc1426a346c813d0c2f1295d3bb6415b303834df0003",
           "settlement": "91ed70a3bb633527373cebb1b1340ae865e9243c5635ffc4fe3fd70b78fc4e76"
+        },
+        "eccd6d304916a7f0ad2b213e6fc23cb0e1f4ed19b30b13362c1b26a3352b236a": {
+          "forecast_pin": "26a6556d7a78d5acfccf0939f8ad535b552d1a41e808b66eaaf7f532bad4c309",
+          "outcome_pin": "8b84b32acdcbe5e23a4a5b7d68f09db66de4bda20033adb20bd3f21cd90cba6c",
+          "parent_proof": "c76fbeb8500a1b4e7d9cb3a8d422f9c0af63f94c5532e599c370406fdbd604a8",
+          "settlement": "d077773aed1155263e608ac7da675aef031d76245202aaeba38a5b83dc4a587f"
         },
         "ed1679bdd25b815269c8373e0a090e2d3e7e0f3daa5e219d5f6fbfe3bb33c139": {
           "forecast_pin": "d2de67343d12cb1fa7697cc543d7225ef8424174ebb4712d846037fa8e455fdc",
