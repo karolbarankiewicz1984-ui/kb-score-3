@@ -1,0 +1,745 @@
+{
+  "archive_as_of_utc": "2026-12-23T02:22:48.199790Z",
+  "baseline": "FIT100 Laplace prior, not a probability calibrator",
+  "calibrator_fit_executed": false,
+  "coverage": {
+    "btts_yes": {
+      "defined_and_verified": 439,
+      "negative": 187,
+      "positive": 252
+    },
+    "over_1.5": {
+      "defined_and_verified": 439,
+      "negative": 83,
+      "positive": 356
+    },
+    "over_2.5": {
+      "defined_and_verified": 439,
+      "negative": 174,
+      "positive": 265
+    },
+    "over_3.5": {
+      "defined_and_verified": 439,
+      "negative": 275,
+      "positive": 164
+    }
+  },
+  "coverage_scope": "LOCKED_NON_HOLDOUT_SOURCE_ONLY",
+  "diagnostic": {
+    "btts_yes": {
+      "diagnostic_delta_raw_minus_empirical": {
+        "brier_sum2": -0.00014463522993923839,
+        "ece_event_10bins": 0.012493031357644981,
+        "log_loss": -0.00014408436967561222
+      },
+      "diagnostic_empirical_fit": {
+        "accuracy_event_threshold_0_5": 0.5803571428571429,
+        "brier_sum2": 0.48771077058274287,
+        "ece_event_10bins": 0.01768207282913159,
+        "event_rate": 0.5803571428571429,
+        "log_loss": 0.6808238105488452,
+        "mean_probability": 0.5980392156862745,
+        "n": 224,
+        "negative": 94,
+        "positive": 130,
+        "reliability": [
+          {
+            "bin": 5,
+            "event_rate": 0.5803571428571429,
+            "mean_p": 0.5980392156862745,
+            "n": 224
+          }
+        ]
+      },
+      "diagnostic_raw": {
+        "accuracy_event_threshold_0_5": 0.5803571428571429,
+        "brier_sum2": 0.48756613535280363,
+        "ece_event_10bins": 0.03017510418677657,
+        "event_rate": 0.5803571428571429,
+        "log_loss": 0.6806797261791696,
+        "mean_probability": 0.6105322470439195,
+        "n": 224,
+        "negative": 94,
+        "positive": 130,
+        "reliability": [
+          {
+            "bin": 5,
+            "event_rate": 0.42857142857142855,
+            "mean_p": 0.5889827760794962,
+            "n": 21
+          },
+          {
+            "bin": 6,
+            "event_rate": 0.5960591133004927,
+            "mean_p": 0.6127615026609288,
+            "n": 203
+          }
+        ]
+      },
+      "fit_only_laplace_probability": 0.5980392156862745,
+      "fit_raw": {
+        "accuracy_event_threshold_0_5": 0.6,
+        "brier_sum2": 0.48091309709115704,
+        "ece_event_10bins": 0.011704664858712292,
+        "event_rate": 0.6,
+        "log_loss": 0.6739794500386473,
+        "mean_probability": 0.6117046648587122,
+        "n": 100,
+        "negative": 40,
+        "positive": 60,
+        "reliability": [
+          {
+            "bin": 5,
+            "event_rate": 0.4,
+            "mean_p": 0.5892958494869934,
+            "n": 5
+          },
+          {
+            "bin": 6,
+            "event_rate": 0.6105263157894737,
+            "mean_p": 0.6128840761940659,
+            "n": 95
+          }
+        ]
+      },
+      "per_league_sample_counts": {
+        "BEL": {
+          "DIAGNOSTIC224": {
+            "n": 21,
+            "negative": 7,
+            "positive": 14
+          },
+          "FIT100": {
+            "n": 12,
+            "negative": 3,
+            "positive": 9
+          }
+        },
+        "ESP": {
+          "DIAGNOSTIC224": {
+            "n": 37,
+            "negative": 17,
+            "positive": 20
+          },
+          "FIT100": {
+            "n": 13,
+            "negative": 7,
+            "positive": 6
+          }
+        },
+        "FRA": {
+          "DIAGNOSTIC224": {
+            "n": 20,
+            "negative": 10,
+            "positive": 10
+          },
+          "FIT100": {
+            "n": 10,
+            "negative": 5,
+            "positive": 5
+          }
+        },
+        "GER": {
+          "DIAGNOSTIC224": {
+            "n": 29,
+            "negative": 7,
+            "positive": 22
+          },
+          "FIT100": {
+            "n": 14,
+            "negative": 3,
+            "positive": 11
+          }
+        },
+        "ITA": {
+          "DIAGNOSTIC224": {
+            "n": 34,
+            "negative": 15,
+            "positive": 19
+          },
+          "FIT100": {
+            "n": 13,
+            "negative": 5,
+            "positive": 8
+          }
+        },
+        "NED": {
+          "DIAGNOSTIC224": {
+            "n": 27,
+            "negative": 15,
+            "positive": 12
+          },
+          "FIT100": {
+            "n": 11,
+            "negative": 6,
+            "positive": 5
+          }
+        },
+        "POL": {
+          "DIAGNOSTIC224": {
+            "n": 23,
+            "negative": 8,
+            "positive": 15
+          },
+          "FIT100": {
+            "n": 13,
+            "negative": 4,
+            "positive": 9
+          }
+        },
+        "TUR": {
+          "DIAGNOSTIC224": {
+            "n": 33,
+            "negative": 15,
+            "positive": 18
+          },
+          "FIT100": {
+            "n": 14,
+            "negative": 7,
+            "positive": 7
+          }
+        }
+      }
+    },
+    "over_1.5": {
+      "diagnostic_delta_raw_minus_empirical": {
+        "brier_sum2": -0.00022226316781903677,
+        "ece_event_10bins": -0.006413474035223188,
+        "log_loss": -0.0003636387397870644
+      },
+      "diagnostic_empirical_fit": {
+        "accuracy_event_threshold_0_5": 0.8169642857142857,
+        "brier_sum2": 0.2991534849233811,
+        "ece_event_10bins": 0.006565126050420145,
+        "event_rate": 0.8169642857142857,
+        "log_loss": 0.47611247282860525,
+        "mean_probability": 0.8235294117647058,
+        "n": 224,
+        "negative": 41,
+        "positive": 183,
+        "reliability": [
+          {
+            "bin": 8,
+            "event_rate": 0.8169642857142857,
+            "mean_p": 0.8235294117647058,
+            "n": 224
+          }
+        ]
+      },
+      "diagnostic_raw": {
+        "accuracy_event_threshold_0_5": 0.8169642857142857,
+        "brier_sum2": 0.2989312217555621,
+        "ece_event_10bins": 0.00015165201519695692,
+        "event_rate": 0.8169642857142857,
+        "log_loss": 0.4757488340888182,
+        "mean_probability": 0.8171159377294827,
+        "n": 224,
+        "negative": 41,
+        "positive": 183,
+        "reliability": [
+          {
+            "bin": 8,
+            "event_rate": 0.8169642857142857,
+            "mean_p": 0.8171159377294827,
+            "n": 224
+          }
+        ]
+      },
+      "fit_only_laplace_probability": 0.8235294117647058,
+      "fit_raw": {
+        "accuracy_event_threshold_0_5": 0.83,
+        "brier_sum2": 0.28170692725150576,
+        "ece_event_10bins": 0.013891059520885762,
+        "event_rate": 0.83,
+        "log_loss": 0.4550638428519293,
+        "mean_probability": 0.8161089404791142,
+        "n": 100,
+        "negative": 17,
+        "positive": 83,
+        "reliability": [
+          {
+            "bin": 8,
+            "event_rate": 0.83,
+            "mean_p": 0.8161089404791142,
+            "n": 100
+          }
+        ]
+      },
+      "per_league_sample_counts": {
+        "BEL": {
+          "DIAGNOSTIC224": {
+            "n": 21,
+            "negative": 2,
+            "positive": 19
+          },
+          "FIT100": {
+            "n": 12,
+            "negative": 1,
+            "positive": 11
+          }
+        },
+        "ESP": {
+          "DIAGNOSTIC224": {
+            "n": 37,
+            "negative": 3,
+            "positive": 34
+          },
+          "FIT100": {
+            "n": 13,
+            "negative": 4,
+            "positive": 9
+          }
+        },
+        "FRA": {
+          "DIAGNOSTIC224": {
+            "n": 20,
+            "negative": 5,
+            "positive": 15
+          },
+          "FIT100": {
+            "n": 10,
+            "negative": 1,
+            "positive": 9
+          }
+        },
+        "GER": {
+          "DIAGNOSTIC224": {
+            "n": 29,
+            "negative": 2,
+            "positive": 27
+          },
+          "FIT100": {
+            "n": 14,
+            "negative": 1,
+            "positive": 13
+          }
+        },
+        "ITA": {
+          "DIAGNOSTIC224": {
+            "n": 34,
+            "negative": 8,
+            "positive": 26
+          },
+          "FIT100": {
+            "n": 13,
+            "negative": 2,
+            "positive": 11
+          }
+        },
+        "NED": {
+          "DIAGNOSTIC224": {
+            "n": 27,
+            "negative": 9,
+            "positive": 18
+          },
+          "FIT100": {
+            "n": 11,
+            "negative": 3,
+            "positive": 8
+          }
+        },
+        "POL": {
+          "DIAGNOSTIC224": {
+            "n": 23,
+            "negative": 5,
+            "positive": 18
+          },
+          "FIT100": {
+            "n": 13,
+            "negative": 3,
+            "positive": 10
+          }
+        },
+        "TUR": {
+          "DIAGNOSTIC224": {
+            "n": 33,
+            "negative": 7,
+            "positive": 26
+          },
+          "FIT100": {
+            "n": 14,
+            "negative": 2,
+            "positive": 12
+          }
+        }
+      }
+    },
+    "over_2.5": {
+      "diagnostic_delta_raw_minus_empirical": {
+        "brier_sum2": -0.0035508194278063843,
+        "ece_event_10bins": 0.00897506084715375,
+        "log_loss": -0.003768954449630102
+      },
+      "diagnostic_empirical_fit": {
+        "accuracy_event_threshold_0_5": 0.6026785714285714,
+        "brier_sum2": 0.48130526720492117,
+        "ece_event_10bins": 0.034576330532212984,
+        "event_rate": 0.6026785714285714,
+        "log_loss": 0.6744639933679899,
+        "mean_probability": 0.6372549019607844,
+        "n": 224,
+        "negative": 89,
+        "positive": 135,
+        "reliability": [
+          {
+            "bin": 6,
+            "event_rate": 0.6026785714285714,
+            "mean_p": 0.6372549019607844,
+            "n": 224
+          }
+        ]
+      },
+      "diagnostic_raw": {
+        "accuracy_event_threshold_0_5": 0.6026785714285714,
+        "brier_sum2": 0.4777544477771148,
+        "ece_event_10bins": 0.043551391379366734,
+        "event_rate": 0.6026785714285714,
+        "log_loss": 0.6706950389183598,
+        "mean_probability": 0.6017544016158592,
+        "n": 224,
+        "negative": 89,
+        "positive": 135,
+        "reliability": [
+          {
+            "bin": 5,
+            "event_rate": 0.5625,
+            "mean_p": 0.5956545056629535,
+            "n": 144
+          },
+          {
+            "bin": 6,
+            "event_rate": 0.675,
+            "mean_p": 0.6127342143310895,
+            "n": 80
+          }
+        ]
+      },
+      "fit_only_laplace_probability": 0.6372549019607843,
+      "fit_raw": {
+        "accuracy_event_threshold_0_5": 0.64,
+        "brier_sum2": 0.4623574044533521,
+        "ece_event_10bins": 0.08177350157637488,
+        "event_rate": 0.64,
+        "log_loss": 0.6550700679687447,
+        "mean_probability": 0.600154154148534,
+        "n": 100,
+        "negative": 36,
+        "positive": 64,
+        "reliability": [
+          {
+            "bin": 5,
+            "event_rate": 0.5652173913043478,
+            "mean_p": 0.5955997505252962,
+            "n": 69
+          },
+          {
+            "bin": 6,
+            "event_rate": 0.8064516129032258,
+            "mean_p": 0.6102913751163856,
+            "n": 31
+          }
+        ]
+      },
+      "per_league_sample_counts": {
+        "BEL": {
+          "DIAGNOSTIC224": {
+            "n": 21,
+            "negative": 6,
+            "positive": 15
+          },
+          "FIT100": {
+            "n": 12,
+            "negative": 3,
+            "positive": 9
+          }
+        },
+        "ESP": {
+          "DIAGNOSTIC224": {
+            "n": 37,
+            "negative": 13,
+            "positive": 24
+          },
+          "FIT100": {
+            "n": 13,
+            "negative": 5,
+            "positive": 8
+          }
+        },
+        "FRA": {
+          "DIAGNOSTIC224": {
+            "n": 20,
+            "negative": 12,
+            "positive": 8
+          },
+          "FIT100": {
+            "n": 10,
+            "negative": 5,
+            "positive": 5
+          }
+        },
+        "GER": {
+          "DIAGNOSTIC224": {
+            "n": 29,
+            "negative": 7,
+            "positive": 22
+          },
+          "FIT100": {
+            "n": 14,
+            "negative": 4,
+            "positive": 10
+          }
+        },
+        "ITA": {
+          "DIAGNOSTIC224": {
+            "n": 34,
+            "negative": 12,
+            "positive": 22
+          },
+          "FIT100": {
+            "n": 13,
+            "negative": 5,
+            "positive": 8
+          }
+        },
+        "NED": {
+          "DIAGNOSTIC224": {
+            "n": 27,
+            "negative": 13,
+            "positive": 14
+          },
+          "FIT100": {
+            "n": 11,
+            "negative": 5,
+            "positive": 6
+          }
+        },
+        "POL": {
+          "DIAGNOSTIC224": {
+            "n": 23,
+            "negative": 11,
+            "positive": 12
+          },
+          "FIT100": {
+            "n": 13,
+            "negative": 4,
+            "positive": 9
+          }
+        },
+        "TUR": {
+          "DIAGNOSTIC224": {
+            "n": 33,
+            "negative": 15,
+            "positive": 18
+          },
+          "FIT100": {
+            "n": 14,
+            "negative": 5,
+            "positive": 9
+          }
+        }
+      }
+    },
+    "over_3.5": {
+      "diagnostic_delta_raw_minus_empirical": {
+        "brier_sum2": -0.006060119386835039,
+        "ece_event_10bins": -0.03641438242875465,
+        "log_loss": -0.0063134657325911725
+      },
+      "diagnostic_empirical_fit": {
+        "accuracy_event_threshold_0_5": 0.625,
+        "brier_sum2": 0.47308727412533635,
+        "ece_event_10bins": 0.04656862745098039,
+        "event_rate": 0.375,
+        "log_loss": 0.6660618674581106,
+        "mean_probability": 0.4215686274509804,
+        "n": 224,
+        "negative": 140,
+        "positive": 84,
+        "reliability": [
+          {
+            "bin": 4,
+            "event_rate": 0.375,
+            "mean_p": 0.4215686274509804,
+            "n": 224
+          }
+        ]
+      },
+      "diagnostic_raw": {
+        "accuracy_event_threshold_0_5": 0.625,
+        "brier_sum2": 0.4670271547385013,
+        "ece_event_10bins": 0.010154245022225745,
+        "event_rate": 0.375,
+        "log_loss": 0.6597484017255194,
+        "mean_probability": 0.3782817242039666,
+        "n": 224,
+        "negative": 140,
+        "positive": 84,
+        "reliability": [
+          {
+            "bin": 3,
+            "event_rate": 0.3684210526315789,
+            "mean_p": 0.3756211892503997,
+            "n": 209
+          },
+          {
+            "bin": 4,
+            "event_rate": 0.4666666666666667,
+            "mean_p": 0.41535184455699864,
+            "n": 15
+          }
+        ]
+      },
+      "fit_only_laplace_probability": 0.4215686274509804,
+      "fit_raw": {
+        "accuracy_event_threshold_0_5": 0.58,
+        "brier_sum2": 0.4895559522297266,
+        "ece_event_10bins": 0.04341433971220768,
+        "event_rate": 0.42,
+        "log_loss": 0.6827794158009304,
+        "mean_probability": 0.3765856602877924,
+        "n": 100,
+        "negative": 58,
+        "positive": 42,
+        "reliability": [
+          {
+            "bin": 3,
+            "event_rate": 0.4166666666666667,
+            "mean_p": 0.3751099306426056,
+            "n": 96
+          },
+          {
+            "bin": 4,
+            "event_rate": 0.5,
+            "mean_p": 0.4120031717722737,
+            "n": 4
+          }
+        ]
+      },
+      "per_league_sample_counts": {
+        "BEL": {
+          "DIAGNOSTIC224": {
+            "n": 21,
+            "negative": 9,
+            "positive": 12
+          },
+          "FIT100": {
+            "n": 12,
+            "negative": 7,
+            "positive": 5
+          }
+        },
+        "ESP": {
+          "DIAGNOSTIC224": {
+            "n": 37,
+            "negative": 21,
+            "positive": 16
+          },
+          "FIT100": {
+            "n": 13,
+            "negative": 11,
+            "positive": 2
+          }
+        },
+        "FRA": {
+          "DIAGNOSTIC224": {
+            "n": 20,
+            "negative": 16,
+            "positive": 4
+          },
+          "FIT100": {
+            "n": 10,
+            "negative": 5,
+            "positive": 5
+          }
+        },
+        "GER": {
+          "DIAGNOSTIC224": {
+            "n": 29,
+            "negative": 14,
+            "positive": 15
+          },
+          "FIT100": {
+            "n": 14,
+            "negative": 7,
+            "positive": 7
+          }
+        },
+        "ITA": {
+          "DIAGNOSTIC224": {
+            "n": 34,
+            "negative": 21,
+            "positive": 13
+          },
+          "FIT100": {
+            "n": 13,
+            "negative": 10,
+            "positive": 3
+          }
+        },
+        "NED": {
+          "DIAGNOSTIC224": {
+            "n": 27,
+            "negative": 21,
+            "positive": 6
+          },
+          "FIT100": {
+            "n": 11,
+            "negative": 5,
+            "positive": 6
+          }
+        },
+        "POL": {
+          "DIAGNOSTIC224": {
+            "n": 23,
+            "negative": 15,
+            "positive": 8
+          },
+          "FIT100": {
+            "n": 13,
+            "negative": 6,
+            "positive": 7
+          }
+        },
+        "TUR": {
+          "DIAGNOSTIC224": {
+            "n": 33,
+            "negative": 23,
+            "positive": 10
+          },
+          "FIT100": {
+            "n": 14,
+            "negative": 7,
+            "positive": 7
+          }
+        }
+      }
+    }
+  },
+  "diagnostic_n": 224,
+  "diagnostic_weeks": [
+    "2026-W48",
+    "2026-W49",
+    "2026-W50",
+    "2026-W51",
+    "2026-W52"
+  ],
+  "eng_test_read": false,
+  "excluded_holdout50_sha256": "1848541813f14d0c8bf1064d61c37f3d01ae9af6c7cf0b6402e39a4c11544e55",
+  "fit_n": 100,
+  "fit_overlap": 0,
+  "formal_ci95": null,
+  "holdout50_metadata_only": 50,
+  "holdout_overlap": 0,
+  "new_independent_eval_n": 0,
+  "non_holdout_verified": 439,
+  "other_non_holdout_not_scored": 115,
+  "period": "NATIVE_90_MINUTES",
+  "production_approved": false,
+  "protocol": "T16_5_NATIVE_GOAL_BINARY_DIAGNOSTIC_V1",
+  "source_calibrator_sha256": "cb9f836130bd08241f9aa41c06438278d72320df0e6be55ea8eb570c77fee6c2",
+  "source_db_sha256": "7f88ede26c2fb4c64c025b8f0c0981fe7aa843332bd1c0ac822f0b1a8472b8da",
+  "source_forecasts": 503,
+  "source_verified_settled_metadata": 489,
+  "sports_provider_calls": 0,
+  "status": "T16_5_GOAL_MARKETS_DIAGNOSTIC_COMPLETE_NO_NEW_CALIBRATOR"
+}
