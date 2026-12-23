@@ -1,0 +1,137 @@
+{
+  "candidate_sha256": "0b174eebaea0fb63d583512b670aeba217961c2a30aebbf3688d6ed29c852c0e",
+  "class_counts": {
+    "1": 36,
+    "2": 31,
+    "X": 18
+  },
+  "delta_learned_minus_reference_in_sample": {
+    "CATBOOST_NO_XG": {
+      "brier_sum3": 0.0013484169257015344,
+      "log_loss": -0.00027932082193504737,
+      "top1_accuracy": -0.02352941176470591,
+      "top1_ece_5_bins": 0.007165915945295476
+    },
+    "ELO_ONLY": {
+      "brier_sum3": -0.005453533249170861,
+      "log_loss": -0.007145049918623636,
+      "top1_accuracy": 0.0235294117647058,
+      "top1_ece_5_bins": 0.029755420130109567
+    },
+    "EQUAL_THREE_DIAGNOSTIC": {
+      "brier_sum3": -0.0020411449822921313,
+      "log_loss": -0.003009003501962537,
+      "top1_accuracy": 0.0117647058823529,
+      "top1_ece_5_bins": -0.03371630914071522
+    },
+    "M0_ELO_POISSON_720TRAIN": {
+      "brier_sum3": -0.015602253438852909,
+      "log_loss": -0.022959830868999553,
+      "top1_accuracy": 0.0235294117647058,
+      "top1_ece_5_bins": -0.08203828036447366
+    },
+    "TRAIN720_CLASS_PRIOR": {
+      "brier_sum3": -0.0728998471446689,
+      "log_loss": -0.09876028389792157,
+      "top1_accuracy": 0.1529411764705882,
+      "top1_ece_5_bins": 0.08094111152834244
+    }
+  },
+  "diagnostic160_labels_read": false,
+  "diversity": {
+    "ELO_ONLY__vs__CATBOOST_NO_XG": {
+      "distinct_p_vectors": 85,
+      "mean_total_variation": 0.08122641339214082,
+      "top1_disagreements": 14
+    },
+    "M0_ELO_POISSON_720TRAIN__vs__CATBOOST_NO_XG": {
+      "distinct_p_vectors": 85,
+      "mean_total_variation": 0.10152320353046514,
+      "top1_disagreements": 13
+    },
+    "M0_ELO_POISSON_720TRAIN__vs__ELO_ONLY": {
+      "distinct_p_vectors": 85,
+      "mean_total_variation": 0.047093086143977655,
+      "top1_disagreements": 5
+    }
+  },
+  "eng_test_read": false,
+  "formal_ci95": null,
+  "holdout50_labels_read": false,
+  "new_future_eval_n": 0,
+  "optimization": {
+    "equal_objective": 0.9676188727227126,
+    "equal_train_log_loss": 0.9676188727227126,
+    "grid_n": 1378,
+    "objective": 0.9659709803318612,
+    "penalty": 0.0013611111111111113,
+    "train_log_loss": 0.9646098692207501
+  },
+  "production_approved": false,
+  "protocol_sha256": "170cdbdaeea0b5fcac2df77db6070bef3fbc33c46d8a580f0545feb76306896a",
+  "selection_sha256": "f812be6aefab154db2d38da689f085e67984efa4ab13a431bf9ad5eee92d3ab9",
+  "sport_provider_calls": 0,
+  "status": "T16_7_TRAIN_ONLY_FIT_COMPLETE_CANDIDATE_NOT_APPROVED",
+  "strict224_labels_read": false,
+  "train_count": 85,
+  "train_league_counts": {
+    "BEL": 12,
+    "ESP": 13,
+    "FRA": 9,
+    "GER": 10,
+    "ITA": 12,
+    "NED": 10,
+    "POL": 10,
+    "TUR": 9
+  },
+  "train_proof_settlement_sha256": "4cbe18a9fc20c6e30d7614ff62e6b060ed48826fc1365d52a4fb5e05f27bd180",
+  "train_week_counts": {
+    "2026-W45": 74,
+    "2026-W47": 11
+  },
+  "training_scores_in_sample": {
+    "CATBOOST_NO_XG": {
+      "brier_sum3": 0.5703096516885258,
+      "log_loss": 0.9648891900426851,
+      "n": 85,
+      "top1_accuracy": 0.6,
+      "top1_ece_5_bins": 0.0863568949294522
+    },
+    "ELO_ONLY": {
+      "brier_sum3": 0.5771116018633982,
+      "log_loss": 0.9717549191393737,
+      "n": 85,
+      "top1_accuracy": 0.5529411764705883,
+      "top1_ece_5_bins": 0.06376739074463811
+    },
+    "EQUAL_THREE_DIAGNOSTIC": {
+      "brier_sum3": 0.5736992135965194,
+      "log_loss": 0.9676188727227126,
+      "n": 85,
+      "top1_accuracy": 0.5647058823529412,
+      "top1_ece_5_bins": 0.1272391200154629
+    },
+    "LEARNED_TRAIN_ONLY": {
+      "brier_sum3": 0.5716580686142273,
+      "log_loss": 0.9646098692207501,
+      "n": 85,
+      "top1_accuracy": 0.5764705882352941,
+      "top1_ece_5_bins": 0.09352281087474767
+    },
+    "M0_ELO_POISSON_720TRAIN": {
+      "brier_sum3": 0.5872603220530802,
+      "log_loss": 0.9875697000897496,
+      "n": 85,
+      "top1_accuracy": 0.5529411764705883,
+      "top1_ece_5_bins": 0.17556109123922134
+    },
+    "TRAIN720_CLASS_PRIOR": {
+      "brier_sum3": 0.6445579157588962,
+      "log_loss": 1.0633701531186717,
+      "n": 85,
+      "top1_accuracy": 0.4235294117647059,
+      "top1_ece_5_bins": 0.01258169934640524
+    }
+  },
+  "weights_fit_executed": true
+}

@@ -1,0 +1,51 @@
+{
+  "base_order": [
+    "M0_ELO_POISSON_720TRAIN",
+    "ELO_ONLY",
+    "CATBOOST_NO_XG"
+  ],
+  "base_pins": {
+    "CATBOOST_NO_XG": "07af285ff9dd45fa13dd54fd5e805270aff469434955cce998b601875f8fdab8",
+    "ELO_ONLY": "55310f0e1dd3842e6d876069ef21b1380901b3a6cc6884cf6ec6ea351a5812d1",
+    "M0_ELO_POISSON_720TRAIN": "55310f0e1dd3842e6d876069ef21b1380901b3a6cc6884cf6ec6ea351a5812d1"
+  },
+  "base_versions": {
+    "CATBOOST_NO_XG": "KB3_STEP17_CATBOOST_M1R_BASE_TRAIN720_NOXG_V1",
+    "ELO_ONLY": "KB3_STEP17_ELO_ONLY_TRAIN720_DRAW_V1",
+    "M0_ELO_POISSON_720TRAIN": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1"
+  },
+  "fit_execution_date": "2026-12-23",
+  "future_frozen": false,
+  "future_test_performed": false,
+  "grid_denominator": 60,
+  "historical_reconstruction": true,
+  "latest_training_outcome_utc": "2026-11-23T02:47:33.184434Z",
+  "m0_manifest_sha256": "add298d85ec2957f657bf6a6765cc093b284119bb2f45e001278bfd0c90da8bb",
+  "p3_approved_manifest": false,
+  "production_approved": false,
+  "protocol_sha256": "170cdbdaeea0b5fcac2df77db6070bef3fbc33c46d8a580f0545feb76306896a",
+  "research_only": true,
+  "schema": "kb3-t16-7-research-candidate-v1",
+  "selection_sha256": "f812be6aefab154db2d38da689f085e67984efa4ab13a431bf9ad5eee92d3ab9",
+  "source_db_sha256": "7f88ede26c2fb4c64c025b8f0c0981fe7aa843332bd1c0ac822f0b1a8472b8da",
+  "train_membership_sha256": "0a197799a149b90323942df7e8055c86afc5d21c6331e11e4e7906860ca64ab8",
+  "train_proof_settlement_sha256": "4cbe18a9fc20c6e30d7614ff62e6b060ed48826fc1365d52a4fb5e05f27bd180",
+  "training_class_counts": {
+    "1": 36,
+    "2": 31,
+    "X": 18
+  },
+  "training_data_cutoff_utc": "2026-11-23T02:47:33.184434Z",
+  "training_n": 85,
+  "version": "KB3_T16_7_REGULARIZED_LINEAR_POOL_RESEARCH_V1",
+  "weight_units": [
+    13,
+    20,
+    27
+  ],
+  "weights": {
+    "CATBOOST_NO_XG": 0.45,
+    "ELO_ONLY": 0.3333333333333333,
+    "M0_ELO_POISSON_720TRAIN": 0.21666666666666667
+  }
+}
