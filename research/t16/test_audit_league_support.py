@@ -29,6 +29,16 @@ class LeagueSupport(unittest.TestCase):
         self.assertTrue(r["eligible_for_separate_fit"])
         self.assertEqual(r["blockers"], [])
 
+    def test_owner_train80_boundary(self):
+        self.assertTrue(support(self.train[:80], self.eval, True)["eligible_for_separate_fit"])
+        low = support(self.train[:79], self.eval, True)
+        self.assertIn("TRAIN_N", low["blockers"])
+        self.assertEqual(low["missing_train_n"], 1)
+
+    def test_eval100_unchanged(self):
+        r = support(self.train[:80], self.eval[:99], True)
+        self.assertEqual(r["blockers"], ["EVAL_N"])
+
     def test_lack_future_test(self):
         r = support(self.train, self.eval)
         self.assertEqual(r["blockers"], ["NO_INDEPENDENT_FUTURE_EVAL"])
@@ -37,7 +47,7 @@ class LeagueSupport(unittest.TestCase):
         r = support(self.train[:1], self.eval[:1])
         self.assertEqual(r["blockers"], ["TRAIN_N", "TRAIN_CLASS", "EVAL_N", "EVAL_WEEKS",
                                          "NO_INDEPENDENT_FUTURE_EVAL"])
-        self.assertEqual(r["missing_train_n"], 99)
+        self.assertEqual(r["missing_train_n"], 79)
 
     def test_missing_draw_class(self):
         tr = [{**r, "y": "1" if i % 2 else "2"} for i, r in enumerate(self.train)]

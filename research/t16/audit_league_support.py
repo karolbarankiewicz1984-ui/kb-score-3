@@ -16,7 +16,7 @@ from research.t16.run_platt import (
     load_meta, member_pin, need, read_members, sha, utc,
 )
 
-PROTOCOL = "T16_4_LEAGUE_SUPPORT_READ_ONLY_V1"
+PROTOCOL = "T16_4_LEAGUE_SUPPORT_READ_ONLY_TRAIN80_V2"
 OP_REF = "62a059409d7c474fe006ca2b040b3fca0ab37ffa"
 MANIFESTS = {
     47: "5679952ddf2233ed0e6522e2d49967a68da85693abb8a7f4df3060bf3eea5ec1",
@@ -26,9 +26,9 @@ MANIFESTS = {
 DIAG_IDS_PIN = "fa1710dbc7136295630b55c40385274608893ed7f3dd08b2bfca39a95f1f360e"
 DIAG_MEMBER_PIN = "ca083d2323de001cdc98baea10960eeac7e176c65b228b98e87aaeb5d7834979"
 FIT_MEMBER_PIN = "a2ed0c3ff4c8d95935588058f003a9b46ca8cf3f0e973edadc340f1e42075d0e"
-# Chosen before extracting league counts. Conservative screening, not a power
-# calculation. Even reaching these floors is not evidence of improvement.
-TRAIN_MIN, CLASS_MIN, EVAL_MIN, WEEK_MIN = 100, 20, 100, 7
+# Owner reduced only the TRAIN floor from 100 to 80 after V1 audit.
+# Screening, not a power calculation or evidence of improvement.
+TRAIN_MIN, CLASS_MIN, EVAL_MIN, WEEK_MIN = 80, 20, 100, 7
 CLASSES = ("1", "X", "2")
 
 

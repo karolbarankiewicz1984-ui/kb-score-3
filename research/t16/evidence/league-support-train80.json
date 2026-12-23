@@ -1,0 +1,1805 @@
+{
+  "archive_as_of_utc": "2026-12-23T02:22:48.199790Z",
+  "cohorts": {
+    "fit100": {
+      "classes": {
+        "1": 53,
+        "2": 31,
+        "X": 16
+      },
+      "first_kick": "2026-10-30T17:00:00Z",
+      "last_kick": "2026-11-07T16:00:00Z",
+      "last_observed": "2026-11-08T01:28:23.028971Z",
+      "n": 100,
+      "weeks": [
+        "2026-W44",
+        "2026-W45"
+      ]
+    },
+    "fit100_member_pin": "a2ed0c3ff4c8d95935588058f003a9b46ca8cf3f0e973edadc340f1e42075d0e",
+    "fit100_plus_registry276_union": 376,
+    "forecasts": 503,
+    "holdout50_metadata_only": 50,
+    "new_candidate_future_eval": 0,
+    "non_holdout_member_pin": "12c3b4ce01430cc582a2d85da757d0c96f0a55c785dcedf29395575a3b296ab0",
+    "non_holdout_verified": 439,
+    "other_non_holdout": 115,
+    "post_latest_registry_fit_archive_upper_bound": {
+      "classes": {
+        "1": 0,
+        "2": 0,
+        "X": 0
+      },
+      "first_kick": null,
+      "last_kick": null,
+      "last_observed": null,
+      "n": 0,
+      "weeks": []
+    },
+    "registry_train_union": 276,
+    "strict224": {
+      "classes": {
+        "1": 97,
+        "2": 75,
+        "X": 52
+      },
+      "first_kick": "2026-11-28T16:00:00Z",
+      "last_kick": "2026-12-21T20:00:00Z",
+      "last_observed": "2026-12-22T03:22:06.425643Z",
+      "n": 224,
+      "weeks": [
+        "2026-W48",
+        "2026-W49",
+        "2026-W50",
+        "2026-W51",
+        "2026-W52"
+      ]
+    },
+    "strict224_ids_pin": "fa1710dbc7136295630b55c40385274608893ed7f3dd08b2bfca39a95f1f360e",
+    "strict224_member_pin": "ca083d2323de001cdc98baea10960eeac7e176c65b228b98e87aaeb5d7834979",
+    "strict224_overlap_union": 161,
+    "verified_settled": 489
+  },
+  "eng_test_read": false,
+  "excluded_holdout50_pin": "1848541813f14d0c8bf1064d61c37f3d01ae9af6c7cf0b6402e39a4c11544e55",
+  "fallback": "KEEP_ACTIVE_M0_POOLED_T_0_7_RESEARCH_BENCHMARK_ONLY",
+  "fit_executed": false,
+  "new_scores_computed": false,
+  "operational_state_commit": "62a059409d7c474fe006ca2b040b3fca0ab37ffa",
+  "per_league": {
+    "BEL": {
+      "after_latest_registry_fit_archive_upper_bound": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 8,
+          "2": 13,
+          "X": 12
+        },
+        "missing_train_n": 53,
+        "train": {
+          "classes": {
+            "1": 12,
+            "2": 7,
+            "X": 8
+          },
+          "first_kick": "2026-11-07T17:15:00Z",
+          "last_kick": "2026-12-13T18:15:00Z",
+          "last_observed": "2026-12-13T23:49:57.782902Z",
+          "n": 27,
+          "weeks": [
+            "2026-W45",
+            "2026-W47",
+            "2026-W48",
+            "2026-W50"
+          ]
+        }
+      },
+      "all_non_holdout_upper_bound": {
+        "classes": {
+          "1": 21,
+          "2": 14,
+          "X": 13
+        },
+        "first_kick": "2026-10-30T19:45:00Z",
+        "last_kick": "2026-12-20T18:15:00Z",
+        "last_observed": "2026-12-21T01:18:24.164815Z",
+        "n": 48,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W50",
+          "2026-W51"
+        ]
+      },
+      "diagnostic_overlap_with_train276": 12,
+      "fit100_diagnostic224": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 9,
+            "2": 5,
+            "X": 7
+          },
+          "first_kick": "2026-11-29T15:00:00Z",
+          "last_kick": "2026-12-20T18:15:00Z",
+          "last_observed": "2026-12-21T01:18:24.164815Z",
+          "n": 21,
+          "weeks": [
+            "2026-W48",
+            "2026-W50",
+            "2026-W51"
+          ]
+        },
+        "missing_train_by_class": {
+          "1": 14,
+          "2": 15,
+          "X": 19
+        },
+        "missing_train_n": 68,
+        "train": {
+          "classes": {
+            "1": 6,
+            "2": 5,
+            "X": 1
+          },
+          "first_kick": "2026-10-30T19:45:00Z",
+          "last_kick": "2026-11-07T15:00:00Z",
+          "last_observed": "2026-11-08T01:28:23.028971Z",
+          "n": 12,
+          "weeks": [
+            "2026-W44",
+            "2026-W45"
+          ]
+        }
+      },
+      "forecast_count": 64,
+      "holdout50_metadata_count": 7,
+      "other_non_holdout_non_fit_non_diag": {
+        "classes": {
+          "1": 6,
+          "2": 4,
+          "X": 5
+        },
+        "first_kick": "2026-11-07T17:15:00Z",
+        "last_kick": "2026-11-29T12:30:00Z",
+        "last_observed": "2026-11-29T16:58:25.237069Z",
+        "n": 15,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48"
+        ]
+      },
+      "registry_train207": {
+        "classes": {
+          "1": 8,
+          "2": 5,
+          "X": 5
+        },
+        "first_kick": "2026-11-07T17:15:00Z",
+        "last_kick": "2026-11-29T18:15:00Z",
+        "last_observed": "2026-11-30T03:29:06.663783Z",
+        "n": 18,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48"
+        ]
+      },
+      "registry_train276": {
+        "classes": {
+          "1": 12,
+          "2": 7,
+          "X": 8
+        },
+        "first_kick": "2026-11-07T17:15:00Z",
+        "last_kick": "2026-12-13T18:15:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 27,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W50"
+        ]
+      },
+      "registry_train47": {
+        "classes": {
+          "1": 4,
+          "2": 1,
+          "X": 2
+        },
+        "first_kick": "2026-11-07T17:15:00Z",
+        "last_kick": "2026-11-08T18:15:00Z",
+        "last_observed": "2026-11-09T01:45:36.320087Z",
+        "n": 7,
+        "weeks": [
+          "2026-W45"
+        ]
+      },
+      "union_fit100_registry276_not_new_train": {
+        "classes": {
+          "1": 18,
+          "2": 12,
+          "X": 9
+        },
+        "first_kick": "2026-10-30T19:45:00Z",
+        "last_kick": "2026-12-13T18:15:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 39,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W50"
+        ]
+      },
+      "union_missing_train_n": 41,
+      "verified_settled_metadata_count": 55
+    },
+    "ESP": {
+      "after_latest_registry_fit_archive_upper_bound": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 8,
+          "2": 2,
+          "X": 8
+        },
+        "missing_train_n": 38,
+        "train": {
+          "classes": {
+            "1": 12,
+            "2": 18,
+            "X": 12
+          },
+          "first_kick": "2026-11-07T17:30:00Z",
+          "last_kick": "2026-12-13T20:00:00Z",
+          "last_observed": "2026-12-13T23:49:57.782902Z",
+          "n": 42,
+          "weeks": [
+            "2026-W45",
+            "2026-W47",
+            "2026-W48",
+            "2026-W49",
+            "2026-W50"
+          ]
+        }
+      },
+      "all_non_holdout_upper_bound": {
+        "classes": {
+          "1": 24,
+          "2": 27,
+          "X": 15
+        },
+        "first_kick": "2026-10-30T20:00:00Z",
+        "last_kick": "2026-12-21T20:00:00Z",
+        "last_observed": "2026-12-22T03:22:06.425643Z",
+        "n": 66,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50",
+          "2026-W51",
+          "2026-W52"
+        ]
+      },
+      "diagnostic_overlap_with_train276": 26,
+      "fit100_diagnostic224": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 15,
+            "2": 13,
+            "X": 9
+          },
+          "first_kick": "2026-11-29T15:15:00Z",
+          "last_kick": "2026-12-21T20:00:00Z",
+          "last_observed": "2026-12-22T03:22:06.425643Z",
+          "n": 37,
+          "weeks": [
+            "2026-W48",
+            "2026-W49",
+            "2026-W50",
+            "2026-W51",
+            "2026-W52"
+          ]
+        },
+        "missing_train_by_class": {
+          "1": 14,
+          "2": 15,
+          "X": 18
+        },
+        "missing_train_n": 67,
+        "train": {
+          "classes": {
+            "1": 6,
+            "2": 5,
+            "X": 2
+          },
+          "first_kick": "2026-10-30T20:00:00Z",
+          "last_kick": "2026-11-07T15:15:00Z",
+          "last_observed": "2026-11-08T01:28:23.028971Z",
+          "n": 13,
+          "weeks": [
+            "2026-W44",
+            "2026-W45"
+          ]
+        }
+      },
+      "forecast_count": 73,
+      "holdout50_metadata_count": 7,
+      "other_non_holdout_non_fit_non_diag": {
+        "classes": {
+          "1": 3,
+          "2": 9,
+          "X": 4
+        },
+        "first_kick": "2026-11-07T17:30:00Z",
+        "last_kick": "2026-11-29T13:00:00Z",
+        "last_observed": "2026-11-29T16:58:25.237069Z",
+        "n": 16,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48"
+        ]
+      },
+      "registry_train207": {
+        "classes": {
+          "1": 9,
+          "2": 16,
+          "X": 7
+        },
+        "first_kick": "2026-11-07T17:30:00Z",
+        "last_kick": "2026-12-07T20:00:00Z",
+        "last_observed": "2026-12-08T07:44:34.986694Z",
+        "n": 32,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "registry_train276": {
+        "classes": {
+          "1": 12,
+          "2": 18,
+          "X": 12
+        },
+        "first_kick": "2026-11-07T17:30:00Z",
+        "last_kick": "2026-12-13T20:00:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 42,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "registry_train47": {
+        "classes": {
+          "1": 2,
+          "2": 3,
+          "X": 2
+        },
+        "first_kick": "2026-11-07T17:30:00Z",
+        "last_kick": "2026-11-08T20:00:00Z",
+        "last_observed": "2026-11-09T01:45:36.320087Z",
+        "n": 7,
+        "weeks": [
+          "2026-W45"
+        ]
+      },
+      "union_fit100_registry276_not_new_train": {
+        "classes": {
+          "1": 18,
+          "2": 23,
+          "X": 14
+        },
+        "first_kick": "2026-10-30T20:00:00Z",
+        "last_kick": "2026-12-13T20:00:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 55,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "union_missing_train_n": 25,
+      "verified_settled_metadata_count": 73
+    },
+    "FRA": {
+      "after_latest_registry_fit_archive_upper_bound": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 6,
+          "2": 4,
+          "X": 15
+        },
+        "missing_train_n": 45,
+        "train": {
+          "classes": {
+            "1": 14,
+            "2": 16,
+            "X": 5
+          },
+          "first_kick": "2026-11-08T14:00:00Z",
+          "last_kick": "2026-12-13T19:45:00Z",
+          "last_observed": "2026-12-13T23:49:57.782902Z",
+          "n": 35,
+          "weeks": [
+            "2026-W45",
+            "2026-W47",
+            "2026-W48",
+            "2026-W49",
+            "2026-W50"
+          ]
+        }
+      },
+      "all_non_holdout_upper_bound": {
+        "classes": {
+          "1": 22,
+          "2": 18,
+          "X": 5
+        },
+        "first_kick": "2026-10-30T18:00:00Z",
+        "last_kick": "2026-12-13T19:45:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 45,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "diagnostic_overlap_with_train276": 20,
+      "fit100_diagnostic224": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 9,
+            "2": 8,
+            "X": 3
+          },
+          "first_kick": "2026-11-29T16:15:00Z",
+          "last_kick": "2026-12-13T19:45:00Z",
+          "last_observed": "2026-12-13T23:49:57.782902Z",
+          "n": 20,
+          "weeks": [
+            "2026-W48",
+            "2026-W49",
+            "2026-W50"
+          ]
+        },
+        "missing_train_by_class": {
+          "1": 12,
+          "2": 18,
+          "X": 20
+        },
+        "missing_train_n": 70,
+        "train": {
+          "classes": {
+            "1": 8,
+            "2": 2,
+            "X": 0
+          },
+          "first_kick": "2026-10-30T18:00:00Z",
+          "last_kick": "2026-11-06T19:45:00Z",
+          "last_observed": "2026-11-07T01:57:18.992602Z",
+          "n": 10,
+          "weeks": [
+            "2026-W44",
+            "2026-W45"
+          ]
+        }
+      },
+      "forecast_count": 54,
+      "holdout50_metadata_count": 7,
+      "other_non_holdout_non_fit_non_diag": {
+        "classes": {
+          "1": 5,
+          "2": 8,
+          "X": 2
+        },
+        "first_kick": "2026-11-08T14:00:00Z",
+        "last_kick": "2026-11-29T14:00:00Z",
+        "last_observed": "2026-11-30T03:29:06.663783Z",
+        "n": 15,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48"
+        ]
+      },
+      "registry_train207": {
+        "classes": {
+          "1": 9,
+          "2": 13,
+          "X": 4
+        },
+        "first_kick": "2026-11-08T14:00:00Z",
+        "last_kick": "2026-12-06T19:45:00Z",
+        "last_observed": "2026-12-07T03:32:09.698469Z",
+        "n": 26,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49"
+        ]
+      },
+      "registry_train276": {
+        "classes": {
+          "1": 14,
+          "2": 16,
+          "X": 5
+        },
+        "first_kick": "2026-11-08T14:00:00Z",
+        "last_kick": "2026-12-13T19:45:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 35,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "registry_train47": {
+        "classes": {
+          "1": 1,
+          "2": 4,
+          "X": 1
+        },
+        "first_kick": "2026-11-08T14:00:00Z",
+        "last_kick": "2026-11-08T19:45:00Z",
+        "last_observed": "2026-11-09T01:45:36.320087Z",
+        "n": 6,
+        "weeks": [
+          "2026-W45"
+        ]
+      },
+      "union_fit100_registry276_not_new_train": {
+        "classes": {
+          "1": 22,
+          "2": 18,
+          "X": 5
+        },
+        "first_kick": "2026-10-30T18:00:00Z",
+        "last_kick": "2026-12-13T19:45:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 45,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "union_missing_train_n": 35,
+      "verified_settled_metadata_count": 52
+    },
+    "GER": {
+      "after_latest_registry_fit_archive_upper_bound": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 4,
+          "2": 10,
+          "X": 14
+        },
+        "missing_train_n": 48,
+        "train": {
+          "classes": {
+            "1": 16,
+            "2": 10,
+            "X": 6
+          },
+          "first_kick": "2026-11-07T17:30:00Z",
+          "last_kick": "2026-12-13T18:30:00Z",
+          "last_observed": "2026-12-13T23:49:57.782902Z",
+          "n": 32,
+          "weeks": [
+            "2026-W45",
+            "2026-W47",
+            "2026-W48",
+            "2026-W49",
+            "2026-W50"
+          ]
+        }
+      },
+      "all_non_holdout_upper_bound": {
+        "classes": {
+          "1": 28,
+          "2": 15,
+          "X": 12
+        },
+        "first_kick": "2026-10-30T19:30:00Z",
+        "last_kick": "2026-12-20T18:30:00Z",
+        "last_observed": "2026-12-21T01:18:24.164815Z",
+        "n": 55,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50",
+          "2026-W51"
+        ]
+      },
+      "diagnostic_overlap_with_train276": 20,
+      "fit100_diagnostic224": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 15,
+            "2": 10,
+            "X": 4
+          },
+          "first_kick": "2026-11-29T16:30:00Z",
+          "last_kick": "2026-12-20T18:30:00Z",
+          "last_observed": "2026-12-21T01:18:24.164815Z",
+          "n": 29,
+          "weeks": [
+            "2026-W48",
+            "2026-W49",
+            "2026-W50",
+            "2026-W51"
+          ]
+        },
+        "missing_train_by_class": {
+          "1": 14,
+          "2": 16,
+          "X": 16
+        },
+        "missing_train_n": 66,
+        "train": {
+          "classes": {
+            "1": 6,
+            "2": 4,
+            "X": 4
+          },
+          "first_kick": "2026-10-30T19:30:00Z",
+          "last_kick": "2026-11-07T14:30:00Z",
+          "last_observed": "2026-11-08T01:28:23.028971Z",
+          "n": 14,
+          "weeks": [
+            "2026-W44",
+            "2026-W45"
+          ]
+        }
+      },
+      "forecast_count": 63,
+      "holdout50_metadata_count": 8,
+      "other_non_holdout_non_fit_non_diag": {
+        "classes": {
+          "1": 7,
+          "2": 1,
+          "X": 4
+        },
+        "first_kick": "2026-11-07T17:30:00Z",
+        "last_kick": "2026-11-29T14:30:00Z",
+        "last_observed": "2026-11-30T03:29:06.663783Z",
+        "n": 12,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48"
+        ]
+      },
+      "registry_train207": {
+        "classes": {
+          "1": 12,
+          "2": 6,
+          "X": 5
+        },
+        "first_kick": "2026-11-07T17:30:00Z",
+        "last_kick": "2026-12-06T16:30:00Z",
+        "last_observed": "2026-12-07T03:32:09.698469Z",
+        "n": 23,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49"
+        ]
+      },
+      "registry_train276": {
+        "classes": {
+          "1": 16,
+          "2": 10,
+          "X": 6
+        },
+        "first_kick": "2026-11-07T17:30:00Z",
+        "last_kick": "2026-12-13T18:30:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 32,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "registry_train47": {
+        "classes": {
+          "1": 3,
+          "2": 1,
+          "X": 0
+        },
+        "first_kick": "2026-11-07T17:30:00Z",
+        "last_kick": "2026-11-08T18:30:00Z",
+        "last_observed": "2026-11-09T01:45:36.320087Z",
+        "n": 4,
+        "weeks": [
+          "2026-W45"
+        ]
+      },
+      "union_fit100_registry276_not_new_train": {
+        "classes": {
+          "1": 22,
+          "2": 14,
+          "X": 10
+        },
+        "first_kick": "2026-10-30T19:30:00Z",
+        "last_kick": "2026-12-13T18:30:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 46,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "union_missing_train_n": 34,
+      "verified_settled_metadata_count": 63
+    },
+    "ITA": {
+      "after_latest_registry_fit_archive_upper_bound": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 2,
+          "2": 11,
+          "X": 9
+        },
+        "missing_train_n": 42,
+        "train": {
+          "classes": {
+            "1": 18,
+            "2": 9,
+            "X": 11
+          },
+          "first_kick": "2026-11-07T17:00:00Z",
+          "last_kick": "2026-12-13T19:45:00Z",
+          "last_observed": "2026-12-13T23:49:57.782902Z",
+          "n": 38,
+          "weeks": [
+            "2026-W45",
+            "2026-W47",
+            "2026-W48",
+            "2026-W49",
+            "2026-W50"
+          ]
+        }
+      },
+      "all_non_holdout_upper_bound": {
+        "classes": {
+          "1": 29,
+          "2": 20,
+          "X": 14
+        },
+        "first_kick": "2026-10-31T14:00:00Z",
+        "last_kick": "2026-12-20T19:45:00Z",
+        "last_observed": "2026-12-21T01:18:24.164815Z",
+        "n": 63,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50",
+          "2026-W51"
+        ]
+      },
+      "diagnostic_overlap_with_train276": 22,
+      "fit100_diagnostic224": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 14,
+            "2": 12,
+            "X": 8
+          },
+          "first_kick": "2026-11-29T17:00:00Z",
+          "last_kick": "2026-12-20T19:45:00Z",
+          "last_observed": "2026-12-21T01:18:24.164815Z",
+          "n": 34,
+          "weeks": [
+            "2026-W48",
+            "2026-W49",
+            "2026-W50",
+            "2026-W51"
+          ]
+        },
+        "missing_train_by_class": {
+          "1": 12,
+          "2": 16,
+          "X": 19
+        },
+        "missing_train_n": 67,
+        "train": {
+          "classes": {
+            "1": 8,
+            "2": 4,
+            "X": 1
+          },
+          "first_kick": "2026-10-31T14:00:00Z",
+          "last_kick": "2026-11-07T14:00:00Z",
+          "last_observed": "2026-11-08T01:28:23.028971Z",
+          "n": 13,
+          "weeks": [
+            "2026-W44",
+            "2026-W45"
+          ]
+        }
+      },
+      "forecast_count": 70,
+      "holdout50_metadata_count": 7,
+      "other_non_holdout_non_fit_non_diag": {
+        "classes": {
+          "1": 7,
+          "2": 4,
+          "X": 5
+        },
+        "first_kick": "2026-11-07T17:00:00Z",
+        "last_kick": "2026-11-29T14:00:00Z",
+        "last_observed": "2026-11-30T03:29:06.663783Z",
+        "n": 16,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48"
+        ]
+      },
+      "registry_train207": {
+        "classes": {
+          "1": 15,
+          "2": 7,
+          "X": 8
+        },
+        "first_kick": "2026-11-07T17:00:00Z",
+        "last_kick": "2026-12-07T19:45:00Z",
+        "last_observed": "2026-12-08T07:44:34.986694Z",
+        "n": 30,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "registry_train276": {
+        "classes": {
+          "1": 18,
+          "2": 9,
+          "X": 11
+        },
+        "first_kick": "2026-11-07T17:00:00Z",
+        "last_kick": "2026-12-13T19:45:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 38,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "registry_train47": {
+        "classes": {
+          "1": 2,
+          "2": 3,
+          "X": 2
+        },
+        "first_kick": "2026-11-07T17:00:00Z",
+        "last_kick": "2026-11-08T19:45:00Z",
+        "last_observed": "2026-11-09T01:45:36.320087Z",
+        "n": 7,
+        "weeks": [
+          "2026-W45"
+        ]
+      },
+      "union_fit100_registry276_not_new_train": {
+        "classes": {
+          "1": 26,
+          "2": 13,
+          "X": 12
+        },
+        "first_kick": "2026-10-31T14:00:00Z",
+        "last_kick": "2026-12-13T19:45:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 51,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "union_missing_train_n": 29,
+      "verified_settled_metadata_count": 70
+    },
+    "NED": {
+      "after_latest_registry_fit_archive_upper_bound": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 6,
+          "2": 9,
+          "X": 12
+        },
+        "missing_train_n": 47,
+        "train": {
+          "classes": {
+            "1": 14,
+            "2": 11,
+            "X": 8
+          },
+          "first_kick": "2026-11-07T17:45:00Z",
+          "last_kick": "2026-12-13T19:00:00Z",
+          "last_observed": "2026-12-13T23:49:57.782902Z",
+          "n": 33,
+          "weeks": [
+            "2026-W45",
+            "2026-W47",
+            "2026-W48",
+            "2026-W49",
+            "2026-W50"
+          ]
+        }
+      },
+      "all_non_holdout_upper_bound": {
+        "classes": {
+          "1": 23,
+          "2": 17,
+          "X": 13
+        },
+        "first_kick": "2026-10-31T15:30:00Z",
+        "last_kick": "2026-12-20T19:00:00Z",
+        "last_observed": "2026-12-21T01:18:24.164815Z",
+        "n": 53,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50",
+          "2026-W51"
+        ]
+      },
+      "diagnostic_overlap_with_train276": 18,
+      "fit100_diagnostic224": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 12,
+            "2": 9,
+            "X": 6
+          },
+          "first_kick": "2026-11-29T15:45:00Z",
+          "last_kick": "2026-12-20T19:00:00Z",
+          "last_observed": "2026-12-21T01:18:24.164815Z",
+          "n": 27,
+          "weeks": [
+            "2026-W48",
+            "2026-W49",
+            "2026-W50",
+            "2026-W51"
+          ]
+        },
+        "missing_train_by_class": {
+          "1": 14,
+          "2": 18,
+          "X": 17
+        },
+        "missing_train_n": 69,
+        "train": {
+          "classes": {
+            "1": 6,
+            "2": 2,
+            "X": 3
+          },
+          "first_kick": "2026-10-31T15:30:00Z",
+          "last_kick": "2026-11-07T15:30:00Z",
+          "last_observed": "2026-11-08T01:28:23.028971Z",
+          "n": 11,
+          "weeks": [
+            "2026-W44",
+            "2026-W45"
+          ]
+        }
+      },
+      "forecast_count": 63,
+      "holdout50_metadata_count": 8,
+      "other_non_holdout_non_fit_non_diag": {
+        "classes": {
+          "1": 5,
+          "2": 6,
+          "X": 4
+        },
+        "first_kick": "2026-11-07T17:45:00Z",
+        "last_kick": "2026-11-29T13:30:00Z",
+        "last_observed": "2026-11-29T16:58:25.237069Z",
+        "n": 15,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48"
+        ]
+      },
+      "registry_train207": {
+        "classes": {
+          "1": 9,
+          "2": 9,
+          "X": 7
+        },
+        "first_kick": "2026-11-07T17:45:00Z",
+        "last_kick": "2026-12-06T13:30:00Z",
+        "last_observed": "2026-12-06T17:11:19.015102Z",
+        "n": 25,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49"
+        ]
+      },
+      "registry_train276": {
+        "classes": {
+          "1": 14,
+          "2": 11,
+          "X": 8
+        },
+        "first_kick": "2026-11-07T17:45:00Z",
+        "last_kick": "2026-12-13T19:00:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 33,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "registry_train47": {
+        "classes": {
+          "1": 3,
+          "2": 3,
+          "X": 1
+        },
+        "first_kick": "2026-11-07T17:45:00Z",
+        "last_kick": "2026-11-08T19:00:00Z",
+        "last_observed": "2026-11-09T01:45:36.320087Z",
+        "n": 7,
+        "weeks": [
+          "2026-W45"
+        ]
+      },
+      "union_fit100_registry276_not_new_train": {
+        "classes": {
+          "1": 20,
+          "2": 13,
+          "X": 11
+        },
+        "first_kick": "2026-10-31T15:30:00Z",
+        "last_kick": "2026-12-13T19:00:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 44,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "union_missing_train_n": 36,
+      "verified_settled_metadata_count": 61
+    },
+    "POL": {
+      "after_latest_registry_fit_archive_upper_bound": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 6,
+          "2": 7,
+          "X": 14
+        },
+        "missing_train_n": 47,
+        "train": {
+          "classes": {
+            "1": 14,
+            "2": 13,
+            "X": 6
+          },
+          "first_kick": "2026-11-07T16:30:00Z",
+          "last_kick": "2026-12-13T16:30:00Z",
+          "last_observed": "2026-12-13T23:49:57.782902Z",
+          "n": 33,
+          "weeks": [
+            "2026-W45",
+            "2026-W47",
+            "2026-W48",
+            "2026-W49",
+            "2026-W50"
+          ]
+        }
+      },
+      "all_non_holdout_upper_bound": {
+        "classes": {
+          "1": 23,
+          "2": 16,
+          "X": 10
+        },
+        "first_kick": "2026-10-30T17:00:00Z",
+        "last_kick": "2026-12-17T19:00:00Z",
+        "last_observed": "2026-12-18T01:31:02.194699Z",
+        "n": 49,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50",
+          "2026-W51"
+        ]
+      },
+      "diagnostic_overlap_with_train276": 20,
+      "fit100_diagnostic224": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 10,
+            "2": 8,
+            "X": 5
+          },
+          "first_kick": "2026-11-29T16:30:00Z",
+          "last_kick": "2026-12-17T19:00:00Z",
+          "last_observed": "2026-12-18T01:31:02.194699Z",
+          "n": 23,
+          "weeks": [
+            "2026-W48",
+            "2026-W49",
+            "2026-W50",
+            "2026-W51"
+          ]
+        },
+        "missing_train_by_class": {
+          "1": 13,
+          "2": 17,
+          "X": 17
+        },
+        "missing_train_n": 67,
+        "train": {
+          "classes": {
+            "1": 7,
+            "2": 3,
+            "X": 3
+          },
+          "first_kick": "2026-10-30T17:00:00Z",
+          "last_kick": "2026-11-07T13:45:00Z",
+          "last_observed": "2026-11-08T01:28:23.028971Z",
+          "n": 13,
+          "weeks": [
+            "2026-W44",
+            "2026-W45"
+          ]
+        }
+      },
+      "forecast_count": 56,
+      "holdout50_metadata_count": 6,
+      "other_non_holdout_non_fit_non_diag": {
+        "classes": {
+          "1": 6,
+          "2": 5,
+          "X": 2
+        },
+        "first_kick": "2026-11-07T16:30:00Z",
+        "last_kick": "2026-11-29T13:45:00Z",
+        "last_observed": "2026-11-29T16:58:25.237069Z",
+        "n": 13,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48"
+        ]
+      },
+      "registry_train207": {
+        "classes": {
+          "1": 11,
+          "2": 10,
+          "X": 4
+        },
+        "first_kick": "2026-11-07T16:30:00Z",
+        "last_kick": "2026-12-07T18:00:00Z",
+        "last_observed": "2026-12-07T21:55:41.103822Z",
+        "n": 25,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "registry_train276": {
+        "classes": {
+          "1": 14,
+          "2": 13,
+          "X": 6
+        },
+        "first_kick": "2026-11-07T16:30:00Z",
+        "last_kick": "2026-12-13T16:30:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 33,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "registry_train47": {
+        "classes": {
+          "1": 3,
+          "2": 1,
+          "X": 1
+        },
+        "first_kick": "2026-11-07T16:30:00Z",
+        "last_kick": "2026-11-08T19:15:00Z",
+        "last_observed": "2026-11-09T01:45:36.320087Z",
+        "n": 5,
+        "weeks": [
+          "2026-W45"
+        ]
+      },
+      "union_fit100_registry276_not_new_train": {
+        "classes": {
+          "1": 21,
+          "2": 16,
+          "X": 9
+        },
+        "first_kick": "2026-10-30T17:00:00Z",
+        "last_kick": "2026-12-13T16:30:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 46,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "union_missing_train_n": 34,
+      "verified_settled_metadata_count": 55
+    },
+    "TUR": {
+      "after_latest_registry_fit_archive_upper_bound": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 4,
+          "2": 7,
+          "X": 13
+        },
+        "missing_train_n": 44,
+        "train": {
+          "classes": {
+            "1": 16,
+            "2": 13,
+            "X": 7
+          },
+          "first_kick": "2026-11-08T10:30:00Z",
+          "last_kick": "2026-12-13T16:00:00Z",
+          "last_observed": "2026-12-13T23:49:57.782902Z",
+          "n": 36,
+          "weeks": [
+            "2026-W45",
+            "2026-W47",
+            "2026-W48",
+            "2026-W49",
+            "2026-W50"
+          ]
+        }
+      },
+      "all_non_holdout_upper_bound": {
+        "classes": {
+          "1": 26,
+          "2": 21,
+          "X": 13
+        },
+        "first_kick": "2026-10-30T17:00:00Z",
+        "last_kick": "2026-12-21T17:00:00Z",
+        "last_observed": "2026-12-22T03:22:06.425643Z",
+        "n": 60,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50",
+          "2026-W51",
+          "2026-W52"
+        ]
+      },
+      "diagnostic_overlap_with_train276": 23,
+      "fit100_diagnostic224": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 13,
+            "2": 10,
+            "X": 10
+          },
+          "first_kick": "2026-11-28T16:00:00Z",
+          "last_kick": "2026-12-21T17:00:00Z",
+          "last_observed": "2026-12-22T03:22:06.425643Z",
+          "n": 33,
+          "weeks": [
+            "2026-W48",
+            "2026-W49",
+            "2026-W50",
+            "2026-W51",
+            "2026-W52"
+          ]
+        },
+        "missing_train_by_class": {
+          "1": 14,
+          "2": 14,
+          "X": 18
+        },
+        "missing_train_n": 66,
+        "train": {
+          "classes": {
+            "1": 6,
+            "2": 6,
+            "X": 2
+          },
+          "first_kick": "2026-10-30T17:00:00Z",
+          "last_kick": "2026-11-07T16:00:00Z",
+          "last_observed": "2026-11-08T01:28:23.028971Z",
+          "n": 14,
+          "weeks": [
+            "2026-W44",
+            "2026-W45"
+          ]
+        }
+      },
+      "forecast_count": 60,
+      "holdout50_metadata_count": 0,
+      "other_non_holdout_non_fit_non_diag": {
+        "classes": {
+          "1": 7,
+          "2": 5,
+          "X": 1
+        },
+        "first_kick": "2026-11-08T10:30:00Z",
+        "last_kick": "2026-11-23T17:00:00Z",
+        "last_observed": "2026-11-28T03:56:15.417730Z",
+        "n": 13,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48"
+        ]
+      },
+      "registry_train207": {
+        "classes": {
+          "1": 12,
+          "2": 9,
+          "X": 7
+        },
+        "first_kick": "2026-11-08T10:30:00Z",
+        "last_kick": "2026-12-07T17:00:00Z",
+        "last_observed": "2026-12-07T21:55:41.103822Z",
+        "n": 28,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "registry_train276": {
+        "classes": {
+          "1": 16,
+          "2": 13,
+          "X": 7
+        },
+        "first_kick": "2026-11-08T10:30:00Z",
+        "last_kick": "2026-12-13T16:00:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 36,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "registry_train47": {
+        "classes": {
+          "1": 2,
+          "2": 2,
+          "X": 0
+        },
+        "first_kick": "2026-11-08T10:30:00Z",
+        "last_kick": "2026-11-08T18:00:00Z",
+        "last_observed": "2026-11-09T01:45:36.320087Z",
+        "n": 4,
+        "weeks": [
+          "2026-W45"
+        ]
+      },
+      "union_fit100_registry276_not_new_train": {
+        "classes": {
+          "1": 22,
+          "2": 19,
+          "X": 9
+        },
+        "first_kick": "2026-10-30T17:00:00Z",
+        "last_kick": "2026-12-13T16:00:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 50,
+        "weeks": [
+          "2026-W44",
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "union_missing_train_n": 30,
+      "verified_settled_metadata_count": 60
+    }
+  },
+  "production_approved": false,
+  "protected_holdout50_labels_selected": false,
+  "protocol": "T16_4_LEAGUE_SUPPORT_READ_ONLY_TRAIN80_V2",
+  "registered_train_manifests": {
+    "207": {
+      "fit100_overlap": 0,
+      "fitted_at_utc": "2026-12-16T01:10:52.088094Z",
+      "holdout50_overlap": 0,
+      "new_over_previous": 160,
+      "pin": "1b12c7d6201ebcdb32cde3cc0c46ef1a0ba0cf53dc1d3fced3a4a40ac4440be2",
+      "strict224_overlap": 92,
+      "summary": {
+        "classes": {
+          "1": 85,
+          "2": 75,
+          "X": 47
+        },
+        "first_kick": "2026-11-07T16:30:00Z",
+        "last_kick": "2026-12-07T20:00:00Z",
+        "last_observed": "2026-12-08T07:44:34.986694Z",
+        "n": 207,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "train_cutoff_utc": "2026-12-09T00:00:00+00:00"
+    },
+    "276": {
+      "fit100_overlap": 0,
+      "fitted_at_utc": "2026-12-22T12:41:38.291476Z",
+      "holdout50_overlap": 0,
+      "new_over_previous": 69,
+      "pin": "9fe028f2740187b9894961a6da04490cccaf76146c1060bd3402c10b4b2af1f6",
+      "strict224_overlap": 161,
+      "summary": {
+        "classes": {
+          "1": 116,
+          "2": 97,
+          "X": 63
+        },
+        "first_kick": "2026-11-07T16:30:00Z",
+        "last_kick": "2026-12-13T20:00:00Z",
+        "last_observed": "2026-12-13T23:49:57.782902Z",
+        "n": 276,
+        "weeks": [
+          "2026-W45",
+          "2026-W47",
+          "2026-W48",
+          "2026-W49",
+          "2026-W50"
+        ]
+      },
+      "train_cutoff_utc": "2026-12-15T00:00:00+00:00"
+    },
+    "47": {
+      "fit100_overlap": 0,
+      "fitted_at_utc": "2026-11-30T19:54:52.845216Z",
+      "holdout50_overlap": 0,
+      "new_over_previous": 47,
+      "pin": "5679952ddf2233ed0e6522e2d49967a68da85693abb8a7f4df3060bf3eea5ec1",
+      "strict224_overlap": 0,
+      "summary": {
+        "classes": {
+          "1": 20,
+          "2": 18,
+          "X": 9
+        },
+        "first_kick": "2026-11-07T16:30:00Z",
+        "last_kick": "2026-11-08T20:00:00Z",
+        "last_observed": "2026-11-09T01:45:36.320087Z",
+        "n": 47,
+        "weeks": [
+          "2026-W45"
+        ]
+      },
+      "train_cutoff_utc": "2026-11-23T00:00:00+00:00"
+    }
+  },
+  "screening": {
+    "formal_policy_changed": false,
+    "independent_future_freeze_required": true,
+    "min_eval_iso_weeks": 7,
+    "min_eval_per_league": 100,
+    "min_examples_per_class": 20,
+    "min_train_per_league": 80
+  },
+  "source_db_sha256": "7f88ede26c2fb4c64c025b8f0c0981fe7aa843332bd1c0ac822f0b1a8472b8da",
+  "source_fit_pin": "cb9f836130bd08241f9aa41c06438278d72320df0e6be55ea8eb570c77fee6c2",
+  "sports_provider_calls": 0,
+  "status": "T16_4_LEAGUE_SUPPORT_AUDIT_COMPLETE_INSUFFICIENT_SEPARATE_SAMPLES"
+}
