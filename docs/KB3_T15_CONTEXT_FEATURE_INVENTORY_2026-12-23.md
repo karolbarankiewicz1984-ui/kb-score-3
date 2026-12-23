@@ -1,6 +1,6 @@
 # T15 — audyt cech dodatkowych i ich dostępności przed cutoff (23.12.2026)
 
-**Status: T15_REUSE_AND_SOURCE_AUDIT_COMPLETE / LOCAL_POL_CONTEXT_COUNTS_PENDING.** To ukończona inwentaryzacja repozytorium i potwierdzony wcześniejszy fit cechy odpoczynku oraz przygotowany odczyt cache, nie nowy fit i nie certyfikacja historycznego PIT. Właściciel ma wykonać odczyt prywatnej bazy; nie wpisujemy rzeczywistych liczebności bez wyniku. Formalne 15/29, GATE16/GATE17 PENDING. T11 real full parity PENDING. T12/T14 nowi challengerzy nieuruchomieni.
+**Status: T15_SOURCE_REUSE_AND_LOCAL_POL_COUNTS_COMPLETE_READ_ONLY.** Odbiór rzeczywisty z UserLAnd 23.12, 14:09 CET — sekcja 4. Inwentaryzacja i odczyt zakończone; nie nowy fit i nie certyfikacja historycznego PIT. Wcześniejszy stan przygotowania i testów pozostawiono poniżej jako historię. Formalne 15/29, GATE16/GATE17 PENDING. T11 real full parity PENDING. T12/T14 nowi challengerzy nieuruchomieni.
 
 ## 1. Co już istnieje
 
@@ -53,3 +53,21 @@ Cechę zbudować wyłącznie z wcześniejszych meczów tego samego sędziego, po
 T16 odczytowy przegląd istniejącej kalibracji może postępować po zamknięciu lokalnych liczników T15; żadna nowa kalibracja/ensemble bez kwalifikowanych, niezależnych par. T15 nie wymaga czekania na nowy trening tylko na faktyczny odczyt.
 
 **Nie wykonano żadnych zapytań do sportowego API, nowych fitów, workflow dispatch, zmian limitów, modeli, konfiguracji produkcji, P0/R13 ani chronionego ENG TEST.** Uaktualniono dokumentację i izolowany kod research. Status operacyjny loops nie był w tym kroku odczytywany.
+
+## 4. Odbiór rzeczywisty — 23.12.2026, 14:09 CET (UserLAnd, zrzut właściciela)
+
+**T15_POL_CONTEXT_READ_ONLY_PASS NO_PROVIDER_CALLS NO_TRAINING NO_PIT_CERTIFICATION.** Uruchomiono skrypt z commitu `172350b3c1163534fb97fe64c142106683fcdb89`, po dwóch sprawdzonych Git blob SHA (audyt ddb820a92d32ff360c1af5d0c89728c68464dd24, schema b63970f7626788644be5b767d011fabd8c368684). Odczyt wszystkich trzech sezonów potwierdzony na ekranie. To dowód odczytu przedstawionego przez właściciela, nie bezpośredni dostęp asystenta do prywatnej bazy.
+
+| Sezon | Catalog finished | Verified list fixtures | Canonical pages | Detail receipt / no receipt | Referee native ID / with fouls + yellows | Played lineup / no receipt |
+|---|---:|---:|---:|---:|---:|---:|
+| 2023/24 | 306 | 306 | 4/4 | 1/305 | 1/1 | 1/305 |
+| 2024/25 | 306 | 306 | 4/4 | 1/305 | 1/1 | 1/305 |
+| 2025/26 | 306 | 306 | 4/4 | 1/305 | 1/1 | 1/305 |
+| Razem | 918 | 918 | 12/12 | 3/915 | 3/3 | 3/915 |
+
+- Każdy sezon: distinct_native_referee_ids=1 (nie sumować jako 3 odrębne osoby między sezonami), all 1 detail_clock_unknown i 1 lineup_clock_unknown; observed_late=0 i early conflict=0 nie oznaczają dowodu czasu. List referee_id/name_or_text_only/id_without_detail/id_conflict i list_detail_referee_id_conflict=0 we wszystkich sezonach; referee_name_or_text_only/other_id_shape/missing/other_shape=0 w tych 3 zaakceptowanych details.
+- PREMATCH_REFEREE_CERTIFIED=0, PREMATCH_LINEUP_CERTIFIED=0; ABSENCE_HISTORY NOT_AUDITED_NO_SUPPORTED_COLLECTOR_ENDPOINT. Zbieżność ref + fouls/yellows nie jest dowodem operatora ani okresu 90' dla wszystkich pól.
+- Zatwierdzony odczyt inwentaryzacji: **T15_SOURCE_REUSE_AND_LOCAL_POL_COUNTS_COMPLETE_READ_ONLY**. Nie zalicza to modelu, nowych cech, formalnego PIT, bramek 16/17 ani kroków formalnych poza obecnym 15/29.
+- REAL delta: 915 brakujących historycznych detail receipts i 915 brakujących historycznych lineups (nie są to 1830 obowiązkowe zapytania). Brak danych sędziego w istniejących listach. Reuse 918 list/12 stron, 3 details i 3 lineups; nie powtarzać katalogu/pilota/pełnych stats. Proponowany przyszły scope tylko referee details, max 915 unikalnych brakujących historycznych ID przed ewentualnymi kontrolami technicznymi, 305/sezon. Nie jest to potwierdzenie, że wszystkie odpowiedzi zawierają sędziego. Przed pozyskaniem sprawdzić istniejący #228 plan/reservations, rozważyć jedną małą partię nowych brakujących ID i audyt kształtu pola (nie 3 wcześniej pobrane); dopiero potem decyzja o rozszerzeniu. Nie pobierać teraz 915 lineups: played nie rozwiązuje problemu pre-cutoff; absencje pozostają osobne. Potrzebny jest również nowy prospektywny snapshot assignment przed cutoff; sam historyczny details backfill nie wystarcza do certyfikacji. Nie używać bieżących globalnych sum kariery jako cechy dawnych spotkań. 
+- Deklaracja właściciela, że inne API dostępne a ograniczenia budżetowe dotyczą OddsPapi, nadal obowiązuje jako deklaracja, nie zmiana guardów. Nie wykonano dodatkowego GET API sportowego, nie aktywowano kolektora/fitów, nie ponawiano Step17/Watchdog/Recovery, nie zmieniano P0/R13.
+- **T16 READY wyłącznie do odczytowego przeglądu** już istniejących kalibratorów i ensemble (#201/T05/T06 i właściwe raporty rynkowe). Nie trenować nowych kalibratorów bez oddzielnego FIT/VALID/review i niezależnej próby. Prace nad przyszłym dowodem sędziego pozostają osobną zależnością badawczą, nie blokują odczytowego T16.
