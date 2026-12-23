@@ -73,6 +73,12 @@
 - Nie powtarzać #129/#162/#163/#186, A7, #233/#235–237/#243; zachować POL R11f i phase A odrębnie, ENG NO-GO i chroniony TEST bez zmian. Następny krok: właściciel odczytuje wyłącznie istniejące A7/cohort reports w drugiej sesji (polecenie w raporcie T04). Składnia i 3 przypadki syntetyczne PASS; prawdziwy odczyt jeszcze nieprzeprowadzony. Następnie ustalić prywatny delta ID/season/period, zapisać tylko agregaty i decyzję o kolejnym eksperymencie. Nie zamykać T04 przed dowodem.
 - Zero wywołań sportowego API, nowych fitów, ponawiania workflow, zmian pętli R13/P0, konfiguracji modeli, limitów, produkcji i formalnego 15/29. T01/T02 pozostają odrębnymi naturalnymi obserwacjami.
 
+### T04 — odbiór A7 u właściciela 23.12.2026 11:13 CET
+
+**PASS rzeczywistego odczytu A7**, marker T04_A7_AGGREGATE_READ_ONLY_PASS, zrzut UserLAnd właściciela. Potwierdzone TRAIN/VALID/EVAL: BEL 483/120/133=736; ESP 858/160/159=1177; FRA 696/131/125=952; GER 683/144/128=955; ITA 785/185/148=1118; NED 706/136/125=967; POL 112/94/163=369; TUR 810/126/119=1055. Razem 5133/1096/1100=7329. Raport 16.12 w tych samych ośmiu ligach 7404 obserwacje (7688-284 UCL), różnica liczników +75, nie dowód unikalnych przyrostów. Nie powtarzać A7.
+
+[Następny odbiór T04 — delta ID i okresów](KB3_T04_A7_LOCAL_RECEIPT_DELTA_2026-12-23.md), commit `92de30c38d6f29c1345594e68e2403fe602b0248`. Status **T04_WAITING_EXACT_LOCAL_DELTA**: przypięty istniejący lokalny snapshot #233 (raw SHA 57e56e854adc16414ad1e01643619fa9357f11f78ab24b9e37f916b4a2ad5c1d), odczyt tylko 8 scope, porównanie ID, chronologii, home/away, czterech natywnych pól i receipt, wyjątki wg sezonu/split, strukturalne exact-last5/10/15 dla NED/TUR. Składnia i 2 przypadki syntetyczne PASS; rzeczywisty wynik oczekuje odczytu właściciela. DB_ONLY nie ma automatycznie dowodu A6; brak PIT, operatora i nowych rozliczeń. T04 niezamknięty. Zero nowych wywołań sportowego API, nowych treningów, restartów, zmian modeli/prod, TEST i formalnego 15/29. R13/P0 pozostawić uruchomione.
+
 ### Kolejka wykonawcza — jeden nowy eksperyment naraz
 
 R13 dla czterech lig działa jako osobny tor obserwacji w czasie rzeczywistym; nie trzeba czekać na koniec całej kohorty, aby realizować prace offline. Kolejne zależne zadanie rozpoczyna się po udokumentowanym odbiorze poprzednika. Jeśli etap kończy się BLOCKED/NO-GO, opisać przyczynę i decyzję (naprawa, odłożenie, przejście do niezależnego zadania za wiedzą właściciela); nie obchodzić guardów ani udawać PASS. Nie powtarzać zakończonych badań tylko dla uzyskania lepszego wyniku.
