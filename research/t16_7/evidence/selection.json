@@ -1,0 +1,42 @@
+{
+  "cutoff_utc": "2026-11-23T02:47:33.184434Z",
+  "earlier_common": 97,
+  "excluded_by_clock": 12,
+  "excluded_holdout50_sha256": "1848541813f14d0c8bf1064d61c37f3d01ae9af6c7cf0b6402e39a4c11544e55",
+  "excluded_strict160_sha256": "9f36d33692e33f98a22fad1a107e24a2e5dc22d8b10c7aeafe7fb87c113e9466",
+  "excluded_strict224_sha256": "fa1710dbc7136295630b55c40385274608893ed7f3dd08b2bfca39a95f1f360e",
+  "first_strict_capture_utc": "2026-11-23T18:29:13.138923Z",
+  "fit_league_counts": {
+    "BEL": 12,
+    "ESP": 13,
+    "FRA": 9,
+    "GER": 10,
+    "ITA": 12,
+    "NED": 10,
+    "POL": 10,
+    "TUR": 9
+  },
+  "fit_week_counts": {
+    "2026-W45": 74,
+    "2026-W47": 11
+  },
+  "last_train_clock_utc": "2026-11-23T02:47:33.184434Z",
+  "last_train_observed_utc": "2026-11-23T02:47:33.184434Z",
+  "outcome_labels_read": false,
+  "overlap_holdout": 0,
+  "overlap_strict160": 0,
+  "overlap_strict224": 0,
+  "overlapping_exclusion_counts": {
+    "kickoff_utc": 4,
+    "observed_utc": 12,
+    "settled_utc": 12
+  },
+  "previous_fit100_overlap": 27,
+  "protocol_sha256": "170cdbdaeea0b5fcac2df77db6070bef3fbc33c46d8a580f0545feb76306896a",
+  "qualified_train": 85,
+  "rows_at_cutoff": 11,
+  "source_db_sha256": "7f88ede26c2fb4c64c025b8f0c0981fe7aa843332bd1c0ac822f0b1a8472b8da",
+  "strict160_scored": false,
+  "train_clock_map_sha256": "67a01a31c8c978ea7ec29cd9d6a104883b32d32294300edd99c69099e5766190",
+  "train_membership_sha256": "0a197799a149b90323942df7e8055c86afc5d21c6331e11e4e7906860ca64ab8"
+}

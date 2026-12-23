@@ -1,0 +1,36 @@
+{
+  "allow_previous_fit100_members": true,
+  "base_order": [
+    "M0_ELO_POISSON_720TRAIN",
+    "ELO_ONLY",
+    "CATBOOST_NO_XG"
+  ],
+  "base_pins": {
+    "CATBOOST_NO_XG": "07af285ff9dd45fa13dd54fd5e805270aff469434955cce998b601875f8fdab8",
+    "ELO_ONLY": "55310f0e1dd3842e6d876069ef21b1380901b3a6cc6884cf6ec6ea351a5812d1",
+    "M0_ELO_POISSON_720TRAIN": "55310f0e1dd3842e6d876069ef21b1380901b3a6cc6884cf6ec6ea351a5812d1"
+  },
+  "base_versions": {
+    "CATBOOST_NO_XG": "KB3_STEP17_CATBOOST_M1R_BASE_TRAIN720_NOXG_V1",
+    "ELO_ONLY": "KB3_STEP17_ELO_ONLY_TRAIN720_DRAW_V1",
+    "M0_ELO_POISSON_720TRAIN": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1"
+  },
+  "clock_cutoff_inclusive": true,
+  "cutoff_utc": "2026-11-23T02:47:33.184434Z",
+  "exclude_holdout50": true,
+  "exclude_strict224": true,
+  "grid_denominator": 60,
+  "l2_lambda": 0.1,
+  "min_class_pooled": 10,
+  "min_train_pooled": 80,
+  "min_train_week_blocks": 2,
+  "minimum_weight_units": 3,
+  "no_eval_labels_read": true,
+  "no_hyperparameter_search": true,
+  "objective": "mean_negative_log_likelihood_plus_lambda_over_2_sum_squared_distance_from_equal",
+  "production_approved": false,
+  "protocol": "T16_7_POOLED_GRID60_L2_TRAIN_ONLY_V1",
+  "scope": "ONE_EXPLORATORY_POOLED_FIT_NOT_FORMAL_GATE_NOT_T16_4_PER_LEAGUE",
+  "source_db_sha256": "7f88ede26c2fb4c64c025b8f0c0981fe7aa843332bd1c0ac822f0b1a8472b8da",
+  "tie_break": "objective_then_squared_distance_then_units_in_base_order"
+}
