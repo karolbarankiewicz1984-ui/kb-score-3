@@ -199,3 +199,46 @@ PY
 ```
 
 Oczekiwany marker `T04_DELTA_READ_ONLY_PASS NO_PROVIDER_CALLS NO_TRAINING NO_PIT_CERTIFICATION`. PASS oznacza wykonany odczyt, nie brak konfliktów. Po odbiorze zapisać tylko agregaty; wyjątki rozstrzygnąć wg dowodu okresu/clock, bez powtarzania bazowego A7, następnie T10/T11 lub dokumentacyjna blokada. Formalne 15/29 bez zmian.
+
+## Odbiór rzeczywisty — 23.12.2026 11:26 CET
+
+**T04_AUDIT_COMPLETE_PASS (zakres odczytowy i antyduplikacyjny; nie promocja i nie dowód PIT).** Zrzut właściciela z UserLAnd, polecenie z commit 92de30c38d6f29c1345594e68e2403fe602b0248, blob d08fadc71edc00df1a07d22acd41597ad68c7a5c. Marker `T04_DELTA_READ_ONLY_PASS NO_PROVIDER_CALLS NO_TRAINING NO_PIT_CERTIFICATION`. Rzeczywisty odczyt przypiętej prywatnej kohorty i snapshotu SQLite raw SHA 57e56e854adc16414ad1e01643619fa9357f11f78ab24b9e37f916b4a2ad5c1d. Nie ponowiono pobierania, fitu ani workflow. 
+
+| Scope | COMMON_ID | A7_ONLY | DB_ONLY | EXACT_REUSE | ID_CONFLICT | VALUE_CONFLICT | RECEIPT_DIFF | DB_ONLY_INCOMPLETE |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| BEL | 736 | 0 | 8 | 736 | 0 | 0 | 0 | 0 |
+| ESP | 1177 | 0 | 11 | 1177 | 0 | 0 | 0 | 0 |
+| FRA | 952 | 0 | 10 | 952 | 0 | 0 | 0 | 0 |
+| GER | 955 | 0 | 10 | 955 | 0 | 0 | 0 | 0 |
+| ITA | 1118 | 0 | 21 | 1118 | 0 | 0 | 0 | 0 |
+| NED | 967 | 0 | 5 | 967 | 0 | 0 | 0 | 0 |
+| POL | 369 | 0 | 5 | 369 | 0 | 0 | 0 | 0 |
+| TUR | 1055 | 0 | 5 | 1055 | 0 | 0 | 0 | 0 |
+| TOTAL | 7329 | 0 | 75 | 7329 | 0 | 0 | 0 | 0 |
+
+A7_ONLY_BY_SPLIT: TRAIN/VALID/EVAL = 0/0/0 dla każdej z 8 lig. Różnica +75 jest teraz zweryfikowaną różnicą zbiorów (nie jedynie liczników), nie oznacza 75 świeżo pobranych spotkań. 75 DB_ONLY ma komplet czterech natywnych pól (obie strony), lecz brak w tym odczycie dowodu A6 dla tych rekordów; nie są automatycznie zgodne z 90-min/first-publication/operator i nie dodawać ich do przypiętej kohorty A7.
+
+| Scope | 2023/24 | 2024/25 | 2025/26 | 2026/27 | DB_ONLY |
+|---|---:|---:|---:|---:|---:|
+| BEL | 0 | 0 | 1 | 7 | 8 |
+| ESP | 0 | 0 | 0 | 11 | 11 |
+| FRA | 1 | 0 | 1 | 8 | 10 |
+| GER | 0 | 0 | 0 | 10 | 10 |
+| ITA | 15 | 0 | 0 | 6 | 21 |
+| NED | 1 | 1 | 1 | 2 | 5 |
+| POL | 0 | 0 | 0 | 5 | 5 |
+| TUR | 0 | 0 | 0 | 5 | 5 |
+| Razem | 17 | 1 | 3 | 54 | 75 |
+
+| Scope | Split | EXACT_TARGETS | BOTH_LAST5 | BOTH_LAST10 | BOTH_LAST15 |
+|---|---|---:|---:|---:|---:|
+| NED | RETRO_TRAIN | 706 | 621 | 541 | 474 |
+| NED | RETRO_VALIDATION | 136 | 136 | 136 | 123 |
+| NED | RETRO_EVALUATION | 125 | 82 | 82 | 82 |
+| TUR | RETRO_TRAIN | 810 | 734 | 662 | 598 |
+| TUR | RETRO_VALIDATION | 126 | 126 | 126 | 117 |
+| TUR | RETRO_EVALUATION | 119 | 90 | 90 | 90 |
+
+Próby strukturalne rolling z EXACT_REUSE, obie drużyny, rzeczywiste ostatnie N finished fixtures, nie pomijano braków. Łącznie NED 839/759/679, TUR 950/878/805, liczniki osobnych okien (nie addytywne między oknami). Zachować stare split, nie nazywać RETRO_EVALUATION nowym HOLDOUT. Dopuszczalność rozbudowy NED/TUR: materiał wystarcza do przygotowania osobnego pytania rolling, lecz nie wolno jeszcze rozpocząć treningu przed T10/T11, sprawdzeniem wcześniejszych badań, nieprzeciekającego kontraktu cech i indywidualnym protokołem. T04 zamknięty w zakresie porównania dowodów; jawne nierozstrzygnięte kwestie skierowane do T10/T11/T15: A6 okresy dla 75 DB_ONLY, odrębne pola cards/xG, clock/PIT, semantyka operatora, kontrakt train/forward. Nie są powodem rerun całej A7 ani ponownego pobierania NED/TUR. Brak prawa do automatycznej promocji. Formalny 15/29 bez zmian.
+
+Następny krok wg backlogu: T03 — uzgodnienie odrębnych ksiąg i aktualnych receiptów, potem T05/T06 GATE16/GATE17 bez re-fit; T10/T11 mogą przygotować dalszą metodologię offline po T04. Nie łączyć 7329 historycznych meczów z liczbami operacyjnych settlementów. P0/R13 dalej działają.
