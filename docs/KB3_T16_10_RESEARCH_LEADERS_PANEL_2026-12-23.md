@@ -14,3 +14,23 @@ Repo base 36c7b02a22761e235bb31bfcababb2c23b855ee6. 13 dotychczasowych testów p
 
 ## Private phone installation without restarting existing loops
 `scripts/kb3_t16_10_userland.sh <exact commit SHA>` fetches only pinned GitHub code files and verifies Git blob content; isolated directory KB3/code/t16-10-<sha>. Reads existing P0 config/state, optional team map, existing R13 folder. Attempts read/download latest already successful scheduled Step16 artifact (no run/dispatch); validate Cat snapshot and retain previous on error or regression. Uses new dedicated private cache KB3/private/t16-10, copies only archived DB. Separate tmux session kb3-ui-t16-10 on loopback **8768**, leaves existing 8767 and both writers running. One invocation refreshes Cat archive; rerun periodically/as needed after existing natural Step16, does not create an unattended download schedule. R13 live reader refreshes every 60s from files without running cycle. CatBoost source cannot update until archive copy refreshed. No new sport calls. Verify output T16_10_PANEL_READ_ONLY with per-source counts, then open http://127.0.0.1:8768/native.html; inspect at least one actual red candidate and original rows. If no future fixtures see Historia; never mark fake availability. Old panel remains http://127.0.0.1:8767/native.html. Stop only additional panel via tmux kill-session -t '=kb3-ui-t16-10' if desired; original processes untouched. No alteration to writer code_sha/config. T16.9 separate prospective decision, T16.4 ongoing, formal 15/29, GATE16/GATE17 pending.
+
+## Aktualizacja odbioru — 23.12.2026
+Wdrożenie na main: `c84dd653ec0d4c578b4d288c46c34b2a1cd472cc`; wszystkie 12 zaplanowanych blobów zgodne z main; w kontroli 0 runów push dla tego SHA. Właściciel zgłosił niemożność otwarcia poprzedniego linku. Podano dokładny adres do ręcznego wklejenia w Chrome na tym samym telefonie: `http://127.0.0.1:8768/native.html`. Nie otrzymano potwierdzenia wykonania instalatora, odpowiedzi HTTP ani zrzutu ekranu, więc odbiór urządzenia pozostaje **PENDING**, przyczyna nieustalona. Dotychczasowy panel `http://127.0.0.1:8767/native.html` pozostaje bez zmian.
+
+Przypięte polecenie instalacyjne (druga sesja UserLAnd; P0/R13 działają):
+
+```bash
+(
+set -euo pipefail
+repo="karolbarankiewicz1984-ui/kb-score-3"
+ref="c84dd653ec0d4c578b4d288c46c34b2a1cd472cc"
+f=$(mktemp)
+trap 'rm -f "$f"' EXIT
+gh api "repos/$repo/contents/scripts/kb3_t16_10_userland.sh?ref=$ref" --jq .content | base64 -d > "$f"
+test "$(git hash-object "$f")" = "ba8719428d9fecefb96dc7a47865c4ca2d0fa8b8"
+bash "$f" "$ref"
+)
+```
+
+W razie braku dostępu: najpierw sprawdzić wynik instalatora, istnienie sesji `tmux has-session -t '=kb3-ui-t16-10'` i odpowiedź lokalnego endpointu z wymaganym nagłówkiem X-KB3-Local; nie restartować P0/R13. Nie zaliczać odbioru bez rzeczywistej widoczności kandydatów i starych prognoz (jeśli brak przyszłych meczów, sprawdzić Historię z prawdziwymi freeze). Brak nowego wywołania sport API, nowych workflow ani zmian modeli w tym wpisie.
