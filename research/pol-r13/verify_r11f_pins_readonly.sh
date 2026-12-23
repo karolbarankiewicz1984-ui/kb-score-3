@@ -8,11 +8,16 @@ repo="$HOME/kb3-r11d"
 git -C "$repo" cat-file -e "$ref^{commit}" 2>/dev/null || {
   echo R11F_PINNED_COMMIT_MISSING; exit 1;
 }
+python="$HOME/KB3/venv/bin/python"
+if [[ ! -x "$python" ]]; then
+  echo R11F_ORIGINAL_VENV_MISSING; exit 1
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 git -C "$repo" archive "$ref" scripts src | tar -xf - -C "$tmp"
 cd "$tmp"
-PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY'
+echo "R11F_PYTHON KB3/venv/bin/python"
+PYTHONDONTWRITEBYTECODE=1 "$python" - <<'PY'
 import json, sqlite3, sys
 from pathlib import Path
 
@@ -21,7 +26,10 @@ def deny_network(event, args):
         raise RuntimeError("NETWORK_BLOCKED")
 sys.addaudithook(deny_network)
 
-from scripts import kb3_r11f_experiment as m
+try:
+    from scripts import kb3_r11f_experiment as m
+except ModuleNotFoundError as exc:
+    raise SystemExit("R11F_VENV_DEPENDENCY_MISSING " + str(exc.name)) from None
 
 p = Path.home() / "KB3/private/soccer-data"
 saved = json.loads((p / m.FREEZE_NAME).read_text())
