@@ -20,3 +20,25 @@ Ten limit jest propozycją przed właściwą autoryzacją. Brak wykonania nowych
 
 ## Gotowy odczytowy preflight
 `research/t15/kb3_t15_2_pol_referee_plan.py` blob e7cf30db4221f5a95d643b3e51936b015c4f0b0e, `research/t15/run_t15_2_pol_plan_readonly.sh` blob be84e62722bb7efce62d8d19995c61d43f4b2103. Runner pobiera tylko przypięte 4 pliki GitHub i porównuje Git blob SHA, istniejące schema #228, T15 verified list functions i POL phase-A account preflight. Read-only SQLite mode=ro, PRAGMA query_only, snapshot; weryfikacja 918 fixture/12 canonical pages, existing accepted detail and stats chain/identity, kontrola ścisłych sum All/first_half/second_half obu stron dla fauli (kartki dodatkowe liczniki; nie wybierać po wartości). Wspólne attempts i auto_probes, UTC day i rolling minute; nie czyta wartości klucza ani raw do stdout. Generuje deterministic plan SHA256 lokalnie w pamięci, wypisuje tylko agregaty, nie zapisywać identyfikatorów w repo. Kwota providera UNKNOWN, authorized attempts=0. Wynik PLAN_READY_FOR_SEPARATE_HTTP_APPROVAL tylko gdy 9 kwalifikowanych w odpowiednich tercjach i local guards; w razie mniej brak uzupełniania poza tercją. 13/13 testów syntetycznych (w tym 918 synthetic fixtures mocked integration, stabilny digest, 0 pending guards i rolling cap), bash -n PASS. Rzeczywista baza/kwalifikacja jeszcze nieodczytana, test nie jest dowodem 9 realnych ID. Wszystko bez zmian source/P0/R13, nowych fitów, workflow dispatch, sport API, OddsPapi, freeze, formal PIT. ENG TEST nieodczytany; formalne 15/29.
+
+## Odbiór rzeczywistego preflightu — 24.12.2026 00:51 CET
+
+Źródło: zrzut terminala właściciela, runner przypięty do `0b3c169ea3bbad4cad2a2c691e9f35ef364e197f`, blob `be84e62722bb7efce62d8d19995c61d43f4b2103`. Odczyt PASS, ale pierwotny plan 9 meczów **PLAN_BLOCKED_REVIEW_REQUIRED**.
+
+| Sezon | List verified | Detail cached | No accepted stats | Fouls periods not verified | Eligible | Selected | Selected: faule/żółte/czerwone |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 2023/2024 | 306 | 1 | 1 | 304 | 0 | 0 | 0/0/0 |
+| 2024/2025 | 306 | 1 | 0 | 303 | 2 | 1 | 1/1/1 |
+| 2025/2026 | 306 | 1 | 0 | 81 | 224 | 3 | 3/3/3 |
+| Razem | 918 | 3 | 1 | 688 | 226 | 4 | 4/4/4 |
+
+Wszystkie list referee ID / prior detail history excluded = 0. Brak weryfikacji okresów nie oznacza, że statystyk całego meczu nie ma. Wybór pozostaje deterministyczny i bez przesuwania meczów między tercjami. Rzeczywiste liczniki:
+- `T15_2A_PLAN_SHA256 2a8dd3a447a2c9b2806a6762fee75e4ef6e5a1e4ebacaaefb5ab3629ab22ff3b`
+- `POL_LOCAL_ACCOUNT_BINDING_PRESENT True`; lokalne rezerwacje 2/dobę, 0/min; pending attempts/probes = 0; ostatnie attempt/probe HTTP 200; cap 800/dobę UTC, 30/min.
+- `T15_2A_LOCAL_GUARDS_OK True`; provider remaining UNKNOWN_NO_FRESH_PROBE.
+- `T15_2A_PROPOSED_HTTP_CAP 10`; `T15_2A_AUTHORIZED_HTTP_ATTEMPTS 0`.
+- `T15_2A_PREFLIGHT_READ_ONLY_PASS NO_PROVIDER_CALLS NO_TRAINING NO_PIT_CERTIFICATION`.
+
+### Zmniejszony pilot — propozycja do osobnej akceptacji
+
+Nie wykonywać pierwotnego planu 9. Dopuścić wyłącznie dokładnie 4 wybrane przez istniejący plan cele (1 z 24/25 i 3 z 25/26), nie zmieniając zasad selekcji. Twardy proponowany limit 5 prób HTTP: 1 świeży quota GET, 4 match-details, 0 retry, 0 innych endpoints. Nadal 0 autoryzowanych prób; bieżący odczyt nie jest zgodą na GET. Po zgodzie zaimplementować i przetestować izolowany adapter: odtworzenie i porównanie powyższego SHA-256, cztery cele, ten sam account binding, wspólny collector.lock, ledger attempts/receipts/auto_probes, bieżące limity, brak pending i STOP przy każdej niezgodności lub błędzie. Nie modyfikować oryginalnego read-only preflightu ani jego progu 9. Cel: potwierdzić obecność natywnego referee ID w nowych detalach i zgodność identyfikacji, nie trenować ani nie certyfikować PIT. Brak 2023/24 i niepełny 2024/25 jawnie ograniczają próbkę; analiza przyczyny okresów później oddzielnie. B i pozostałe niewypełnione cele wymagają nowych planów i osobnej decyzji; ENG TEST chroniony. Nie zmieniano P0/R13, budżetów, modeli, formalnej certyfikacji ani workflow; brak nowych zapytań sportowych.
