@@ -1,0 +1,30 @@
+{
+  "card_issues_selected": 6,
+  "cards_reviewed": 6,
+  "cards_selected_by_scope": {
+    "GER": 5,
+    "ITA": 1
+  },
+  "cumulative_issue_rows": 2305,
+  "error_types": {},
+  "observed_at_utc": "2026-12-23T09:53:59.968351Z",
+  "official_training_allowed": false,
+  "original_historical_pit_certified": false,
+  "original_rows_modified": false,
+  "production_approved": false,
+  "provider_requests": 6,
+  "schema": "kb3-historical-issue-recheck-v1-20261103",
+  "selection": "CORE5_AND_XG5_RESEARCH_TARGET_IMPACT_RANKED",
+  "source_chain_sha256": "efe1766d216c8fc400cd474f6b37b5c846875c4683e41a5a585b5283ca557c29",
+  "source_cipher_sha256": "5b953283e38819260d1b0385eb4464cbff9c8e376db0743229c2d2ea0643ca5b",
+  "source_receipts": 6,
+  "status": "OBSERVED_RECHECK",
+  "status_counts": {
+    "YELLOW_CARDS:EVENT_YELLOW_CONFIRMED": 6
+  },
+  "xg_issues_selected": 0,
+  "xg_reverified": 0,
+  "xg_reviewed": 0,
+  "xg_selected_by_scope": {},
+  "yellow_from_events": 6
+}
