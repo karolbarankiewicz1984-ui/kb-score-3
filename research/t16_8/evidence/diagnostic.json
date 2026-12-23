@@ -1,0 +1,1122 @@
+{
+  "archive_as_of_utc": "2026-12-23T02:22:48.199790Z",
+  "automatic_selection": false,
+  "base_order": [
+    "M0_ELO_POISSON_720TRAIN",
+    "ELO_ONLY",
+    "CATBOOST_NO_XG"
+  ],
+  "baseline_parity_global_league_week_diversity_outcomes": true,
+  "candidate_commit": "e828b626656615fd9033b81ed91b9b0e0257d344",
+  "candidate_host_attested_freeze": false,
+  "candidate_weight_units": [
+    13,
+    20,
+    27
+  ],
+  "comparison_scope": "ALREADY_VIEWED_EXACT160_RETROSPECTIVE_DIAGNOSTIC",
+  "coverage": {
+    "by_league": {
+      "BEL": {
+        "common": 14,
+        "strict": 21
+      },
+      "ESP": {
+        "common": 24,
+        "strict": 37
+      },
+      "FRA": {
+        "common": 10,
+        "strict": 20
+      },
+      "GER": {
+        "common": 20,
+        "strict": 29
+      },
+      "ITA": {
+        "common": 24,
+        "strict": 34
+      },
+      "NED": {
+        "common": 23,
+        "strict": 27
+      },
+      "POL": {
+        "common": 17,
+        "strict": 23
+      },
+      "TUR": {
+        "common": 28,
+        "strict": 33
+      }
+    },
+    "earlier_fit100_common_metadata": 27,
+    "earlier_nonhold_common_metadata": 97,
+    "protected_holdout_metadata_only": 50,
+    "settled_m0": 489,
+    "strict224": 224,
+    "strict_common": 160,
+    "strict_coverage": 0.7142857142857143,
+    "strict_missing": 64,
+    "t06_common": 307
+  },
+  "delta_learned_minus_reference": {
+    "CATBOOST_NO_XG": {
+      "brier_sum3": 0.003984210352473538,
+      "log_loss": 0.0030981813756489895,
+      "top1_accuracy": -0.012499999999999956,
+      "top1_ece_5_bins": -0.024164254322499086
+    },
+    "ELO_ONLY": {
+      "brier_sum3": -0.014186040352056395,
+      "log_loss": -0.018195211242658216,
+      "top1_accuracy": 0.018750000000000044,
+      "top1_ece_5_bins": 0.002291681576207745
+    },
+    "EQUAL_THREE_DIAGNOSTIC": {
+      "brier_sum3": -0.0021371741906146546,
+      "log_loss": -0.0027006259466639815,
+      "top1_accuracy": 0.0,
+      "top1_ece_5_bins": 0.007860154527837383
+    },
+    "M0_ELO_POISSON_720TRAIN": {
+      "brier_sum3": -0.013113170045902511,
+      "log_loss": -0.01878980533596275,
+      "top1_accuracy": 0.018750000000000044,
+      "top1_ece_5_bins": -0.018969487844044744
+    },
+    "TRAIN720_CLASS_PRIOR": {
+      "brier_sum3": -0.04910981827980021,
+      "log_loss": -0.06752455936292989,
+      "top1_accuracy": 0.10000000000000003,
+      "top1_ece_5_bins": 0.010207361982464157
+    }
+  },
+  "diagnostic_n": 160,
+  "eng_test_read": false,
+  "eval_membership_sha256": "9f36d33692e33f98a22fad1a107e24a2e5dc22d8b10c7aeafe7fb87c113e9466",
+  "eval_proof_settlement_sha256": "06ce2638d496dbf2fc9f1d50457b0ea03bde4c9bdc0c8ecf5ffedce170b8ceb4",
+  "fit100_overlap": 0,
+  "formal_ci95": null,
+  "formal_gate_pass": false,
+  "formal_min_week_blocks": 7,
+  "fresh_independent_eval_n": 0,
+  "grid_denominator": 60,
+  "holdout50_overlap": 0,
+  "hyperparameter_search": false,
+  "input_canonical_sha256": {
+    "candidate": "0b174eebaea0fb63d583512b670aeba217961c2a30aebbf3688d6ed29c852c0e",
+    "equal-three": "e41a640b6ad1b4fa7e9f655585f86324f32356f274bc9eaea79291c2fc58245e",
+    "fit-report": "d53ee4f75e7f77a529bd9ee7fd11155f4ca899d93cce05abefd00ea4bf07263b",
+    "protocol": "170cdbdaeea0b5fcac2df77db6070bef3fbc33c46d8a580f0545feb76306896a",
+    "selection": "f812be6aefab154db2d38da689f085e67984efa4ab13a431bf9ad5eee92d3ab9"
+  },
+  "outcome_counts": {
+    "1": 67,
+    "2": 54,
+    "X": 39
+  },
+  "p3_approved_manifest": false,
+  "paired_ci_diagnostic": {
+    "CATBOOST_NO_XG": {
+      "brier_sum3": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      },
+      "log_loss": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      },
+      "top1_accuracy": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      }
+    },
+    "ELO_ONLY": {
+      "brier_sum3": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      },
+      "log_loss": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      },
+      "top1_accuracy": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      }
+    },
+    "EQUAL_THREE_DIAGNOSTIC": {
+      "brier_sum3": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      },
+      "log_loss": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      },
+      "top1_accuracy": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      }
+    },
+    "M0_ELO_POISSON_720TRAIN": {
+      "brier_sum3": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      },
+      "log_loss": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      },
+      "top1_accuracy": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      }
+    },
+    "TRAIN720_CLASS_PRIOR": {
+      "brier_sum3": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      },
+      "log_loss": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      },
+      "top1_accuracy": {
+        "ci95": null,
+        "n": 160,
+        "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+        "week_blocks": 5
+      }
+    }
+  },
+  "per_league": {
+    "BEL": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.6004644527274359,
+        "log_loss": 1.010038559529745,
+        "n": 14,
+        "top1_accuracy": 0.35714285714285715,
+        "top1_ece_5_bins": 0.27188626149033335
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.6218582513186,
+        "log_loss": 1.0283918092654982,
+        "n": 14,
+        "top1_accuracy": 0.42857142857142855,
+        "top1_ece_5_bins": 0.17954452910118682
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.610790558487673,
+        "log_loss": 1.0179784679915953,
+        "n": 14,
+        "top1_accuracy": 0.42857142857142855,
+        "top1_ece_5_bins": 0.16207837262897024
+      },
+      "LEARNED_FIXED_T16_7_DIAGNOSTIC": {
+        "brier_sum3": 0.6074420421002007,
+        "log_loss": 1.0131986261621313,
+        "n": 14,
+        "top1_accuracy": 0.42857142857142855,
+        "top1_ece_5_bins": 0.24709058585436613
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": 0.6273094730161652,
+        "log_loss": 1.0458508275249778,
+        "n": 14,
+        "top1_accuracy": 0.42857142857142855,
+        "top1_ece_5_bins": 0.0906698520568523
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.6427932098765432,
+        "log_loss": 1.0679355805825843,
+        "n": 14,
+        "top1_accuracy": 0.5,
+        "top1_ece_5_bins": 0.06388888888888883
+      }
+    },
+    "ESP": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.5176200944124684,
+        "log_loss": 0.8969020149822323,
+        "n": 24,
+        "top1_accuracy": 0.5833333333333334,
+        "top1_ece_5_bins": 0.1689312748541533
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.5722149097776027,
+        "log_loss": 0.9571443581110977,
+        "n": 24,
+        "top1_accuracy": 0.5416666666666666,
+        "top1_ece_5_bins": 0.030499531041205737
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.5496207125209853,
+        "log_loss": 0.9327653871745758,
+        "n": 24,
+        "top1_accuracy": 0.5833333333333334,
+        "top1_ece_5_bins": 0.09134705044986216
+      },
+      "LEARNED_FIXED_T16_7_DIAGNOSTIC": {
+        "brier_sum3": 0.5422240297544499,
+        "log_loss": 0.9233654809750934,
+        "n": 24,
+        "top1_accuracy": 0.5833333333333334,
+        "top1_ece_5_bins": 0.08885651282328533
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": 0.5777478112426374,
+        "log_loss": 0.972517861067601,
+        "n": 24,
+        "top1_accuracy": 0.5416666666666666,
+        "top1_ece_5_bins": 0.10121283338467012
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.6453395061728396,
+        "log_loss": 1.0640768028791803,
+        "n": 24,
+        "top1_accuracy": 0.4166666666666667,
+        "top1_ece_5_bins": 0.01944444444444443
+      }
+    },
+    "FRA": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.7912619593896358,
+        "log_loss": 1.317020838744889,
+        "n": 10,
+        "top1_accuracy": 0.5,
+        "top1_ece_5_bins": 0.489601643680146
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.7026833005709876,
+        "log_loss": 1.1660797883339937,
+        "n": 10,
+        "top1_accuracy": 0.5,
+        "top1_ece_5_bins": 0.16781071655554292
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.7144697293269826,
+        "log_loss": 1.1749624673870014,
+        "n": 10,
+        "top1_accuracy": 0.5,
+        "top1_ece_5_bins": 0.13221548236117167
+      },
+      "LEARNED_FIXED_T16_7_DIAGNOSTIC": {
+        "brier_sum3": 0.7290493488948766,
+        "log_loss": 1.2013380085570742,
+        "n": 10,
+        "top1_accuracy": 0.5,
+        "top1_ece_5_bins": 0.35643830374122787
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": 0.6665706451818638,
+        "log_loss": 1.093398672963434,
+        "n": 10,
+        "top1_accuracy": 0.4,
+        "top1_ece_5_bins": 0.11706360672751658
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.6683487654320988,
+        "log_loss": 1.093505183521236,
+        "n": 10,
+        "top1_accuracy": 0.3,
+        "top1_ece_5_bins": 0.13611111111111107
+      }
+    },
+    "GER": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.5131924474082912,
+        "log_loss": 0.8874480751820188,
+        "n": 20,
+        "top1_accuracy": 0.7,
+        "top1_ece_5_bins": 0.12172711145845683
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.5566260407342981,
+        "log_loss": 0.9473664888943883,
+        "n": 20,
+        "top1_accuracy": 0.55,
+        "top1_ece_5_bins": 0.09694019314122691
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.536250403445081,
+        "log_loss": 0.9178281189199007,
+        "n": 20,
+        "top1_accuracy": 0.65,
+        "top1_ece_5_bins": 0.12170091373050204
+      },
+      "LEARNED_FIXED_T16_7_DIAGNOSTIC": {
+        "brier_sum3": 0.5308836998440964,
+        "log_loss": 0.9111370210061077,
+        "n": 20,
+        "top1_accuracy": 0.65,
+        "top1_ece_5_bins": 0.11026013376657554
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": 0.5592440395891218,
+        "log_loss": 0.9466993496239976,
+        "n": 20,
+        "top1_accuracy": 0.6,
+        "top1_ece_5_bins": 0.11838682326046979
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.6164043209876544,
+        "log_loss": 1.0206653863604693,
+        "n": 20,
+        "top1_accuracy": 0.5,
+        "top1_ece_5_bins": 0.06388888888888894
+      }
+    },
+    "ITA": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.6613275605869692,
+        "log_loss": 1.0975243004783277,
+        "n": 24,
+        "top1_accuracy": 0.5416666666666666,
+        "top1_ece_5_bins": 0.2237083108987307
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.6884249915893537,
+        "log_loss": 1.1278556281214722,
+        "n": 24,
+        "top1_accuracy": 0.4166666666666667,
+        "top1_ece_5_bins": 0.10017769616224881
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.6667386221831081,
+        "log_loss": 1.0958529014622511,
+        "n": 24,
+        "top1_accuracy": 0.4166666666666667,
+        "top1_ece_5_bins": 0.07840264678309522
+      },
+      "LEARNED_FIXED_T16_7_DIAGNOSTIC": {
+        "brier_sum3": 0.6656146906922726,
+        "log_loss": 1.0956620039007912,
+        "n": 24,
+        "top1_accuracy": 0.4166666666666667,
+        "top1_ece_5_bins": 0.15166265142329136
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": 0.6687927874370665,
+        "log_loss": 1.097624239290856,
+        "n": 24,
+        "top1_accuracy": 0.4583333333333333,
+        "top1_ece_5_bins": 0.06563340682498225
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.6622376543209877,
+        "log_loss": 1.0901363448168884,
+        "n": 24,
+        "top1_accuracy": 0.375,
+        "top1_ece_5_bins": 0.061111111111111116
+      }
+    },
+    "NED": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.630554649478942,
+        "log_loss": 1.0544153345198075,
+        "n": 23,
+        "top1_accuracy": 0.43478260869565216,
+        "top1_ece_5_bins": 0.1570746921266152
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.638895515798384,
+        "log_loss": 1.0584923126047638,
+        "n": 23,
+        "top1_accuracy": 0.43478260869565216,
+        "top1_ece_5_bins": 0.1800627956300782
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.6273368279417931,
+        "log_loss": 1.0458550183195945,
+        "n": 23,
+        "top1_accuracy": 0.43478260869565216,
+        "top1_ece_5_bins": 0.14652435416289558
+      },
+      "LEARNED_FIXED_T16_7_DIAGNOSTIC": {
+        "brier_sum3": 0.6275023721183636,
+        "log_loss": 1.046608956803694,
+        "n": 23,
+        "top1_accuracy": 0.43478260869565216,
+        "top1_ece_5_bins": 0.1160185783852913
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": 0.6275263759223462,
+        "log_loss": 1.0452387120598394,
+        "n": 23,
+        "top1_accuracy": 0.43478260869565216,
+        "top1_ece_5_bins": 0.08864795391905159
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.6609091519055288,
+        "log_loss": 1.0894039885768125,
+        "n": 23,
+        "top1_accuracy": 0.391304347826087,
+        "top1_ece_5_bins": 0.04480676328502409
+      }
+    },
+    "POL": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.5762457559968802,
+        "log_loss": 0.9638354065022924,
+        "n": 17,
+        "top1_accuracy": 0.47058823529411764,
+        "top1_ece_5_bins": 0.12060248036559791
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.5732601148809922,
+        "log_loss": 0.9651698720379509,
+        "n": 17,
+        "top1_accuracy": 0.5882352941176471,
+        "top1_ece_5_bins": 0.1131328355921932
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.576483561885617,
+        "log_loss": 0.9684425458817292,
+        "n": 17,
+        "top1_accuracy": 0.5294117647058824,
+        "top1_ece_5_bins": 0.06565084290972112
+      },
+      "LEARNED_FIXED_T16_7_DIAGNOSTIC": {
+        "brier_sum3": 0.5750202141115244,
+        "log_loss": 0.9658188169979122,
+        "n": 17,
+        "top1_accuracy": 0.5294117647058824,
+        "top1_ece_5_bins": 0.06099860103789515
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": 0.5889216269171984,
+        "log_loss": 0.9861163334597846,
+        "n": 17,
+        "top1_accuracy": 0.5294117647058824,
+        "top1_ece_5_bins": 0.22927264623647126
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.6277605301379812,
+        "log_loss": 1.0380359256862979,
+        "n": 17,
+        "top1_accuracy": 0.47058823529411764,
+        "top1_ece_5_bins": 0.034477124183006524
+      }
+    },
+    "TUR": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.5933610177777359,
+        "log_loss": 0.9739756383053625,
+        "n": 28,
+        "top1_accuracy": 0.5714285714285714,
+        "top1_ece_5_bins": 0.1725655035417508
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.6120447218819255,
+        "log_loss": 1.015790461301853,
+        "n": 28,
+        "top1_accuracy": 0.5357142857142857,
+        "top1_ece_5_bins": 0.07219517458048347
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.6045648073661528,
+        "log_loss": 1.0071039182642727,
+        "n": 28,
+        "top1_accuracy": 0.5714285714285714,
+        "top1_ece_5_bins": 0.07280234631808633
+      },
+      "LEARNED_FIXED_T16_7_DIAGNOSTIC": {
+        "brier_sum3": 0.6007088564212374,
+        "log_loss": 0.998615571009795,
+        "n": 28,
+        "top1_accuracy": 0.5714285714285714,
+        "top1_ece_5_bins": 0.15614006388010396
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": 0.6261310790630554,
+        "log_loss": 1.0477974244357895,
+        "n": 28,
+        "top1_accuracy": 0.5357142857142857,
+        "top1_ece_5_bins": 0.10502771051114614
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.6793011463844797,
+        "log_loss": 1.1225063064842546,
+        "n": 28,
+        "top1_accuracy": 0.39285714285714285,
+        "top1_ece_5_bins": 0.04325396825396832
+      }
+    }
+  },
+  "per_league_delta": {
+    "BEL": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.006977589372764825,
+        "log_loss": 0.003160066632386327,
+        "top1_accuracy": 0.0714285714285714,
+        "top1_ece_5_bins": -0.024795675635967213
+      },
+      "ELO_ONLY": {
+        "brier_sum3": -0.014416209218399256,
+        "log_loss": -0.015193183103366925,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": 0.06754605675317932
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": -0.0033485163874723556,
+        "log_loss": -0.004779841829464004,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": 0.0850122132253959
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": -0.019867430915964546,
+        "log_loss": -0.03265220136284652,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": 0.15642073379751384
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": -0.03535116777634251,
+        "log_loss": -0.05473695442045301,
+        "top1_accuracy": -0.07142857142857145,
+        "top1_ece_5_bins": 0.1832016969654773
+      }
+    },
+    "ESP": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.024603935341981575,
+        "log_loss": 0.02646346599286109,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": -0.08007476203086797
+      },
+      "ELO_ONLY": {
+        "brier_sum3": -0.029990880023152755,
+        "log_loss": -0.03377887713600425,
+        "top1_accuracy": 0.04166666666666674,
+        "top1_ece_5_bins": 0.05835698178207959
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": -0.0073966827665353785,
+        "log_loss": -0.009399906199482388,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": -0.002490537626576833
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": -0.03552378148818747,
+        "log_loss": -0.04915238009250755,
+        "top1_accuracy": 0.04166666666666674,
+        "top1_ece_5_bins": -0.01235632056138479
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": -0.1031154764183897,
+        "log_loss": -0.14071132190408686,
+        "top1_accuracy": 0.16666666666666669,
+        "top1_ece_5_bins": 0.0694120683788409
+      }
+    },
+    "FRA": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": -0.062212610494759235,
+        "log_loss": -0.11568283018781478,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": -0.13316333993891816
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.026366048323889002,
+        "log_loss": 0.03525822022308045,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": 0.18862758718568495
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.014579619567893998,
+        "log_loss": 0.02637554117007279,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": 0.2242228213800562
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": 0.062478703713012784,
+        "log_loss": 0.10793933559364022,
+        "top1_accuracy": 0.09999999999999998,
+        "top1_ece_5_bins": 0.23937469701371128
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.060700583462777846,
+        "log_loss": 0.10783282503583824,
+        "top1_accuracy": 0.2,
+        "top1_ece_5_bins": 0.2203271926301168
+      }
+    },
+    "GER": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.01769125243580527,
+        "log_loss": 0.02368894582408887,
+        "top1_accuracy": -0.04999999999999993,
+        "top1_ece_5_bins": -0.011466977691881292
+      },
+      "ELO_ONLY": {
+        "brier_sum3": -0.025742340890201665,
+        "log_loss": -0.03622946788828063,
+        "top1_accuracy": 0.09999999999999998,
+        "top1_ece_5_bins": 0.013319940625348622
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": -0.005366703600984568,
+        "log_loss": -0.006691097913792965,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": -0.011440779963926506
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": -0.028360339745025387,
+        "log_loss": -0.03556232861788988,
+        "top1_accuracy": 0.050000000000000044,
+        "top1_ece_5_bins": -0.008126689493894251
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": -0.08552062114355796,
+        "log_loss": -0.10952836535436161,
+        "top1_accuracy": 0.15000000000000002,
+        "top1_ece_5_bins": 0.046371244877686596
+      }
+    },
+    "ITA": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.0042871301053034605,
+        "log_loss": -0.0018622965775365596,
+        "top1_accuracy": -0.12499999999999994,
+        "top1_ece_5_bins": -0.07204565947543934
+      },
+      "ELO_ONLY": {
+        "brier_sum3": -0.022810300897081026,
+        "log_loss": -0.03219362422068106,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": 0.05148495526104255
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": -0.0011239314908354503,
+        "log_loss": -0.0001908975614599573,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": 0.07326000464019614
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": -0.003178096744793857,
+        "log_loss": -0.0019622353900647926,
+        "top1_accuracy": -0.04166666666666663,
+        "top1_ece_5_bins": 0.0860292445983091
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.003377036371284947,
+        "log_loss": 0.00552565908390279,
+        "top1_accuracy": 0.041666666666666685,
+        "top1_ece_5_bins": 0.09055154031218024
+      }
+    },
+    "NED": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": -0.003052277360578448,
+        "log_loss": -0.007806377716113477,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": -0.04105611374132391
+      },
+      "ELO_ONLY": {
+        "brier_sum3": -0.011393143680020423,
+        "log_loss": -0.011883355801069806,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": -0.06404421724478691
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.0001655441765704424,
+        "log_loss": 0.0007539384840995478,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": -0.030505775777604285
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": -2.4003803982597383e-05,
+        "log_loss": 0.0013702447438546095,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": 0.02737062446623971
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": -0.03340677978716522,
+        "log_loss": -0.0427950317731185,
+        "top1_accuracy": 0.04347826086956519,
+        "top1_ece_5_bins": 0.07121181510026721
+      }
+    },
+    "POL": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": -0.0012255418853558409,
+        "log_loss": 0.0019834104956197862,
+        "top1_accuracy": 0.05882352941176472,
+        "top1_ece_5_bins": -0.05960387932770276
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.0017600992305322194,
+        "log_loss": 0.0006489449599612618,
+        "top1_accuracy": -0.05882352941176472,
+        "top1_ece_5_bins": -0.052134234554298046
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": -0.001463347774092627,
+        "log_loss": -0.0026237288838170114,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": -0.004652241871825967
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": -0.01390141280567403,
+        "log_loss": -0.02029751646187239,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": -0.1682740451985761
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": -0.05274031602645679,
+        "log_loss": -0.07221710868838571,
+        "top1_accuracy": 0.05882352941176472,
+        "top1_ece_5_bins": 0.026521476854888627
+      }
+    },
+    "TUR": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.007347838643501525,
+        "log_loss": 0.024639932704432543,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": -0.016425439661646835
+      },
+      "ELO_ONLY": {
+        "brier_sum3": -0.0113358654606881,
+        "log_loss": -0.017174890292057876,
+        "top1_accuracy": 0.0357142857142857,
+        "top1_ece_5_bins": 0.08394488929962049
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": -0.0038559509449154206,
+        "log_loss": -0.008488347254477668,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": 0.08333771756201763
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": -0.025422222641818037,
+        "log_loss": -0.04918185342599446,
+        "top1_accuracy": 0.0357142857142857,
+        "top1_ece_5_bins": 0.05111235336895782
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": -0.0785922899632423,
+        "log_loss": -0.12389073547445961,
+        "top1_accuracy": 0.17857142857142855,
+        "top1_ece_5_bins": 0.11288609562613564
+      }
+    }
+  },
+  "per_week": {
+    "2026-W48": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.5408442320679834,
+        "log_loss": 0.9396017568981353,
+        "n": 20,
+        "top1_accuracy": 0.6,
+        "top1_ece_5_bins": 0.12239856628559553
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.5457023981601027,
+        "log_loss": 0.9252683511959917,
+        "n": 20,
+        "top1_accuracy": 0.6,
+        "top1_ece_5_bins": 0.12317850544437826
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.5349210105822247,
+        "log_loss": 0.9129140073924674,
+        "n": 20,
+        "top1_accuracy": 0.6,
+        "top1_ece_5_bins": 0.07947739631029252
+      },
+      "LEARNED_FIXED_T16_7_DIAGNOSTIC": {
+        "brier_sum3": 0.5356213826677397,
+        "log_loss": 0.9163771207389984,
+        "n": 20,
+        "top1_accuracy": 0.6,
+        "top1_ece_5_bins": 0.10879184081913884
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": 0.5352263573583762,
+        "log_loss": 0.9070906051802137,
+        "n": 20,
+        "top1_accuracy": 0.6,
+        "top1_ece_5_bins": 0.12300709311960237
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.6180709876543211,
+        "log_loss": 1.0135469481573256,
+        "n": 20,
+        "top1_accuracy": 0.4,
+        "top1_ece_5_bins": 0.03611111111111104
+      }
+    },
+    "2026-W49": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.6678643499270032,
+        "log_loss": 1.1016746180316996,
+        "n": 54,
+        "top1_accuracy": 0.4444444444444444,
+        "top1_ece_5_bins": 0.12698274706052223
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.6614857122141733,
+        "log_loss": 1.0992524215454391,
+        "n": 54,
+        "top1_accuracy": 0.4444444444444444,
+        "top1_ece_5_bins": 0.10018765155435379
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.6544606922441576,
+        "log_loss": 1.0855057401156198,
+        "n": 54,
+        "top1_accuracy": 0.4444444444444444,
+        "top1_ece_5_bins": 0.08897356689409826
+      },
+      "LEARNED_FIXED_T16_7_DIAGNOSTIC": {
+        "brier_sum3": 0.6561207422206897,
+        "log_loss": 1.0876430574152203,
+        "n": 54,
+        "top1_accuracy": 0.4444444444444444,
+        "top1_ece_5_bins": 0.07781241009508619
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": 0.6520594514379154,
+        "log_loss": 1.0823373116521458,
+        "n": 54,
+        "top1_accuracy": 0.4444444444444444,
+        "top1_ece_5_bins": 0.045669893772627784
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.675817901234568,
+        "log_loss": 1.1139947523724059,
+        "n": 54,
+        "top1_accuracy": 0.37037037037037035,
+        "top1_ece_5_bins": 0.06574074074074077
+      }
+    },
+    "2026-W50": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.5870451006840769,
+        "log_loss": 0.9768124237352862,
+        "n": 23,
+        "top1_accuracy": 0.5652173913043478,
+        "top1_ece_5_bins": 0.08374712599406986
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.5968514643282338,
+        "log_loss": 0.9791592347361283,
+        "n": 23,
+        "top1_accuracy": 0.5217391304347826,
+        "top1_ece_5_bins": 0.08595524506861539
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.5941953627994201,
+        "log_loss": 0.9851686710555237,
+        "n": 23,
+        "top1_accuracy": 0.5652173913043478,
+        "top1_ece_5_bins": 0.08694684858044968
+      },
+      "LEARNED_FIXED_T16_7_DIAGNOSTIC": {
+        "brier_sum3": 0.5915492649922675,
+        "log_loss": 0.9810232775568772,
+        "n": 23,
+        "top1_accuracy": 0.5652173913043478,
+        "top1_ece_5_bins": 0.08511575491802405
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": 0.609178789491038,
+        "log_loss": 1.012167189704366,
+        "n": 23,
+        "top1_accuracy": 0.4782608695652174,
+        "top1_ece_5_bins": 0.017749601180502277
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.6249188137412776,
+        "log_loss": 1.0381138307081799,
+        "n": 23,
+        "top1_accuracy": 0.5217391304347826,
+        "top1_ece_5_bins": 0.08562801932367153
+      }
+    },
+    "2026-W51": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.5517126746376974,
+        "log_loss": 0.934544003477669,
+        "n": 61,
+        "top1_accuracy": 0.5737704918032787,
+        "top1_ece_5_bins": 0.054343003711250615
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.5990440395904956,
+        "log_loss": 0.9986505822452814,
+        "n": 61,
+        "top1_accuracy": 0.5245901639344263,
+        "top1_ece_5_bins": 0.0871593497593827
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.5797609742968939,
+        "log_loss": 0.9744786229718964,
+        "n": 61,
+        "top1_accuracy": 0.5409836065573771,
+        "top1_ece_5_bins": 0.06098797247398917
+      },
+      "LEARNED_FIXED_T16_7_DIAGNOSTIC": {
+        "brier_sum3": 0.5731454068873396,
+        "log_loss": 0.9647834400539576,
+        "n": 61,
+        "top1_accuracy": 0.5409836065573771,
+        "top1_ece_5_bins": 0.05857523037708102
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": 0.6067006650845488,
+        "log_loss": 1.0156616926050068,
+        "n": 61,
+        "top1_accuracy": 0.5409836065573771,
+        "top1_ece_5_bins": 0.07368060398436868
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.6538132463064158,
+        "log_loss": 1.0802219644064164,
+        "n": 61,
+        "top1_accuracy": 0.4262295081967213,
+        "top1_ece_5_bins": 0.009881602914389831
+      }
+    },
+    "2026-W52": {
+      "CATBOOST_NO_XG": {
+        "brier_sum3": 0.8763439409604385,
+        "log_loss": 1.5388396514399814,
+        "n": 2,
+        "top1_accuracy": 0.5,
+        "top1_ece_5_bins": 0.6005252527211422
+      },
+      "ELO_ONLY": {
+        "brier_sum3": 0.8972257416798946,
+        "log_loss": 1.4688054441331477,
+        "n": 2,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": 0.5129266219619947
+      },
+      "EQUAL_THREE_DIAGNOSTIC": {
+        "brier_sum3": 0.8494845227699634,
+        "log_loss": 1.3920786972591832,
+        "n": 2,
+        "top1_accuracy": 0.5,
+        "top1_ece_5_bins": 0.6101473224603637
+      },
+      "LEARNED_FIXED_T16_7_DIAGNOSTIC": {
+        "brier_sum3": 0.8588904480729311,
+        "log_loss": 1.4270650252031198,
+        "n": 2,
+        "top1_accuracy": 0.5,
+        "top1_ece_5_bins": 0.6101708689075134
+      },
+      "M0_ELO_POISSON_720TRAIN": {
+        "brier_sum3": 0.795374249222932,
+        "log_loss": 1.2564280507678574,
+        "n": 2,
+        "top1_accuracy": 0.0,
+        "top1_ece_5_bins": 0.48108102700317323
+      },
+      "TRAIN720_CLASS_PRIOR": {
+        "brier_sum3": 0.5872376543209877,
+        "log_loss": 0.9684193822202369,
+        "n": 2,
+        "top1_accuracy": 0.5,
+        "top1_ece_5_bins": 0.06388888888888888
+      }
+    }
+  },
+  "prefit_commit": "c6de17200685f85bfd89f5441cccf90c5b033134",
+  "production_approved": false,
+  "protected_holdout50_labels_read": false,
+  "protocol": "T16_8_PINNED_LEARNED_DIAGNOSTIC160_V1",
+  "scores": {
+    "CATBOOST_NO_XG": {
+      "brier_sum3": 0.5986922367998251,
+      "log_loss": 1.005212586078774,
+      "n": 160,
+      "top1_accuracy": 0.53125,
+      "top1_ece_5_bins": 0.05173272741607429
+    },
+    "ELO_ONLY": {
+      "brier_sum3": 0.616862487504355,
+      "log_loss": 1.0265059786970812,
+      "n": 160,
+      "top1_accuracy": 0.5,
+      "top1_ece_5_bins": 0.02527679151736746
+    },
+    "EQUAL_THREE_DIAGNOSTIC": {
+      "brier_sum3": 0.6048136213429133,
+      "log_loss": 1.011011393401087,
+      "n": 160,
+      "top1_accuracy": 0.51875,
+      "top1_ece_5_bins": 0.019708318565737824
+    },
+    "LEARNED_FIXED_T16_7_DIAGNOSTIC": {
+      "brier_sum3": 0.6026764471522986,
+      "log_loss": 1.008310767454423,
+      "n": 160,
+      "top1_accuracy": 0.51875,
+      "top1_ece_5_bins": 0.027568473093575206
+    },
+    "M0_ELO_POISSON_720TRAIN": {
+      "brier_sum3": 0.6157896171982011,
+      "log_loss": 1.0271005727903857,
+      "n": 160,
+      "top1_accuracy": 0.5,
+      "top1_ece_5_bins": 0.04653796093761995
+    },
+    "TRAIN720_CLASS_PRIOR": {
+      "brier_sum3": 0.6517862654320988,
+      "log_loss": 1.0758353268173528,
+      "n": 160,
+      "top1_accuracy": 0.41875,
+      "top1_ece_5_bins": 0.01736111111111105
+    }
+  },
+  "source_db_sha256": "7f88ede26c2fb4c64c025b8f0c0981fe7aa843332bd1c0ac822f0b1a8472b8da",
+  "sport_provider_calls": 0,
+  "status": "T16_8_PINNED_DIAGNOSTIC_COMPLETE_NO_PROMOTION",
+  "train_eval_fixture_overlap": 0,
+  "train_eval_overlap": 0,
+  "train_labels_read": false,
+  "train_membership_sha256": "0a197799a149b90323942df7e8055c86afc5d21c6331e11e4e7906860ca64ab8",
+  "train_n": 85,
+  "train_proof_settlement_sha256": "4cbe18a9fc20c6e30d7614ff62e6b060ed48826fc1365d52a4fb5e05f27bd180",
+  "week_blocks": 5,
+  "week_counts": {
+    "2026-W48": 20,
+    "2026-W49": 54,
+    "2026-W50": 23,
+    "2026-W51": 61,
+    "2026-W52": 2
+  },
+  "weights_refitted": false
+}
