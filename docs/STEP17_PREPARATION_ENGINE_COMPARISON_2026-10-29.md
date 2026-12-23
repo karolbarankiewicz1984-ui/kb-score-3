@@ -1,6 +1,8 @@
 # KB Score 3.0 — Krok 17: start porównania silników (przygotowanie badawcze)
 **29.10.2026 | STATUS: W REALIZACJI — FAZA PRZYGOTOWAWCZA | GATE17 PENDING (zależność GATE16) | formalnie 15/29**
 
+**Aktualizacja decyzji właściciela 23.12.2026:** [Step17/T06: 7 zamiast 8 niezależnych tygodni ISO](KB3_T06_STEP17_SEVEN_WEEK_POLICY_2026-12-23.md). Minimum 100 wspólnych meczów, realne parowane CI95, zgodność prognoz/freeze, Gate16 i pełny benchmark pięciu silników oraz zakaz automatycznej promocji pozostają. Historyczne wpisy 8 tygodni dokumentują dawną politykę; nie stosować ich jako aktualnej instrukcji. Odrębne protokoły R13 i rynków count pozostają bez zmian.
+
 ## Zgodność z pierwotnym 29-punktowym planem
 Krok 17 wymaga porównania: ELO, ELO + Poisson, CatBoost bez xG, CatBoost z xG i ewentualnego ensemble. Bramka: **wspólne mecze i rynki, identyczny horyzont przedmeczowy, przedziały niepewności, koszt brakujących danych i brak wyboru zwycięzcy na podstawie pojedynczej serii**. Formalnie zależy od kroku 16, który nadal oczekuje na dopuszczone wyniki forward 100+50. Wykonujemy techniczną część kroku 17 już teraz, bez awansu i bez użycia chronionego Premier League TEST 2026/27.
 

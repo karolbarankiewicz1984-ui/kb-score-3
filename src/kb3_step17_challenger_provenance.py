@@ -15,7 +15,7 @@ from src.kb3_pit_ledger import as_utc
 from src.kb3_step16_m0_720_calibration import (
    _gh_json,_gh_artifact_zip,ensure_schema)
 from src.kb3_step17_forward_challengers import ELO,CAT,CBM_SHA,VERSIONS,SCHEMA as CHALLENGER_SCHEMA
-from src.kb3_step17_engine_comparison import compare
+from src.kb3_step17_engine_comparison import compare, MIN_BLOCKS
 
 REPO="karolbarankiewicz1984-ui/kb-score-3"
 ARTIFACT_NAME="KB3_STEP16_M0_720_EIGHT_LEAGUE_FREEZE_SETTLEMENT_SOURCE_EVIDENCE"
@@ -167,7 +167,7 @@ def paired_settled_report(db_path):
         return paired_settled_report_from_connection(db)
 
 
-def paired_settled_report_from_connection(db, *, as_of=None):
+def paired_settled_report_from_connection(db, *, as_of=None, min_blocks=MIN_BLOCKS):
     """Recompute the paired report from an existing ledger without writing to it."""
     rows=db.execute("""SELECT f.id,f.league,f.native_match_id,f.kickoff_utc,f.captured_at_utc,
                   f.payload_json,s.outcome,s.observed_utc,
@@ -243,7 +243,7 @@ def paired_settled_report_from_connection(db, *, as_of=None):
         "horizon":"EARLY_90MIN_OR_MORE","candidate_versions":models,
         "protected_test_opened":False,
         "games":list(games.values())}
-    report=compare(payload,replicates=1200)
+    report=compare(payload,replicates=1200,min_blocks=min_blocks)
     report["scope_note"]="ONLY_PAIRS_WITH_BOTH_ORIGINAL_FORECAST_AND_REAL_GITHUB_ARTIFACT_PROOFS_AND_RESULTS"
     report["production_approved"]=False
     return report

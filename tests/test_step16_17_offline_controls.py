@@ -121,6 +121,13 @@ class OfflineControls(unittest.TestCase):
         self.assertEqual(r["per_league"]["POL"]["per_engine_same_fixtures"]
                          ["ELO_ONLY"]["n"],1)
         self.assertFalse(r["winner_auto_selected"])
+    def test_step17_seven_week_readiness_boundary(self):
+        for n, state in ((6,"INSUFFICIENT_WEEKS"),(7,"READY_FOR_CLUSTER_BOOTSTRAP")):
+            r=compare_three_by_league([pair("ESP",7*i) for i in range(n)])
+            self.assertEqual(r["per_league"]["ESP"]["independent_iso_weeks"],n)
+            self.assertEqual(r["per_league"]["ESP"]["uncertainty_status"],state)
+            self.assertEqual(r["gate17"],"PENDING")
+            self.assertFalse(r["winner_auto_selected"])
     def test_step17_blocks_mixed_cutoff_features_or_fake_proof(self):
         for field,bad,expected in (("frozen_at_utc",iso(FIT),"DIFFERENT_CUTOFF"),
                 ("feature_sha256","b"*64,"DIFFERENT_CUTOFF"),

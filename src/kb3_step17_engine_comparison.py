@@ -15,7 +15,8 @@ ENGINES=("ELO_ONLY","M0_ELO_POISSON_720TRAIN","CATBOOST_NO_XG",
 FORWARD_TRIO=ENGINES[:3]
 LABELS=("1","X","2")
 MIN_FUTURE_PAIRED=100
-MIN_BLOCKS=8
+LEGACY_MIN_BLOCKS=8  # replay pre-policy receipts only
+MIN_BLOCKS=7  # owner decision 2026-12-23; Step17 only
 class Step17Error(ValueError): pass
 def check(ok,msg):
     if not ok:raise Step17Error(msg)
@@ -129,8 +130,11 @@ def iso_week(kickoff_utc):
     week=utc(kickoff_utc).isocalendar()
     return f"{week.year}-W{week.week:02d}"
 
-def paired_ci(rows,left,right,metric_name,*,replicates=1200,seed=20261029):
+def paired_ci(rows,left,right,metric_name,*,replicates=1200,seed=20261029,
+              min_blocks=MIN_BLOCKS):
     """Same-game paired bootstrap, resampling whole ISO weeks, not outcomes independently."""
+    check(type(min_blocks) is int and min_blocks in (MIN_BLOCKS,LEGACY_MIN_BLOCKS),
+          "UNSUPPORTED_STEP17_CI_POLICY")
     check(metric_name in ("log_loss","brier_sum3","top1_accuracy"),
           "UNKNOWN_METRIC")
     check(type(replicates) is int and 100<=replicates<=10000,"BOOTSTRAP_REPS")
@@ -143,7 +147,7 @@ def paired_ci(rows,left,right,metric_name,*,replicates=1200,seed=20261029):
         idx={"log_loss":0,"brier_sum3":1,"top1_accuracy":2}[metric_name]
         values[key].append(a[idx]-b[idx])
     blocks=sorted(values)
-    if len(blocks)<MIN_BLOCKS:
+    if len(blocks)<min_blocks:
         return {"n":len(rows),"week_blocks":len(blocks),"ci95":None,
                 "status":"INSUFFICIENT_INDEPENDENT_WEEKS"}
     d=sum(sum(v) for v in values.values())/len(rows)
@@ -162,7 +166,9 @@ def paired_ci(rows,left,right,metric_name,*,replicates=1200,seed=20261029):
             "interval_excludes_zero":lo>0 or hi<0,
             "status":"PAIRED_ISO_WEEK_BOOTSTRAP"}
 
-def compare(payload,*,replicates=1200):
+def compare(payload,*,replicates=1200,min_blocks=MIN_BLOCKS):
+    check(type(min_blocks) is int and min_blocks in (MIN_BLOCKS,LEGACY_MIN_BLOCKS),
+          "UNSUPPORTED_STEP17_CI_POLICY")
     games=check_payload(payload)
     count=len(games)
     supported={e:[g for g in games if e in g["predictions"]] for e in ENGINES}
@@ -190,7 +196,7 @@ def compare(payload,*,replicates=1200):
             pairwise[k]={"common_n":len(pair),
                 "left":metric(pair,left),"right":metric(pair,right),
                 "deltas":{metric_name:paired_ci(pair,left,right,metric_name,
-                           replicates=replicates)
+                           replicates=replicates,min_blocks=min_blocks)
                            for metric_name in ("log_loss","brier_sum3","top1_accuracy")}
                            if pair else {}}
     # Exact three-engine intersection, never marginal pairwise counts.
@@ -206,7 +212,7 @@ def compare(payload,*,replicates=1200):
         for right in trio[i+1:]:
             triplet_pairs[left+"__vs__"+right]={
                 "common_n":len(triplets),
-                "deltas":{m:paired_ci(triplets,left,right,m,replicates=replicates)
+                "deltas":{m:paired_ci(triplets,left,right,m,replicates=replicates,min_blocks=min_blocks)
                           for m in ("log_loss","brier_sum3","top1_accuracy")}
                           if triplets else {}}
     triplet_summary={"common_n":len(triplets),
@@ -219,6 +225,7 @@ def compare(payload,*,replicates=1200):
         "scope":"SAME_EXACT_THREE_ENGINE_FIXTURES_ONLY",
         "research_only":True,"winner_auto_selected":False}
     return {"schema":"kb3-step17-engine-comparison-readiness-v1",
+            "minimum_independent_week_blocks_for_ci":min_blocks,
             "evaluation_domain":payload["evaluation_domain"],
             "market":payload["market"],"horizon":payload["horizon"],
             "candidate_versions":payload["candidate_versions"],

@@ -22,7 +22,8 @@ if not __package__:
 
 from scripts.kb3_settle_snapshot import equal_ids, settle_snapshot
 from src.kb3_step17_challenger_provenance import paired_settled_report_from_connection
-from src.kb3_step17_engine_comparison import FORWARD_TRIO, MIN_BLOCKS, MIN_FUTURE_PAIRED, iso_week
+from src.kb3_step17_engine_comparison import (
+    FORWARD_TRIO, LEGACY_MIN_BLOCKS, MIN_BLOCKS, MIN_FUTURE_PAIRED, iso_week)
 
 MODEL = "M0_ELO_POISSON_RESEARCH_720TRAIN_V1"
 LABELS = ("1", "X", "2")
@@ -433,6 +434,31 @@ def pending_settlement_review(db, receipt):
     }
 
 
+def replay_step17_comparison(db, *, as_of, saved_benchmark):
+    """Verify immutable receipt under its original policy, then score under current policy."""
+    saved_min = saved_benchmark.get("minimum_independent_week_blocks_for_ci", LEGACY_MIN_BLOCKS)
+    need(type(saved_min) is int and saved_min in (LEGACY_MIN_BLOCKS, MIN_BLOCKS),
+         "UNKNOWN_STEP17_RECEIPT_CI_POLICY")
+    replayed = paired_settled_report_from_connection(db, as_of=as_of, min_blocks=saved_min)
+    old = replayed["exact_three_engine_comparison"]
+    saved = saved_benchmark["exact_three_engine_comparison"]
+    fields = ["common_n", "scores", "per_league", "paired_deltas"]
+    if "per_iso_week" in saved:
+        fields.append("per_iso_week")
+    need(replayed["input_sha256"] == saved_benchmark["input_sha256"]
+         and all(same_report_values(old[k], saved[k]) for k in fields),
+         "STEP17_SAME_GAME_COMPARISON_DRIFT")
+    if saved_min == MIN_BLOCKS:
+        return replayed, saved_min
+    current = paired_settled_report_from_connection(db, as_of=as_of, min_blocks=MIN_BLOCKS)
+    paired = current["exact_three_engine_comparison"]
+    need(current["input_sha256"] == replayed["input_sha256"] and
+         all(same_report_values(paired[k], old[k])
+             for k in ("common_n", "scores", "per_league", "per_iso_week")),
+         "STEP17_COHORT_CHANGED_DURING_POLICY_REPLAY")
+    return current, saved_min
+
+
 def review(root=ROOT, *, main_revision=None):
     root = Path(root).resolve()
     with settle_snapshot(root, main_revision=main_revision) as (db, receipt, provenance):
@@ -497,16 +523,9 @@ def review(root=ROOT, *, main_revision=None):
         need(followup["post_fit_all"]["unique_matches"] ==
              receipt["calibration_readiness"]["post_fit_newly_created_settled_verified"],
              "POSTFIT_COHORT_VS_RECEIPT_DRIFT")
-        paired_review = paired_settled_report_from_connection(db, as_of=run_at)
+        paired_review, receipt_ci_min_blocks = replay_step17_comparison(
+            db, as_of=run_at, saved_benchmark=receipt["step17_paired_same_fixture_readiness"])
         paired = paired_review["exact_three_engine_comparison"]
-        saved_benchmark = receipt["step17_paired_same_fixture_readiness"]
-        saved_paired = saved_benchmark["exact_three_engine_comparison"]
-        comparison_fields = ["common_n", "scores", "per_league", "paired_deltas"]
-        if "per_iso_week" in saved_paired:
-            comparison_fields.append("per_iso_week")
-        need(paired_review["input_sha256"] == saved_benchmark["input_sha256"]
-             and all(same_report_values(paired[key], saved_paired[key]) for key in comparison_fields),
-             "STEP17_SAME_GAME_COMPARISON_DRIFT")
         weeks = len(paired["per_iso_week"])
         latest_pit = sorted((root / "data/audits").glob("STEP14_INDEPENDENT_RECHECK_*.json"))[-1]
         pit = json.loads(latest_pit.read_text(encoding="utf-8"))
@@ -562,6 +581,8 @@ def review(root=ROOT, *, main_revision=None):
                 "engines_without_frozen_predictions_in_comparison": [
                     engine for engine, version in paired_review["candidate_versions"].items() if version is None],
                 "minimum_independent_week_blocks_for_ci": MIN_BLOCKS,
+                "source_receipt_minimum_independent_week_blocks_for_ci": receipt_ci_min_blocks,
+                "source_receipt_verified_under_original_ci_policy": True,
                 "minimum_common_matches_for_ci_acceptance": MIN_FUTURE_PAIRED,
                 "missing_independent_week_blocks_for_ci": max(
                     0, MIN_BLOCKS-weeks),
@@ -636,12 +657,32 @@ def self_test():
             for p in ("ELO_ONLY__vs__CATBOOST_NO_XG",
                       "ELO_ONLY__vs__M0_ELO_POISSON_720TRAIN",
                       "M0_ELO_POISSON_720TRAIN__vs__CATBOOST_NO_XG")}}
-    need(not valid_paired_ci_evidence(paired_sample(4, [-.01, .01])),
-         "SELFTEST_FOUR_WEEKS_PREMATURE_CI")
-    need(not valid_paired_ci_evidence(paired_sample(8, None)),
-         "SELFTEST_NO_FAKE_CI_WITH_EIGHT_WEEKS")
-    need(valid_paired_ci_evidence(paired_sample(8, [-.01, .01])),
-         "SELFTEST_EIGHT_WEEKS_VALID_CI_NOT_RECOGNIZED")
+    need(MIN_BLOCKS == 7 and LEGACY_MIN_BLOCKS == 8,
+         "SELFTEST_OWNER_SEVEN_WEEK_POLICY")
+    need(not valid_paired_ci_evidence(paired_sample(6, [-.01, .01])),
+         "SELFTEST_SIX_WEEKS_PREMATURE_CI")
+    need(not valid_paired_ci_evidence(paired_sample(7, None)),
+         "SELFTEST_NO_FAKE_CI_WITH_SEVEN_WEEKS")
+    need(valid_paired_ci_evidence(paired_sample(7, [-.01, .01])),
+         "SELFTEST_SEVEN_WEEKS_VALID_CI_NOT_RECOGNIZED")
+    # Verify an unversioned, immutable eight-week receipt before applying the new rule.
+    from unittest.mock import patch
+    old_report = {"input_sha256": "a"*64, "exact_three_engine_comparison": paired_sample(7, None)}
+    new_report = {"input_sha256": "a"*64, "exact_three_engine_comparison": paired_sample(7, [-.01, .01])}
+    for report in (old_report, new_report):
+        report["exact_three_engine_comparison"].update(scores={}, per_league={})
+    with patch(__name__ + ".paired_settled_report_from_connection", side_effect=[old_report, new_report]) as mocked:
+        computed, original_min = replay_step17_comparison(None, as_of=None, saved_benchmark=old_report)
+        need(original_min == 8 and computed == new_report
+             and [c.kwargs["min_blocks"] for c in mocked.call_args_list] == [8, 7],
+             "SELFTEST_LEGACY_RECEIPT_REPLAY")
+    with patch(__name__ + ".paired_settled_report_from_connection", return_value=new_report):
+        try:
+            replay_step17_comparison(None, as_of=None, saved_benchmark=old_report)
+        except ValueError as exc:
+            need(str(exc) == "STEP17_SAME_GAME_COMPARISON_DRIFT", "SELFTEST_WRONG_LEGACY_REPLAY_ERROR")
+        else:
+            need(False, "SELFTEST_LEGACY_RECEIPT_NOT_VERIFIED")
     for n, weeks, domain, expected in (
         (149, 3, "FORWARD_GITHUB_HOST_ATTESTED", False),
         (150, 2, "FORWARD_GITHUB_HOST_ATTESTED", False),

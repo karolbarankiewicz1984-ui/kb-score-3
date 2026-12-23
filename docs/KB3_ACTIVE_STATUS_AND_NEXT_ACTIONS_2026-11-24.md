@@ -1,5 +1,7 @@
 # KB Score 3.0 — aktywny rejestr działań i zabezpieczenie przed duplikatami
 
+**Aktualizacja decyzji właściciela 23.12.2026:** [Step17/T06: 7 zamiast 8 niezależnych tygodni ISO](KB3_T06_STEP17_SEVEN_WEEK_POLICY_2026-12-23.md). Minimum 100 wspólnych meczów, realne parowane CI95, zgodność prognoz/freeze, Gate16 i pełny benchmark pięciu silników oraz zakaz automatycznej promocji pozostają. Historyczne wpisy 8 tygodni dokumentują dawną politykę; nie stosować ich jako aktualnej instrukcji. Odrębne protokoły R13 i rynków count pozostają bez zmian.
+
 ## 20.12.2026 — aktualna kolejka rozbudowy i odbiór R13
 
 Właściciel wymaga sekwencyjnego wykonania etapów i wpisu po każdym odbiorze, także przy BLOCKED/NO-GO. [W aktualnym rejestrze rozbudowy](KB3_REJESTR_ROZBUDOWY_MODELI_I_DANYCH_2026-12-16.md#aktualny-plan-dalszych-prac--20122026-europewarsaw) dopisano 18 kroków z kryteriami PASS, stanem prac i standardem wpisów (commit [39b3ad0](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/39b3ad07c2bcfcb007b47d0e6de82e584f8aaefe)). To nie zastępuje planu 29 kroków.

@@ -9,6 +9,8 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 import math
 
+from src.kb3_step17_engine_comparison import MIN_BLOCKS
+
 CLASSES = ("1", "X", "2")
 ENGINES = ("M0_ELO_POISSON_720TRAIN", "ELO_ONLY", "CATBOOST_NO_XG")
 ALLOWED_LEAGUES = frozenset(("ESP", "ITA", "GER", "FRA", "NED", "BEL", "TUR", "POL"))
@@ -175,7 +177,7 @@ def compare_three_by_league(games):
             "per_engine_same_fixtures": scores,
             "paired_deltas": deltas,
             "independent_iso_weeks": len(weeks),
-            "uncertainty_status": ("INSUFFICIENT_WEEKS" if len(weeks)<8
+            "uncertainty_status": ("INSUFFICIENT_WEEKS" if len(weeks)<MIN_BLOCKS
                                    else "READY_FOR_CLUSTER_BOOTSTRAP"),
         }
     return {"per_league": by_league,
