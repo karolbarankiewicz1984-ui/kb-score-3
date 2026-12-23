@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SHELL = ROOT / "ui" / "owner-panel"
 STATIC = {"/":"index.html", "/index.html":"index.html", "/sw.js":"sw.js",
           "/native.html":"native.html", "/panel-common.js":"panel-common.js",
+          "/research-leaders.js":"research-leaders.js",
           "/manifest.webmanifest":"manifest.webmanifest", "/icon.svg":"icon.svg"}
 TYPES = {".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8",
          ".webmanifest":"application/manifest+json", ".svg":"image/svg+xml"}
@@ -82,7 +83,8 @@ class CloudflareAccess:
             return False
 
 
-def make_handler(report, audit=None, teams=None, native_state=None, *, access=None, follow_audit=False):
+def make_handler(report, audit=None, teams=None, native_state=None, *, access=None, follow_audit=False,
+                 r13_state=None, step17_ledger=None, read_only=False):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
@@ -115,7 +117,7 @@ def make_handler(report, audit=None, teams=None, native_state=None, *, access=No
                     and self.headers.get("Sec-Fetch-Site", "") in ("", "same-origin"))
 
         def do_POST(self):
-            if (access is not None or not self.valid_host() or not self.local_client()
+            if (read_only or access is not None or not self.valid_host() or not self.local_client()
                     or self.headers.get("Origin") != "http://" + self.headers.get("Host", "")):
                 self.reply(403, b"Forbidden")
                 return
@@ -153,12 +155,17 @@ def make_handler(report, audit=None, teams=None, native_state=None, *, access=No
                             self.reply(503,b"Native snapshot unavailable")
                             return
                         body=project(native_state)
-                        if teams is not None:
+                        if teams is not None or r13_state is not None or step17_ledger is not None or read_only:
                             value=json.loads(body)
                             try:
-                                value["team_map"]=read(teams,"kb3-owner-team-map-v1")
+                                value["team_map"]=read(teams,"kb3-owner-team-map-v1") if teams is not None else None
                             except (OSError,ValueError,TypeError):
                                 value["team_map"]=None
+                            if r13_state is not None or step17_ledger is not None:
+                                from scripts.kb3_owner_research_leaders import collect
+                                value["research_leaders"]=collect(r13_state,step17_ledger)
+                            if read_only:
+                                value["read_only"]=True
                             body=json.dumps(value,ensure_ascii=False,allow_nan=False).encode()
                             if len(body)>MAX:
                                 raise ValueError("BUNDLE_TOO_LARGE")
@@ -192,6 +199,9 @@ def main():
     review.add_argument("--audit",type=Path)
     review.add_argument("--follow-audit",action="store_true",help="read existing HOLDOUT review at report revision")
     parser.add_argument("--teams",type=Path)
+    parser.add_argument("--r13-state",type=Path,help="read existing R13 host-attested freezes only")
+    parser.add_argument("--step17-ledger",type=Path,help="read immutable archived Step17 SQLite only")
+    parser.add_argument("--read-only",action="store_true",help="disable settlement requests")
     parser.add_argument("--port",type=int,default=8765)
     parser.add_argument("--follow-report",action="store_true",help="start the existing private report reader every 30 minutes")
     parser.add_argument("--cloudflare-access", type=Path, help="owner-only HTTPS settings outside checkout")
@@ -205,11 +215,18 @@ def main():
     native=private_path(args.native_state) if args.native_state else None
     audit=private_path(args.audit) if args.audit else None
     teams=private_path(args.teams) if args.teams else None
+    r13=private_path(args.r13_state) if args.r13_state else None
+    step17=private_path(args.step17_ledger) if args.step17_ledger else None
+    if (r13 or step17) and not native:
+        parser.error("Research leaders require --native-state")
+    if args.read_only and args.follow_report:
+        parser.error("Read-only panel cannot start report generation")
     access = None
     if args.cloudflare_access:
         config = json.loads(private_path(args.cloudflare_access).read_bytes())
         access = CloudflareAccess(**config)
-    with ThreadingHTTPServer(("127.0.0.1",args.port),make_handler(report,audit,teams,native,access=access,follow_audit=args.follow_audit)) as server:
+    with ThreadingHTTPServer(("127.0.0.1",args.port),make_handler(report,audit,teams,native,access=access,follow_audit=args.follow_audit,
+                          r13_state=r13,step17_ledger=step17,read_only=args.read_only)) as server:
         child=None
         try:
             if args.follow_report:
