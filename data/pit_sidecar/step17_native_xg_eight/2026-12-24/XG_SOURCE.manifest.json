@@ -1,0 +1,24 @@
+{
+  "algorithms": "AES-256-GCM+RSA-OAEP-SHA256+gzip",
+  "ciphertext_bytes": 125945,
+  "ciphertext_sha256": "0f179118e03ee345ba62a899b4f362538589a29725bcbc5e2b7764bca84cb631",
+  "historical_prematch_pit_certified": false,
+  "offsite_restore_verified": false,
+  "proof": {
+    "final_chain_sha256": "84fee07b45188fe41b3a2d0faf3fb0efcaaadcb5714be4883d10f47d7902115b",
+    "resource_types": {
+      "pitchapi:catalog": 0,
+      "pitchapi:shots:": 0,
+      "pitchapi:uefa:": 0
+    },
+    "sessions": 19,
+    "source_first_published_at_known": false,
+    "training_allowed": false
+  },
+  "provider_publication_proven": false,
+  "raw_bytes": 2588577,
+  "raw_sha256": "af33305e67aa1d0f829d5bbe4e9ac69c94076435f4d4b6ae16fdc4d283f279a1",
+  "recipient_fingerprint_sha256": "1471d68df79db86ea71af6fd53c68b6689abd85a8d1a57e39ee704b96be15276",
+  "schema": "kb3-step11-pitch-uefa-evidence-v1",
+  "training_allowed": false
+}
