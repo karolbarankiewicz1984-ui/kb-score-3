@@ -32,8 +32,8 @@ fetch 7e291e984952e4196a999fa253c24d680c2636cd e85a80e8461be392a7f004b4c910ab6e9
 fetch 7e291e984952e4196a999fa253c24d680c2636cd 721c76381150db830388f5128f4a524257bf8ce1 scripts/kb3_soccer_data_autorun.py scripts/kb3_soccer_data_autorun.py
 fetch 5782b517a38cfa94659a50b2d6f446da31709139 ddb820a92d32ff360c1af5d0c89728c68464dd24 research/t15/kb3_t15_pol_context_audit.py kb3_t15_pol_context_audit.py
 fetch 4774aa095e88c2923712999e68386cac1c65aa35 93e60bba0c37e12e6cf0c75b387825e9898358ee scripts/kb3_pol_r13_preflight.py kb3_pol_r13_preflight.py
-fetch "$ref" 056b68d32acd2c847275b56a6211bab29aea21f2 research/t15/kb3_t15_2b3b_plan.py kb3_t15_2b3b_plan.py
-fetch "$ref" 82764e554b8b23b555c24a7a0882671ad658537b tests/test_t15_2b3b_plan.py test_t15_2b3b_plan.py
+fetch "$ref" 09c958f45c1917846fee52a3f8f5bbfe2eca06ed research/t15/kb3_t15_2b3b_plan.py kb3_t15_2b3b_plan.py
+fetch "$ref" c55bfaffd5bf15c212aa8812e1308b7c3a1103d1 tests/test_t15_2b3b_plan.py test_t15_2b3b_plan.py
 ln -s scripts/kb3_soccer_data_schema.py kb3_soccer_data_schema.py
 export PYTHONDONTWRITEBYTECODE=1
 py="$HOME/KB3/venv/bin/python"

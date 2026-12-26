@@ -16,7 +16,7 @@ sha = pilot.plan.sha
 BOUND_PLAN = "cbbf8eb0c66b4ec64409fc173ad7c7c3e6ccc0e1df2791f05a349a9cacf2ef2b"
 CAP = 17
 EXPECTED = {
-    "BEL": (2,0,2,2,2), "ESP": (3,1,3,3,3), "FRA": (2,1,2,2,2),
+    "BEL": (2,0,2,2,2), "ESP": (3,1,3,3,3), "FRA": (2,1,1,2,2),
     "GER": (1,0,1,1,1), "ITA": (3,1,3,3,3), "NED": (2,0,2,2,2),
     "TUR": (3,1,3,3,3),
 }
@@ -45,7 +45,9 @@ def verify_result(out):
         group = [r for r in rows if r["scope"] == scope]
         numbers = (len(group), *(sum(r["period_sum_available"][f] for r in group)
                     for f in a.FIELDS), sum(r["list_referee_shape"]=="ID" for r in group))
-        need(numbers == expected, "B3A_OWNER_AGGREGATE_MISMATCH")
+        need(numbers == expected, "B3A_OWNER_AGGREGATE_MISMATCH "
+             + scope + " actual=" + "/".join(map(str,numbers))
+             + " expected=" + "/".join(map(str,expected)))
     return {r["match_id"]: r for r in rows}
 
 

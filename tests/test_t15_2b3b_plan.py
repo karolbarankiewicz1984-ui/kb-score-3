@@ -8,6 +8,18 @@ from unittest.mock import patch, Mock
 
 import kb3_t15_2b3b_plan as p
 
+# Separate fixture transcription from owner terminal 26 Dec 09:16 CET.
+# Columns: STATS FOULS_SUM YELLOW_SUM RED_SUM LIST_REFEREE_ID.
+OWNER_AUDIT = {
+    "BEL": (2, 0, 2, 2, 2),
+    "ESP": (3, 1, 3, 3, 3),
+    "FRA": (2, 1, 1, 2, 2),
+    "GER": (1, 0, 1, 1, 1),
+    "ITA": (3, 1, 3, 3, 3),
+    "NED": (2, 0, 2, 2, 2),
+    "TUR": (3, 1, 3, 3, 3),
+}
+
 class PlannerTests(unittest.TestCase):
     def setUp(self):
         self.db=Mock()
@@ -35,8 +47,8 @@ class PlannerTests(unittest.TestCase):
                 summary={"scope":scope,"season":year,"match_id":mid,"list_sha256":t["list_sha256"],
                     "list_referee_shape":"ID","identity":"MATCH_ID_ECHO",
                     "classification":"SOURCE_NATIVE_PROVISIONAL","phase_scope":"UNVERIFIED",
-                    "period_sum_available":{"fouls":i<p.EXPECTED[scope][1],
-                                           "yellow_cards":True,"red_cards":True}}
+                    "period_sum_available":{"fouls":i<OWNER_AUDIT[scope][1],
+                                           "yellow_cards":i<OWNER_AUDIT[scope][2],"red_cards":i<OWNER_AUDIT[scope][3]}}
                 self.source.append(t); self.rows.append(summary)
                 self.stats[st]={"sha256":p.sha(summary),"summary":summary}
         self.result={"status":"COMPLETE","plan_sha256":p.BOUND_PLAN,"attempts":17,
@@ -71,6 +83,19 @@ class PlannerTests(unittest.TestCase):
         self.assertEqual(sum(t["period_sum_available"]["fouls"] for t in plan["targets"]),4)
         self.assertEqual(p.sha(plan),p.sha(self.plan()[0]))
         self.db.execute.assert_not_called()
+
+    def test_owner_audit_transcription(self):
+        self.assertEqual(p.EXPECTED, OWNER_AUDIT)
+        self.assertEqual(tuple(map(sum,zip(*OWNER_AUDIT.values()))),(16,4,15,16,16))
+        plan,ok=self.plan()
+        self.assertTrue(ok)
+        self.assertEqual(sum(t["period_sum_available"]["yellow_cards"] for t in plan["targets"]),15)
+
+    def test_previous_wrong_fra_pin_fails_with_scope(self):
+        with patch.dict(p.EXPECTED,{"FRA":(2,1,2,2,2)}):
+            with self.assertRaisesRegex(p.schema.Stop,
+                   "B3A_OWNER_AGGREGATE_MISMATCH FRA actual=2/1/1/2/2 expected=2/1/2/2/2"):
+                self.plan()
 
     def test_result_aggregate_drift_stops(self):
         self.rows[0]["period_sum_available"]["fouls"]=True
