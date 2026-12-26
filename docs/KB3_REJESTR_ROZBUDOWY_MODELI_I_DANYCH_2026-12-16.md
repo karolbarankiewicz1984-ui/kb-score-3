@@ -187,6 +187,9 @@ Próg `MIN_BLOCKS=7` w scorerze Step17, pomocniczym readiness per league oraz re
 
 ### Kolejka wykonawcza — jeden nowy eksperyment naraz
 
+**26.12.2026 — T15.2A niezależny audit PASS i T15.2B0 OWNER READ-ONLY PASS (zrzut terminala 05:10 CET).** 5/5 testów, 5 attempts A, 4 accepted details, 4 native referee ID, 3 distinct, 0 name-only/missing; ostatni receipt 995/55 to historyczny stan quota. B0: BEL/ESP/FRA/GER/ITA/NED/TUR wszystkie 7 pól inventory = 0 (w sprawdzanym zakresie metadata). Local binding True, day/minute reservations i pending 0, latest attempt/probe 200, provider UNKNOWN_NO_FRESH_PROBE. R13 PID 21260 działał w chwili odczytu; brak nowego dowodu P0/panelu i rozliczeń R13. Nie ponawiać A/B0. Asystent nie ma bezpośrednio prywatnych bytes; terminal potwierdza wynik runnera. T15.2B1: właściciel „Wykonuj następny krok”; przypięty plan max 8 HTTP (1 quota + 7 coverage), zero retry, bez list/stats/details/odds. [Plan i runner](KB3_T15_2B1_COVERAGE_2026-12-26.md). 53/53 offline testów PASS; realny UserLAnd run PENDING, wykonania sport API w tej aktualizacji 0. Bez zmian modeli/produkcji, formalnych bramek i pętli.
+
+
 R13 dla czterech lig działa jako osobny tor obserwacji w czasie rzeczywistym; nie trzeba czekać na koniec całej kohorty, aby realizować prace offline. Kolejne zależne zadanie rozpoczyna się po udokumentowanym odbiorze poprzednika. Jeśli etap kończy się BLOCKED/NO-GO, opisać przyczynę i decyzję (naprawa, odłożenie, przejście do niezależnego zadania za wiedzą właściciela); nie obchodzić guardów ani udawać PASS. Nie powtarzać zakończonych badań tylko dla uzyskania lepszego wyniku.
 
 | Nr | Zadanie / istniejący identyfikator | Co dokładnie wykonać | Warunek odbioru i następny krok |
