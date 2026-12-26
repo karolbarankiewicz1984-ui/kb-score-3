@@ -34,3 +34,7 @@ bash "$f" "$ref"
 ```
 
 W razie braku dostępu: najpierw sprawdzić wynik instalatora, istnienie sesji `tmux has-session -t '=kb3-ui-t16-10'` i odpowiedź lokalnego endpointu z wymaganym nagłówkiem X-KB3-Local; nie restartować P0/R13. Nie zaliczać odbioru bez rzeczywistej widoczności kandydatów i starych prognoz (jeśli brak przyszłych meczów, sprawdzić Historię z prawdziwymi freeze). Brak nowego wywołania sport API, nowych workflow ani zmian modeli w tym wpisie.
+
+## Odbiór właściciela 26.12.2026 05:45 CET
+
+**26.12.2026 05:45 CET — T16.10 owner local backend receipt PASS (nie finalny UI/PIT).** P0 uruchomiony z KB3_TEAM_MAP, wskazany panel 8767; izolowany runner `c84dd653ec0d4c578b4d288c46c34b2a1cd472cc` zwrócił `T16_10_CATBOOST_VERIFIED 169` i `T16_10_PANEL_READ_ONLY {'r13':'VERIFIED_LOCAL','catboost':'VERIFIED_LOCAL'} R13 26 CATBOOST 169`, panel 8768. Zrzut potwierdza weryfikację lokalnych rekordów na telefonie, nie nowe rozliczenia ani wizualne czerwone oznaczenia, nie ciągłość P0/R13. Cat 169 i R13 26 to rekordy prognoz, nie liczba unikatowych meczów. Nie zastępować modeli. Odbiór wizualny i formalne dowody nadal pending.
