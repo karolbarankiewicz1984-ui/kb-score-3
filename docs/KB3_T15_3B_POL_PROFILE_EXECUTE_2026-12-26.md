@@ -1,6 +1,8 @@
 # T15.3B — POL native historyczny pilot szczegółów meczów (26.12.2026)
 
-**OWNER APPROVED CAP 28 / OFFLINE PASS / REAL HTTP RUN PENDING / NO RETRY / NO PIT.**
+**OWNER HTTP_STOP ON RESERVATION 18 / APPROVAL USED / PARTIAL / READ-ONLY AUDIT PENDING / NO RETRY / NO PIT.**
+
+**26.12.2026 13:16 CET — T15.3B OWNER HTTP_STOP / PARTIAL / APPROVAL USED / STOP REVIEW OFFLINE PASS / REAL READ-ONLY AUDIT PENDING.** Zrzut terminala właściciela, ref `90c507ca0acd75fc7ef508e72068dc978792f8da`, runner blob `ef0e6cfe3c1032001c67b0157da60b11d1a6ee75`: 53/53 tests OK, BOUND_PLAN_SHA256 `d92c7f7f2fc252df99deab3dcf240cf8f92ca197f87145371b21e015b0d28784`, BOUND_HTTP_CAP 28, ATTEMPTS 18, STOP HTTP_STOP. NIE COMPLETE; kod HTTP, raw/checkpoint/receipt, liczba ID/profile pairs, faktyczna kwota dostawcy nieznane przed audytem. Z konstrukcji executor oczekiwany prefix 1 quota + 16 accepted details + 1 rejected detail, 10 pozostałych endpointów niewysłanych w ramach tej akceptacji; nie uznać za zweryfikowane bez odczytu. 18 to lokalne rezerwacje prób, nie dowód 18 rozliczonych przez dostawcę; stare approval jest zużyte i nie wolno go ponawiać ani uruchamiać suffix samodzielnie. T15.3B STOP REVIEW: wyłącznie mode=ro/query_only ten sam marker/read-only proof chain; sprawdzenie prefix i accepted SHA/receipt/quota/identity, status i czasy ostatniego failed receipt, digest format (raw nie zachowano, nie deklarować ponownej weryfikacji raw), Retry-After jeśli zapisany, dokładny stary 5 unresolved + nowy failure, niezapytany suffix i ewentualna inna historia; żadnego odczytu klucza ani provider calls. 0 nowych autorizowanych HTTP, guard pozostaje blokujący, zero retry/guard changes/training. 6 nowych testów, 196/196 łącznie offline PASS, runner 59 testów, realne bytes oczekują UserLAnd. Nie zatrzymywać P0/R13, nie ruszać ENG TEST/HOLDOUT50 ani T16.4. [Dokumentacja](KB3_T15_3B_STOP_REVIEW_2026-12-26.md).
 
 ## Dowód odczytu i decyzja
 
