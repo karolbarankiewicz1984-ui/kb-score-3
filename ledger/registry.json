@@ -13,6 +13,15 @@
             "host_created_at_utc": "2026-12-21T15:48:53.000000Z"
           }
         },
+        "08b36b49c75ae920633206ebabf56ef4f516fb50eb9d256a9d1462e34f8f9dfe": {
+          "at": "2026-12-26T13:28:51.810621Z",
+          "pin": "9b38d9bf669ccbab7a307645a54da8c592b25cf81ffe09c04d634081f18948aa",
+          "proof": {
+            "artifact_id": 17914472821,
+            "artifact_sha256": "395457f61594d98cc76e80fa71817a2a2885d3972b9b1926a6bcb33120c54877",
+            "host_created_at_utc": "2026-12-26T13:28:53.000000Z"
+          }
+        },
         "0af1045fb012c312d899648364c1400f744db5070142e2346e7172922355b28a": {
           "at": "2026-12-21T15:48:52.472722Z",
           "pin": "1b4dc8999fa4a9f6dbc9ba0826be2f771916cd2afc30773f40bebb1ad985d4cd",
@@ -56,6 +65,15 @@
             "artifact_id": 17365409696,
             "artifact_sha256": "6ed37757d507479867aba9246a5bb7a8a1393862f919e7e2f71ef50341b720a6",
             "host_created_at_utc": "2026-12-20T12:39:04.000000Z"
+          }
+        },
+        "b4fa88cdd2d610b5fd9cce11148937dcd46368287d9a6ec73721bcc6cf269500": {
+          "at": "2026-12-26T13:28:51.810621Z",
+          "pin": "45fd089d6db09ac84f84dcff07d45df42a094f40c7e071594e347e25eb547187",
+          "proof": {
+            "artifact_id": 17914472821,
+            "artifact_sha256": "395457f61594d98cc76e80fa71817a2a2885d3972b9b1926a6bcb33120c54877",
+            "host_created_at_utc": "2026-12-26T13:28:53.000000Z"
           }
         },
         "be84461064f2a1691620a64496acef3d4176e906686cda8299fc6d6311103638": {
@@ -199,6 +217,15 @@
             "artifact_id": 17454690227,
             "artifact_sha256": "cc5b66cede0cb98cd5bb6cf2cb55c25ba8d5f57048cde67db35a3820b31db93c",
             "host_created_at_utc": "2026-12-21T15:48:53.000000Z"
+          }
+        },
+        "08b36b49c75ae920633206ebabf56ef4f516fb50eb9d256a9d1462e34f8f9dfe": {
+          "at": "2026-12-26T13:28:51.810621Z",
+          "pin": "9b705cf253faeafedcc8bd2405c4b472b8b8e7565dd9b8471e1d88cb367a339b",
+          "proof": {
+            "artifact_id": 17914472821,
+            "artifact_sha256": "395457f61594d98cc76e80fa71817a2a2885d3972b9b1926a6bcb33120c54877",
+            "host_created_at_utc": "2026-12-26T13:28:53.000000Z"
           }
         },
         "0a9b3d8bee0d83b20f5a3f79fb388ba68516f7d62b2599fe12bcda939a591e4f": {
@@ -1072,6 +1099,15 @@
             "artifact_id": 15939479855,
             "artifact_sha256": "a31dcb241fe17b47a6d43ef466a04259d04f31065a407eaf0be77ae9d90679cb",
             "host_created_at_utc": "2026-12-05T15:48:47.000000Z"
+          }
+        },
+        "b4fa88cdd2d610b5fd9cce11148937dcd46368287d9a6ec73721bcc6cf269500": {
+          "at": "2026-12-26T13:28:51.810621Z",
+          "pin": "652995756da38603b6367e9f648bf4c46f8c63f65a3436f9c88808cc90ab239c",
+          "proof": {
+            "artifact_id": 17914472821,
+            "artifact_sha256": "395457f61594d98cc76e80fa71817a2a2885d3972b9b1926a6bcb33120c54877",
+            "host_created_at_utc": "2026-12-26T13:28:53.000000Z"
           }
         },
         "b51c10a327e3225c427b2909e4b36d22e8468a366a329a491126fc6220a23910": {
@@ -2514,7 +2550,26 @@
       "status": "EVALUATED"
     },
     "9fe028f2740187b9894961a6da04490cccaf76146c1060bd3402c10b4b2af1f6": {
-      "freezes": {},
+      "freezes": {
+        "08b36b49c75ae920633206ebabf56ef4f516fb50eb9d256a9d1462e34f8f9dfe": {
+          "at": "2026-12-26T13:28:51.810621Z",
+          "pin": "bdc46b159919ce7f1aea1ae6a7c8d245681699f7f8a9ce821f9a3aeb20df98b0",
+          "proof": {
+            "artifact_id": 17914472821,
+            "artifact_sha256": "395457f61594d98cc76e80fa71817a2a2885d3972b9b1926a6bcb33120c54877",
+            "host_created_at_utc": "2026-12-26T13:28:53.000000Z"
+          }
+        },
+        "b4fa88cdd2d610b5fd9cce11148937dcd46368287d9a6ec73721bcc6cf269500": {
+          "at": "2026-12-26T13:28:51.810621Z",
+          "pin": "f75bb52f7f6d5f7b9145f559eb79c154ca85b5ede35f5f2227c2b06e52ff2ecd",
+          "proof": {
+            "artifact_id": 17914472821,
+            "artifact_sha256": "395457f61594d98cc76e80fa71817a2a2885d3972b9b1926a6bcb33120c54877",
+            "host_created_at_utc": "2026-12-26T13:28:53.000000Z"
+          }
+        }
+      },
       "review": {
         "candidate": "9fe028f2740187b9894961a6da04490cccaf76146c1060bd3402c10b4b2af1f6",
         "compared_to": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1",
@@ -2545,7 +2600,7 @@
         }
       },
       "settlements": {},
-      "status": "STAGED"
+      "status": "SHADOW"
     }
   },
   "schema": "kb3-operational-v1"
