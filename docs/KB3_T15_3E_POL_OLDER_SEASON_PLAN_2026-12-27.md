@@ -1,5 +1,5 @@
 # KB3 — T15.3E: plan starszej historii sędziowskiej POL
-**27.12.2026 (Europe/Warsaw). Status: OFFLINE_PLANNER_READY / WAIT_OWNER_READ_ONLY_RECEIPT.** Polecenie właściciela: „Rozpocznij T15.3E — przygotuj plan uzupełnienia historycznych profili sędziowskich Ekstraklasy bez nowych zapytań API.” Zero zapytań do Soccer Data Pro, żadnego odczytu klucza ani zapisu prywatnej bazy, brak treningu, zmian produkcyjnych lub PIT certification. GitHub służy wyłącznie do pobrania kodu i testów.
+**27.12.2026 (Europe/Warsaw). Status: COMPLETE_READ_ONLY_PLAN / WAIT_SEPARATE_HTTP_APPROVAL.** Polecenie właściciela: „Rozpocznij T15.3E — przygotuj plan uzupełnienia historycznych profili sędziowskich Ekstraklasy bez nowych zapytań API.” Zero zapytań do Soccer Data Pro, żadnego odczytu klucza ani zapisu prywatnej bazy, brak treningu, zmian produkcyjnych lub PIT certification. GitHub służy wyłącznie do pobrania kodu i testów.
 
 ## Zakres i uzasadnienie
 - T15.3D zweryfikowany u właściciela: 275 details, 11 probes, COMPLETE, 305/306 native ID w 2025/26 (23 distinct), exact pairs 225/302/305 (faule/żółte/czerwone).
@@ -27,3 +27,14 @@ Pinned runner: `7474a4155087deabf55cce88440b97adafc6d6e8`, blob `826927eaefc38fd
 )
 ```
 Oczekiwany: 116 tests OK, `T15_3E_PRIOR_T15_3D_COMPLETE_VERIFIED True`, target count i field upper, batch sizes, actual plan SHA256, `T15_3E_AUTHORIZED_HTTP 0`, `T15_3E_PREMATCH_ASSIGNMENT_CERTIFIED 0`, `T15_3E_STATUS PLAN_READY_FOR_SEPARATE_HTTP_APPROVAL` (lub NO_NEW_HTTP_NEEDED/PLAN_WAIT_LOCAL_QUOTA_OR_REVIEW, albo STOP na drift). Odczyt właściciela potrzebny przed oznaczeniem T15.3E complete. Nie uruchamiać T15.3F bez potwierdzenia wartości i oddzielnej zgody.
+
+
+## Odbiór właściciela — 27.12.2026, 13:53 CET
+Dowód: zrzut terminala UserLAnd przekazany przez właściciela (102318.jpg), runner/commit i blob zgodne z protokołem powyżej. **T15.3E COMPLETE (read-only plan); `PLAN_READY_FOR_SEPARATE_HTTP_APPROVAL`.** 116/116 tests OK, 183.246 s. Widoczne dwa ResourceWarning (unclosed SQLite connections; testy/GC, nie błąd testów); nie traktować ich jako dowodu awarii bazy. Do porządku technicznego test-only przy kolejnym etapie, bez ponawiania odczytu tylko dla ostrzeżeń.
+
+- `T15_3E_PRIOR_T15_3D_COMPLETE_VERIFIED True`; rzeczywiste 918 fixtures, 917 stats accepted, 308 native referee IDs / 24 distinct. 2025/26 nadal 305/306 ID (23 distinct), 2024/25 2/306 ID, 2023/24 1/306 ID.
+- Rzeczywiście zakwalifikowano **304** nowe details 2024/25. Partie 12 × 25 + 4; 13 quota probes; exact proposed/hard cap **317** (304+13). 2023/24 304 eligible wyłącznie informacyjnie, poza zakresem. Potencjalne nowe exact pairs: faule 1, yellow 299, red 304. Warunkowy górny pułap 2024/25 przy prawidłowych ID: odpowiednio 2, 301, 306; nie gwarancja rezultatów. Łącznie wszystkie trzy sezony: obecnie 226/305/308 exact pairs, warunkowo 227/604/612 po tym rozszerzeniu.
+- `T15_3E_PLAN_SHA256 aa59e8d0ac66a8abcba1ef35c39fb8622c7204194c00e42e76cfe57eea40c950`.
+- Account binding present True; pending attempts/probes 0/0; local caps 800 UTC day / 30 rolling minute; local reservations 0/0, latest attempt/probe HTTP 200/200; full-plan local headroom True, first-batch ordinary guard True. Provider quota UNKNOWN_NO_FRESH_PROBE (nie wnioskować o bieżącym limicie dostawcy).
+- `T15_3E_AUTHORIZED_HTTP 0`, `T15_3E_PREMATCH_ASSIGNMENT_CERTIFIED 0`, `T15_3E_READ_ONLY_PASS NO_PROVIDER_CALLS NO_PRIVATE_WRITES NO_RETRY NO_GUARD_CHANGES NO_TRAINING NO_PIT_CERTIFICATION`. Brak zmian produkcyjnych.
+- **Decyzja następna:** rekomendujemy T15.3F, dokładnie powyższy plan, max 317 prób, jedynie po odrębnej zgodzie właściciela na ten SHA i budżet oraz przygotowaniu/zweryfikowaniu bound executora. Cel kartki, nie obietnica poprawy modelu. Żadna zgoda nie została jeszcze udzielona. Przed każdą partią świeża kontrola limitu dostawcy, zachować shared lock/one-use/reservation, bez retry, substitutions, stats/lineups, bez zmian guardów i T15.7, R13/P0, T16.4. STOP przy niezgodności lub braku headroom.
