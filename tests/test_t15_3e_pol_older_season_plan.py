@@ -4,7 +4,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 import unittest
 from unittest.mock import patch, Mock
-from contextlib import ExitStack, redirect_stdout
+from contextlib import closing, ExitStack, redirect_stdout
 import io
 import sqlite3
 from tempfile import TemporaryDirectory
@@ -149,7 +149,7 @@ class PlanTests(unittest.TestCase):
     def test_ro_database(self):
         with TemporaryDirectory() as d:
             store=Path(d);path=store/"history.sqlite"
-            with sqlite3.connect(path) as db:db.execute("CREATE TABLE sample(x)")
+            with closing(sqlite3.connect(path)) as db:db.execute("CREATE TABLE sample(x)")
             before=path.read_bytes()
             def check(db,store,now):
                 self.assertEqual(db.execute("PRAGMA query_only").fetchone(),(1,))
