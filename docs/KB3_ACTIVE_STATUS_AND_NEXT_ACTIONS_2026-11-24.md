@@ -2,6 +2,10 @@
 
 **Aktualizacja decyzji właściciela 23.12.2026:** [Step17/T06: 7 zamiast 8 niezależnych tygodni ISO](KB3_T06_STEP17_SEVEN_WEEK_POLICY_2026-12-23.md). Minimum 100 wspólnych meczów, realne parowane CI95, zgodność prognoz/freeze, Gate16 i pełny benchmark pięciu silników oraz zakaz automatycznej promocji pozostają. Historyczne wpisy 8 tygodni dokumentują dawną politykę; nie stosować ich jako aktualnej instrukcji. Odrębne protokoły R13 i rynków count pozostają bez zmian.
 
+## 27.12.2026 — T15.7B odebrany, kolejka badawcza
+
+[Roadmap rozwoju sędziów i kolejne działania](KB3_T15_REFEREE_ROADMAP_AND_NEXT_ACTIONS_2026-12-27.md) oraz [główny rejestr rozbudowy](KB3_REJESTR_ROZBUDOWY_MODELI_I_DANYCH_2026-12-16.md) aktualne po ustaleniach z właścicielem. T15.7B owner read-only PASS 94/94 (10:59 CET), 0 rzeczywistych obsad/calls/freeze, korekta test-only domykania połączeń lokalnie PASS (nie nowy odczyt telefonu). T15.7C/D czeka na okna prospektywne styczeń i odrębne zgody; nie uruchamiać teraz. Rekomendowany niezależny etap T15.3E tylko read-only delty starszej historii POL dla kartek, jeszcze nie rozpoczęty. Pozostałe tory: T16.9 decision/eligibility, T17 read-only evidence kursowe, istniejący monitoring T16.4 TRAIN80. T16.10 backend verified na urządzeniu 26.12, UI/ciągłość nadal do odbioru. P0/R13/Step17/M0/Watchdog bez restartu, pobrania ani zmian; najnowszy rzeczywisty stan operacyjny nie jest weryfikowany w tym dokumentacyjnym wpisie. Formalne bramki i championowie bez zmian. Nie dodano żadnej automatyzacji ani zgody API.
+
 ## 20.12.2026 — aktualna kolejka rozbudowy i odbiór R13
 
 Właściciel wymaga sekwencyjnego wykonania etapów i wpisu po każdym odbiorze, także przy BLOCKED/NO-GO. [W aktualnym rejestrze rozbudowy](KB3_REJESTR_ROZBUDOWY_MODELI_I_DANYCH_2026-12-16.md#aktualny-plan-dalszych-prac--20122026-europewarsaw) dopisano 18 kroków z kryteriami PASS, stanem prac i standardem wpisów (commit [39b3ad0](https://github.com/karolbarankiewicz1984-ui/kb-score-3/commit/39b3ad07c2bcfcb007b47d0e6de82e584f8aaefe)). To nie zastępuje planu 29 kroków.
