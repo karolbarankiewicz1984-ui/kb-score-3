@@ -46,3 +46,42 @@ Read using unchanged T15.5B read-only function. Recompute matrix and verify SHA 
 ```
 
 Przesłać pełny output, najlepiej oba diagnostic splits i końcowy gate/status. STOP przesłać bez zmiany guardów, markerów czy hashy.
+
+## Odbiór rzeczywistej analizy właściciela — 27.12.2026 23:56 CET
+
+**COMPLETE / OWNER_PAIRED_RETROSPECTIVE_DIAGNOSTIC_PASS / DESCRIPTIVE_SIGNAL_UNCERTAIN_OR_UNSTABLE / NO_GO_PROMOTION.** Odczyt ze zrzutu właściciela UserLAnd, nie odczyt bezpośrednio prywatnej bazy z sesji asystenta. 24/24 tests OK (0.826 s), exact T15.5B matrix/fit/predictions SHA and scores verified True; exact DEV replay, no new parameter selection/no bootstrap refit True; scale 1.00864305 beta 0.60061604. UTC ISO week block 20k reps, min7 weeks/min50 N, seeds156101/156102, 1 common ISO week across splits. Both intervals available. All metrics descriptive, not simultaneous; earlier T15.5B consistent descriptive signal remains, stability gate uncertain/unstable. Prematch cert0; no provider calls, private writes or production changes True. Final status PAIRED_RETROSPECTIVE_DIAGNOSTIC_COMPLETE.
+
+### VALID_DIAGNOSTIC
+61 paired labels, 8 weeks, max week N11, range 2026-W07–2026-W15.
+|Metric|Delta R−B|CI Low|CI High|Week better|Week worse|LOO min|LOO max|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|NLL|-0.003017|-0.038774|0.036018|5|3|-0.020068|0.007561|
+|MAE|-0.036256|-0.096496|0.020929|5|3|-0.059684|-0.022168|
+|RMSE|0.000929|-0.073875|0.077181|5|3|-0.032933|0.020041|
+|BRIER_3.5|-0.005816|-0.016044|0.003133|5|3|-0.008705|-0.003066|
+|BRIER_4.5|-0.002221|-0.013599|0.009159|5|3|-0.006393|0.001215|
+|BRIER_5.5|-0.003197|-0.013201|0.005890|5|3|-0.006334|-0.000928|
+|LOGLOSS_3.5|-0.009970|-0.032962|0.009804|5|3|-0.015914|-0.003888|
+|LOGLOSS_4.5|-0.005026|-0.028857|0.018914|5|3|-0.013600|0.002319|
+|LOGLOSS_5.5|-0.008954|-0.033408|0.013297|6|2|-0.016897|-0.002674|
+
+### RESERVE_DIAGNOSTIC
+59 paired labels, 7 weeks, max week N11, range 2026-W15–2026-W21.
+|Metric|Delta R−B|CI Low|CI High|Week better|Week worse|LOO min|LOO max|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|NLL|-0.039576|-0.054215|-0.026538|7|0|-0.045383|-0.034959|
+|MAE|-0.019377|-0.052615|0.019335|5|2|-0.038653|-0.011114|
+|RMSE|-0.080703|-0.100186|-0.057566|7|0|-0.090468|-0.074367|
+|BRIER_3.5|-0.010284|-0.021503|0.000488|4|3|-0.013185|-0.006502|
+|BRIER_4.5|-0.002534|-0.008136|0.003662|5|2|-0.005408|-0.000485|
+|BRIER_5.5|-0.008598|-0.015103|-0.002608|6|1|-0.010391|-0.005871|
+|LOGLOSS_3.5|-0.021893|-0.045305|0.000586|4|3|-0.028194|-0.014080|
+|LOGLOSS_4.5|-0.005618|-0.017646|0.008138|5|2|-0.011964|-0.001222|
+|LOGLOSS_5.5|-0.023822|-0.038980|-0.009578|6|1|-0.028430|-0.017928|
+
+### Interpretation / decyzja
+
+- Primary VALID NLL point −0.003017, interval crosses zero [−0.038774,+0.036018], 5 better/3 worse weeks, worst LOO +0.007561 (reversal); fails predeclared criterion. MAE LOO max −0.022168, but interval crosses zero; RMSE point +0.000929. No metric in VALID has 95% descriptive interval wholly below zero.
+- RESERVE NLL −0.039576, interval [−0.054215,−0.026538], 7 better/0 worse weeks, LOO [−0.045383,−0.034959]. RMSE interval and Brier_5.5/LogLoss_5.5 also wholly negative; MAE interval crosses zero. Both diagnostic MAE LOO maxima negative. All six RESERVE market metric LOO maxima negative. Other market intervals cross zero. The 5.5 observation is exploratory, not a basis for selection.
+- Despite positive T15.5B point estimates, insufficient robustness across both splits; NO-GO promotion unchanged, no independent holdout/no PIT, 1 week overlaps and few clusters; do not claim statistical significance, profitability, or independent tests. Forward prospective collection with separately confirmed pre-match referee assignments remains necessary. Do not tune on diagnostics, or expand repeatedly in search of a positive result.
+- Yellow branch T15.5B/6B frozen, no new parameter changes; preserve for prospective validation via T15.7/8 (existing one-match windows separate, no calls here). Earlier fouls NO-GO unchanged. Red branch may proceed independently as proposed T15.5C (name not found in registry before receipt) — first preregister offline paired feasibility/benchmark for exact red-card count, rare events and occurrence (0.5 fixed event probability; consider 1.5 sparse diagnostics only if preregistered); no new provider HTTP, no promotion, no conflation with yellow. Need explicit next instruction before execution.
