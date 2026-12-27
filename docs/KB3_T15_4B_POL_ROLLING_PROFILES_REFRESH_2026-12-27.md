@@ -48,3 +48,30 @@
 ```
 
 GitHub pobiera wyłącznie przypięty kod i testy, nie dane meczowe. Nie wykonuje się starego executora L. W przypadku STOP przesłać dokładny komunikat; nie usuwać markerów ani nie zmieniać guardów.
+
+## Odbiór rzeczywistego odczytu właściciela — 27.12.2026 23:26 CET
+
+**COMPLETE / OWNER_READ_ONLY_RUN_PASS** na podstawie przesłanego zrzutu UserLAnd, nie odczytu prywatnej bazy z sesji asystenta. 13/13 tests OK (41.007 s); `T15_4B_STATUS READ_ONLY_PROFILE_REFRESH_COMPLETE`. T15.3L complete/inventory verified, 607 backfill IDs, 918 history fixtures, 306 targets, 184/61/61, same 90/180/K10/5/10, both original SHA verified True, priors and targets unchanged True, observed history unchanged True. Zero prematch assignment certified; retrospective assignment both modes True. No provider calls/no private writes/no training/no PIT certification True.
+
+### EVENT_PROXY, total (joint z etykietą)
+
+| Field | Label | Old zero | New zero | Old J2/J5/J10/J20 | New J2/J5/J10/J20 |
+|---|---:|---:|---:|---|---|
+| fouls |225|87|79|183/127/53/0|184/128/54/0|
+| yellow_cards |303|23|3|260/200/125/12|296/288/280/276|
+| red_cards |306|22|3|263/203/126/12|299/292/283/279|
+
+J oznacza liczebność targetów z etykietą i historycznym wsparciem co najmniej N, nie liczebność sędziów. Zero odnosi się do wszystkich 306 targetów. Yellow J20 = 276/303 (91.1%), red J20 =279/306 (91.2%); old/new yellow J10 +155, red J10 +157, fouls J10 +1. Profile fouls nie rozwiązują niedoboru historycznych stats w starszych sezonach.
+
+Yellow joint N2/5/10/20 po refresh: DEV 178/173/167/163, VALID_DIAGNOSTIC 59/59/57/57, RESERVE_DIAGNOSTIC 59/56/56/56. OBSERVED_HISTORY: wszystkie targety zero history support w obu wersjach; brak przedmeczowej certyfikowanej obsady. Nie wolno traktować pokrycia EVENT_PROXY jako potwierdzonego PIT ani dowodu poprawy prognozy.
+
+### SHA256 z terminala właściciela
+
+- EVENT_PROXY: `10d9675a477345f3441191c786b64a84e3e4ddf5689196c94c73cd43efa8a7b8`
+- OBSERVED_HISTORY: `675b811a67cd01cb859dad0b66b8669f0032639209235153b51f2f7b1b3303ca` (identyczna z T15.4)
+- TARGET_IDENTITY: `ded7e3f297d012f57b1496293e4c29abea272fc95d89edd258fe058f0d0506b2`
+- TARGET_LABEL: `f72d8480fa74deb4a13892484b78cdf43c5c048636c3f2b1da57845fe9450c36`
+
+### Decyzja i rekomendacja
+
+T15.4B zamknięty w zakresie read-only profile refresh, bez treningu i bez zmian produkcyjnych. T15.5/T15.6 zamrożone, wcześniejszy NO-GO fouls pozostaje; T15.7/8 bez zmian. Proponowany kolejny osobny krok T15.5B (robocza nazwa, warunek braku kolizji z rejestrem): prerejestracja i offline benchmark yellow cards, fixed target/splits/profile/label hashes, matched paired baseline vs referee, fit tylko na DEV z cutoff/maturity, VALID/RESERVE diagnostyczne (bez niezależnego holdoutu), Brier/LogLoss oraz NLL/MAE, żadnej optymalizacji progów na VALID/RESERVE. Dopiero po zgodzie na benchmark i odbiorze protokołu, bez nowych provider HTTP. RED oddzielnie (rzadkie zdarzenia), nie automatyczna promocja ani zmiana modeli. Dalsza walidacja prospektywna konieczna.
