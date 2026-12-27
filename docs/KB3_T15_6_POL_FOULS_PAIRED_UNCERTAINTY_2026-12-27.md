@@ -1,6 +1,6 @@
 # T15.6 — POL fouls paired weekly uncertainty (27.12.2026)
 
-Status: OFFLINE IMPLEMENTATION PASS / REAL OWNER RETROSPECTIVE UNCERTAINTY PENDING / PRODUCTION NO-GO.
+Status: REAL OWNER PAIRED RETROSPECTIVE DIAGNOSTIC COMPLETE / ALL 18 INTERVALS INCLUDE ZERO / PRODUCTION NO-GO.
 Owner requested T15.6 after technically complete T15.5 with NO_CONSISTENT_DESCRIPTIVE_SIGNAL. This is post-result exploratory diagnostics, not the formal prospective confirmatory gate.
 
 ## Frozen protocol
@@ -14,3 +14,35 @@ Owner requested T15.6 after technically complete T15.5 with NO_CONSISTENT_DESCRI
 ## Offline verification
 23 new tests, 162/162 total passed. Checks: pairing, duplicate/mixed split refusal, week UTC grouping, matching T15.5 losses, unequal cluster weighting, repeated sampled clusters, RMSE transformation, deterministic seed/order, zero/improvement/harm, minimum week/sample guards, leave-one-week-out, score and matrix drift, replay with no call to fit. bash -n, 39 dependency blob pins, remote SHA verification. Actual private DB not accessed by assistant; realized intervals pending owner UserLAnd.
 Runner ref `60fa8a2ce2f4780d7f5bb7503cf6bfcee1ee3ba9`, blob `b18204575320c6617509c34951998acdbb597b7e`. Code `d6392d395f86b9ceb5d9e5768c49fd22841ff09d`, tests `eb642545c05967da9b521c88710b3d912e19faae`. Expected `T15_6_STATUS PAIRED_RETROSPECTIVE_DIAGNOSTIC_COMPLETE` (or fail-closed STOP). `T15_6_GATE NO_GO_PROMOTION NO_INDEPENDENT_HOLDOUT NO_PIT` regardless of descriptive intervals. No T15.7 execution or new sport API in this step.
+
+## 27.12.2026 08:40 CET — real owner paired retrospective diagnostic COMPLETE
+
+Evidence: owner UserLAnd screenshot at runner ref `60fa8a2ce2f4780d7f5bb7503cf6bfcee1ee3ba9`, blob `b18204575320c6617509c34951998acdbb597b7e`. Assistant transcribed aggregate screenshot only, not private DB bytes. 162/162 tests OK (190.961 s); ResourceWarning from synthetic test SQLite, not proof of actual DB corruption. T15.5 matrix and rounded scores verified; fixed scale 1.05071875, beta 0.43412456, NO_REFIT True. UTC ISO week cluster bootstrap 20000 draws per split (40000 altogether), min 7 weeks/50 pairs, seeds 15601/15602. VALID N=61, weeks=8, max week N=11, range 2026-W07–W15; RESERVE N=61, weeks=7, max week N=11, range 2026-W15–W21; 1 shared ISO week. Both descriptive interval guards met.
+
+Columns: metric, delta R-B, percentile lower, upper, week better, week worse, LOO min, LOO max.
+```
+VALID_DIAGNOSTIC
+NLL           -0.020509 -0.047530  0.010659 5 3 -0.030892 -0.010924
+MAE           -0.074935 -0.215157  0.100552 5 3 -0.141911 -0.033021
+RMSE          -0.095077 -0.208395  0.056043 5 3 -0.134207 -0.053784
+BRIER_19.5    -0.000126 -0.003166  0.002937 4 4 -0.000786  0.001345
+BRIER_24.5    -0.001552 -0.011502  0.008394 4 4 -0.004879  0.002133
+BRIER_29.5    -0.000054 -0.005427  0.007795 5 3 -0.002508  0.001934
+LOGLOSS_19.5  -0.001930 -0.017221  0.013168 3 5 -0.005266  0.005463
+LOGLOSS_24.5  -0.003572 -0.024575  0.017430 4 4 -0.010580  0.004129
+LOGLOSS_29.5   0.001183 -0.012893  0.022531 5 3 -0.005145  0.005998
+RESERVE_DIAGNOSTIC
+NLL            0.000724 -0.023428  0.020816 3 4 -0.005725  0.009657
+MAE            0.002004 -0.098200  0.141826 4 3 -0.063476  0.025105
+RMSE           0.005346 -0.112450  0.110290 3 4 -0.023733  0.047687
+BRIER_19.5     0.000879 -0.002986  0.004579 3 4 -0.000227  0.002298
+BRIER_24.5    -0.003471 -0.011248  0.004775 4 3 -0.006436 -0.001514
+BRIER_29.5     0.000864 -0.005243  0.006368 3 4 -0.001079  0.002986
+LOGLOSS_19.5   0.011198 -0.011366  0.034820 3 4  0.003445  0.019529
+LOGLOSS_24.5  -0.006778 -0.023231  0.010367 4 3 -0.012897 -0.002648
+LOGLOSS_29.5   0.002144 -0.014024  0.016454 3 4 -0.002512  0.007624
+```
+
+All 18 exploratory percentile intervals include zero. VALID full primary NLL, MAE, RMSE point deltas and leave-one-week-out ranges are negative, but corresponding RESERVE intervals and LOO ranges span zero. Brier/LogLoss 24.5 reserve has negative LOO range, but interval includes zero and threshold selection based on reserve is prohibited. No proof of effect or proof of no effect. Intervals exploratory/not simultaneous; few clusters, repeated teams/referees, inter-week dependence and shared week; no independent holdout.
+
+`T15_6_STATUS PAIRED_RETROSPECTIVE_DIAGNOSTIC_COMPLETE`, `T15_6_T15_5_SIGNAL NO_CONSISTENT_DESCRIPTIVE_SIGNAL`, `T15_6_GATE NO_GO_PROMOTION NO_INDEPENDENT_HOLDOUT NO_PIT`, `T15_6_PREMATCH_ASSIGNMENT_CERTIFIED 0`, `T15_6_NO_PROVIDER_CALLS_NO_PRIVATE_WRITES_NO_REFIT_NO_PRODUCTION_CHANGES True`. **T15.6 exploratory calculation closed, formal confirmatory gate NOT passed.** No new fit or tuning, no promotion, no new sport API. Recommend T15.7 design/verification of genuinely prospective native referee assignment snapshot before kickoff−90m, with recorded/observed clocks and later matured exact data. Need actual prospective evidence and adequate observed-history support before fresh benchmark; not certified by historical capture. Do not select reserve subgroup or threshold. P0/R13, production, ENG TEST/HOLDOUT50, budgets and formal gates untouched. No T15.7 execution in this update.
