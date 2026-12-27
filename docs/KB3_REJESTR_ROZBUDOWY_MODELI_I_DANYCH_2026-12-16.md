@@ -187,6 +187,8 @@ Próg `MIN_BLOCKS=7` w scorerze Step17, pomocniczym readiness per league oraz re
 
 ### Kolejka wykonawcza — jeden nowy eksperyment naraz
 
+- **27.12.2026, 20:01 CET — T15.3I odebrany PLAN_VERIFIED / WAIT_SCOPED_APPROVAL.** [Dokumentacja i odbiór](KB3_T15_3I_POL_OLDEST_SUFFIX_PLAN_2026-12-27.md). Zrzut właściciela: 14/14 tests OK (152.526 s), H prefix/prior inventory True, reviewed exact prior plus failure True, SHA256 `2305298fb6025429ef72a2c00289a9beb8d492f28db472463b365f75d57557e4`; 284 wcześniej niezapytane szczegóły + 12 kontroli = 296, 21+296=317. Inwentarz 631/918 z ID, 29 sędziów; pary fouls/yellow/red 227/623/631, potencjał dodatkowy 0/282/284. Pending 0/0, local reservations day 338/800, rolling 0/30, obydwa numeric headroom True. Latest HTTP0, last probe HTTP200, provider remaining unknown/no fresh probe; ordinary guard False, scoped prerequisites True, `BLOCKED_SEPARATE_SCOPED_GUARD_APPROVAL_REQUIRED`, authorized HTTP 0, prematch cert 0. Read-only PASS bez provider calls, private writes, retry, guard changes, training/PIT. T15.3J wymaga osobnej zgody na exact plan i cap oraz kontrolowany pierwszy probe mimo HTTP0; dalsze partie tylko po poprawnych kontrolach, bez retry i zmian globalnych zabezpieczeń. T15.3H nie powtarzać.
+
 #### 27.12.2026 — T15.3I: plan naprawczy po STOP T15.3H (POL 2023/24; oczekuje odbioru właściciela)
 
 - T15.3H niezaliczony: lokalny audyt właściciela potwierdził 21 prób (1 poprawna kontrola limitu, 19 przyjętych szczegółów z ID sędziego, 1 HTTP 0); 13 różnych sędziów w przyjętym prefiksie, bez ponawiania nieudanej próby. Nie uruchamiać H od nowa i nie usuwać jego stanu.
