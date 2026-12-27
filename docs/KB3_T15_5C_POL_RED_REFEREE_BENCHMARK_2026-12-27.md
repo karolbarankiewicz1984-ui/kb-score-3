@@ -59,3 +59,48 @@ EVENT_PROXY only cutoff−90 min, maturity+180 min, rolling earlier events, no d
 ```
 
 Przesłać pełne tabele RARE_SUPPORT/SCORES/MARKETS (jeśli fit), SHA i STATUS. Nie obchodzić STOP lub zmieniać guardów.
+
+## Odbiór rzeczywistego benchmarku właściciela — 28.12.2026 00:22 CET
+
+**COMPLETE / OWNER_RETROSPECTIVE_DIAGNOSTIC_PASS / CONSISTENT_DESCRIPTIVE_RED_EVENT_SIGNAL_FOR_UNCERTAINTY.** Zrzut z UserLAnd: 25/25 tests OK (30.234 s), scope POL NATIVE_RED_CARDS EVENT_PROXY RETROSPECTIVE_ONLY, both T15.4B features/identity/label SHA verified True. Config TEAM_K10 REF_K10 MIN_REF2 RIDGE10 beta bound2 floor0.01; mature DEV minima 100/80/15/15/10/10 and eval class minima 5/5/3/3 confirmed. 306 paired labels, base/ref same rows. Fit eligible, mature DEV 183 labels/178 active/20 pos/163 neg/20 active pos/158 active neg; maturity excluded 1; cutoff 2026-02-15T12:15:00+00:00. Shared scale 0.69636083, beta 0.29655789, beta boundary False. OBSERVED_HISTORY fit False, prematch cert0, DEV in-sample, VALID/RESERVE diagnostic not independent holdout; no provider calls/private writes/production/PIT certification True. Status `RETROSPECTIVE_DIAGNOSTIC_COMPLETE`. Odbiór na podstawie terminala właściciela, nie bezpośrednio prywatnej bazy.
+
+### Class support (actual native red events)
+
+|Split|Line|N|POS|NEG|ACTIVE|ACTIVE_POS|ACTIVE_NEG|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|DEV|0.5|184|20|164|179|20|159|
+|DEV|1.5|184|2|182|179|2|177|
+|VALID|0.5|61|10|51|59|10|49|
+|VALID|1.5|61|0|61|59|0|59|
+|RESERVE|0.5|61|13|48|61|13|48|
+|RESERVE|1.5|61|0|61|61|0|61|
+|MATURE_DEV|0.5|183|20|163|178|20|158|
+
+43/306 (14.05%) matches with >=1 native red, 2/306 >=2 (both DEV); 45 total native red cards (22 DEV,10 VALID,13 RESERVE from means). 0.5 adequately supported by preregistered guard in both diagnostic splits; 1.5 SPARSE_DIAGNOSTIC_NOT_SCORED both (0 positive). Few actual positive diagnostic events (23 combined, not independent holdout).
+
+### ALL paired count scores (5 decimals)
+
+|Split|N|OBS|MAE_B|MAE_R|RMSE_B|RMSE_R|NLL_B|NLL_R|MEAN_B|MEAN_R|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|DEV|184|0.11957|0.21462|0.21353|0.35875|0.35685|0.38823|0.38278|0.12000|0.12004|
+|VALID|61|0.16393|0.23704|0.23630|0.37247|0.37167|0.46651|0.46429|0.11113|0.11119|
+|RESERVE|61|0.21311|0.28038|0.27768|0.42116|0.42009|0.58166|0.57993|0.11722|0.11508|
+
+### Actual scored markets (theoretical line, not bookmaker quotes)
+
+|Split|Line|N|Actual|P_B|P_R|Brier_B|Brier_R|LogLoss_B|LogLoss_R|Class support|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+|VALID|0.5|61|0.16393|0.10496|0.10493|0.13948|0.13893|0.45691|0.45448|ADEQUATE|
+|RESERVE|0.5|61|0.21311|0.11040|0.10842|0.17871|0.17797|0.56904|0.56716|ADEQUATE|
+
+VALID relative MAE/RMSE/NLL improvements 0.31/0.21/0.48%, Brier/LL0.5 0.39/0.53%; RESERVE 0.96/0.25/0.30%, Brier/LL0.5 0.41/0.33%. Primary rule passes, modest descriptive effects; calibration-in-large underestimation VALID actual .16393 vs R .10493 (−5.90 percentage points), RESERVE .21311 vs R .10842 (−10.47 pp), B .10496/.11040 slightly less underestimation. Do not equate score improvement to well-calibrated probability, evidence of significance or profitability.
+
+### Zamrożone SHA256 (odczyt terminala)
+
+- Matrix: `4436f9ccb21e55b70bbca8a18a96ae961494f15991828b166c5c11b6633a145c`
+- Fit parameters: `e9881e5e291d19641a80c34b65146dd9b707c252b58f2d4dd4120c90241793db`
+- Paired predictions: `2f25ecb59d2aafa511ac58911736ba8eb219dbcfa2758e0cd3236cd61fce85a4`
+
+### Decyzja
+
+T15.5C COMPLETE and consistent descriptive signal; unconditional NO_GO_PROMOTION NO_INDEPENDENT_HOLDOUT NO_PIT remains. Proposed next T15.6C (name not earlier in registry): independent red rare-event uncertainty on EXACT replay of T15.5C original mature DEV fit (full digest match, 8-decimal display insufficient alone; no tuning/new model). Preregister block resampling UTC ISO calendar weeks 20k replicates, separate VALID/RESERVE, min7 weeks/50 pairs, also report per-week positive-event support, sensitivity of primary 0.5 LL, Brier and count NLL to exclusion of individual weeks; no line 1.5 inference (no diagnostic events); percentile intervals exploratory dependent and small sample. Preserve frozen red fit and yellow/fouls prior NO-GO, no provider calls or private writes, no promotion, no production changes; genuine prospective validation/assignment still required. Await explicit instruction before implementing next step.
