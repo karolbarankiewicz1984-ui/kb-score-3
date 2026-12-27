@@ -1,5 +1,5 @@
 # KB3 — T15.3H: kontrolowane uzupełnienie sędziów POL 2023/24
-**27.12.2026 (Europe/Warsaw). Status: STOP_HTTP / WAIT_READ_ONLY_PREFIX_AUDIT.** Właściciel: „Zatwierdzam” w odpowiedzi na pytanie o maks. 317 prób Soccer Data Pro wyłącznie dla zweryfikowanego planu 2023/24 bez ponawiania nieudanych zapytań. [Odbiór T15.3G](KB3_T15_3G_POL_OLDEST_SEASON_PLAN_2026-12-27.md).
+**27.12.2026 (Europe/Warsaw). Status: STOP_TRANSPORT / PREFIX_AUDITED / WAIT_RECOVERY_PLAN.** Właściciel: „Zatwierdzam” w odpowiedzi na pytanie o maks. 317 prób Soccer Data Pro wyłącznie dla zweryfikowanego planu 2023/24 bez ponawiania nieudanych zapytań. [Odbiór T15.3G](KB3_T15_3G_POL_OLDEST_SEASON_PLAN_2026-12-27.md).
 
 ## Ścisły zakres zgody
 - Exact plan SHA256 `757014c3254b73daa100da66fcbb28b1c800674a6e852207a18d2e6018503ede`, planner reference `baf2102194c8ac063fc80c1c4e518a983f25e8d1`. Approval SHA256 `f993fd7430f74a05d622aca61592573395d0e3a493664498ca36a6e82d858871`.
@@ -57,3 +57,10 @@ Szybszy odczyt: wyłącznie launcher audytu tego samego przypiętego kodu H, bez
 )
 ```
 Oczekiwane `T15_3H_EXEC_READ_ONLY_NO_PROVIDER_CALLS`, `STATUS INCOMPLETE_REVIEW_REQUIRED`, attempts/accepted probes/details, last HTTP i last accepted quota, reviewed history exact. Kod wyjścia 1 oczekiwany przy niekompletnym stanie. Nie wykonywać nowego planu do czasu odbioru audytu; możliwa tylko osobna decyzja po rozpoznaniu dokładnego statusu i wykorzystanego prefixu, bez retry starego endpointu. Nie zmieniać globalnych zabezpieczeń.
+
+
+## Odbiór audytu — 27.12.2026, 19:22 CET
+Dowód: zrzut właściciela (102323.jpg), `T15_3H_EXEC_READ_ONLY_NO_PROVIDER_CALLS`, `INCOMPLETE_REVIEW_REQUIRED`, SHA zgodny. **STOP_TRANSPORT / PREFIX_AUDITED / WAIT_RECOVERY_PLAN**.
+- 21 prób: 1 zaakceptowany probe + 19/19 zaakceptowanych details z native referee ID (13 distinct, 0 missing/name-only) + 1 ostatnia niezaakceptowana próba; 0 zakończonych partii. New exact pairs 0 fouls/19 yellow/19 red (obie kartki 13 distinct, 5 >=2, 0 >=5/10). Łącznie arytmetycznie po 19 nowych ID 631/918, yellow 623, red 631, fouls 227; pełna inwentaryzacja wciąż do potwierdzenia po review.
+- LAST_HTTP 0: transport nie zwrócił odpowiedzi HTTP; nie dowód wyczerpania quota ani konkretnego problemu sieciowego. Ostatnie *zaakceptowane* liczniki 663/day, 40/min, nie bieżące. REVIEWED_HISTORY_EXACT False i FINAL_INVENTORY_EXACT False — istnieje nowy nierozstrzygnięty wpis, audyt H nie certyfikuje pełnego inventory. GLOBAL_GUARDS_UNCHANGED True, 0 prematch cert, no retry/stats/lineups/training/PIT. Brak pełnego COMPLETE, marker nie usuwać.
+- Proponowany T15.3I: odczytowy plan dokończenia wyłącznie wcześniej niezapytanej końcówki z oryginalnego H (304 - 19 accepted - 1 failed = 284 potencjalne details), 12 fresh quota probes, hipotetyczny cap 296 (21 + 296 = 317 pierwotnego budżetu arytmetycznie). Przed jakąkolwiek zgodą trzeba w spójnej bazie potwierdzić dokładnie jeden nowy unresolved transport receipt, brak innych driftów, pełny zaakceptowany prefix i dokładne oryginalne wykluczenia, endpoint failure trwale wykluczony bez retry, brak substitutions. Plan SHA i exact cap dopiero po read-only. Nie wznawiać H, nie uznawać pozostałego budżetu za automatyczną zgodę. Bez nowych provider calls i zmian guardów; ewentualne wykonanie pod osobną zgodą i nowym one-use markerem.
