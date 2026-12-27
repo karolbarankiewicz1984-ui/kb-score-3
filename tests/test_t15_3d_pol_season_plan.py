@@ -5,7 +5,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from copy import deepcopy
-from contextlib import redirect_stdout, ExitStack
+from contextlib import closing, redirect_stdout, ExitStack
 import io
 import sqlite3
 
@@ -143,7 +143,7 @@ class PlanTests(unittest.TestCase):
     def test_actual_readonly_connection_no_byte_change(self):
         with TemporaryDirectory() as tmp:
             store=Path(tmp);path=store/"history.sqlite"
-            with sqlite3.connect(path) as db:db.execute("CREATE TABLE t(x)")
+            with closing(sqlite3.connect(path)) as db:db.execute("CREATE TABLE t(x)")
             path.chmod(0o600);store.chmod(0o700)
             before=path.read_bytes()
             seen=[]
