@@ -43,7 +43,7 @@ class WriterTests(unittest.TestCase):
         self.store=Path(tmp.name)/"soccer-data";self.store.mkdir(mode=0o700)
         self.key=self.store.parent/"soccer-data.key";self.key.write_text(KEY);self.key.chmod(0o600)
         self.dbfile=self.store/"history.sqlite"
-        with sqlite3.connect(self.dbfile) as db:
+        with closing(sqlite3.connect(self.dbfile)) as db, db:
             db.executescript(wire.SQL+auto.SQL)
             for table in ("raw","attempts","receipts","checkpoints","fixtures","settings"):
                 for action in ("UPDATE","DELETE"):
@@ -141,7 +141,7 @@ class WriterTests(unittest.TestCase):
     def send(self,ep,key):
         self.assertEqual(key,KEY)
         self.calls.append(ep)
-        with sqlite3.connect(self.dbfile) as db:
+        with closing(sqlite3.connect(self.dbfile)) as db, db:
             # Reservation committed before every send, no receipt yet.
             last=db.execute("SELECT id,endpoint FROM attempts ORDER BY id DESC LIMIT 1").fetchone()
             self.assertEqual(last[1],ep)
@@ -183,7 +183,7 @@ class WriterTests(unittest.TestCase):
             return b.audit_existing(self.store,slot,at)
 
     def count(self):
-        with sqlite3.connect(self.dbfile) as db:
+        with closing(sqlite3.connect(self.dbfile)) as db, db:
             return db.execute("SELECT COUNT(*) FROM receipts WHERE origin=?",(b.ORIGIN,)).fetchone()[0]
 
     def test_readiness_read_only_actual_sql_and_files(self):
@@ -213,7 +213,7 @@ class WriterTests(unittest.TestCase):
         self.assertEqual(len(self.calls),7)
         self.assertEqual(self.count(),7)
         self.assertEqual(self.audit("RESULT",t.RESULT+timedelta(seconds=30)),result)
-        with sqlite3.connect(self.dbfile) as db:
+        with closing(sqlite3.connect(self.dbfile)) as db, db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM checkpoints WHERE endpoint LIKE '%match_synthetic%'").fetchone()[0],0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM receipts WHERE origin=? AND raw_sha IS NOT NULL",(b.ORIGIN,)).fetchone()[0],4)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM receipts WHERE origin=? AND endpoint=?",
@@ -252,7 +252,7 @@ class WriterTests(unittest.TestCase):
         self.assertFalse(self.calls)
 
     def test_other_r13_target_attempt_no_duplicate(self):
-        with sqlite3.connect(self.dbfile) as db:
+        with closing(sqlite3.connect(self.dbfile)) as db, db:
             aid=db.execute("INSERT INTO attempts(endpoint,started,approval_sha) VALUES(?,?,?)",
                     ("/v1/matches/"+t.MID,D_AT+300,"r13")).lastrowid
             self.insert_receipt(db,"/v1/matches/"+t.MID,aid,b.stamp(D_AT+300),quota(D_AT+300))
@@ -261,7 +261,7 @@ class WriterTests(unittest.TestCase):
         self.assertFalse(self.calls)
 
     def test_other_r13_stats_checkpoint_no_duplicate(self):
-        with sqlite3.connect(self.dbfile) as db:
+        with closing(sqlite3.connect(self.dbfile)) as db, db:
             rid=self.insert_receipt(db,"/v1/matches/"+t.MID+"/stats",None,b.stamp(D_AT+300),None)
             db.execute("INSERT INTO checkpoints VALUES(?,?,?)",("/v1/matches/"+t.MID+"/stats",rid,"{}"))
         with self.assertRaisesRegex(c.Rejected,"EXISTING_TARGET_EVIDENCE_REVIEW_REQUIRED"):
@@ -275,7 +275,7 @@ class WriterTests(unittest.TestCase):
         self.assertFalse(self.calls)
 
     def test_unreviewed_failure_stops_even_when_latest_http_ok(self):
-        with sqlite3.connect(self.dbfile) as db:
+        with closing(sqlite3.connect(self.dbfile)) as db, db:
             for n,status in ((1,503),(2,200)):
                 ep="/v1/matches/match_other"+str(n)
                 aid=db.execute("INSERT INTO attempts(endpoint,started,approval_sha) VALUES(?,?,?)",
@@ -287,7 +287,7 @@ class WriterTests(unittest.TestCase):
         self.assertFalse(self.calls)
 
     def test_local_minute_headroom_includes_auto_probes(self):
-        with sqlite3.connect(self.dbfile) as db:
+        with closing(sqlite3.connect(self.dbfile)) as db, db:
             for i in range(29):
                 at=t.EARLY.timestamp()-20+i/10
                 pid=db.execute("INSERT INTO auto_probes(started) VALUES(?)",(at,)).lastrowid
@@ -319,7 +319,7 @@ class WriterTests(unittest.TestCase):
     def test_late_response_rejected(self):self.rejected("LATE_RESPONSE")
     def test_credential_body_not_retained(self):
         self.rejected("CREDENTIAL")
-        with sqlite3.connect(self.dbfile) as db:
+        with closing(sqlite3.connect(self.dbfile)) as db, db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM receipts WHERE origin=? AND raw_sha IS NOT NULL",
                                        (b.ORIGIN,)).fetchone()[0],0)
             self.assertFalse(any(KEY.encode() in r[0] for r in db.execute("SELECT body FROM raw")))
@@ -327,7 +327,7 @@ class WriterTests(unittest.TestCase):
     def test_transport_crash_reservation_persists_no_retry(self):
         self.mode="CRASH"
         with self.assertRaises(RuntimeError):self.run_slot("EARLY")
-        with sqlite3.connect(self.dbfile) as db:
+        with closing(sqlite3.connect(self.dbfile)) as db, db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM attempts a LEFT JOIN receipts r ON r.request_id=a.id WHERE r.id IS NULL").fetchone()[0],1)
         self.assertEqual(len(self.calls),1)
         with self.assertRaises(c.Rejected):self.run_slot("EARLY")
