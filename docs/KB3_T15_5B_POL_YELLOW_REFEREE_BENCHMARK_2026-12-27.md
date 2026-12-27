@@ -63,3 +63,42 @@ Use the existing pinned T15.5 pure team-base, fit, predict and metrics routines,
 ```
 
 Przesłać pełny output scores/markets/SHA/status (w razie potrzeby 2 ekrany). Nie obchodzić STOP lub zmieniać zabezpieczeń. Kolejny krok zależy od rzeczywistych wyników, nie od samego pokrycia.
+
+## Odbiór rzeczywistego benchmarku właściciela — 27.12.2026 23:36 CET
+
+**COMPLETE / OWNER_RETROSPECTIVE_DIAGNOSTIC_PASS / CONSISTENT_DESCRIPTIVE_SIGNAL_FOR_UNCERTAINTY.** Zrzut z UserLAnd: 22/22 tests OK (28.783 s), scope POL YELLOW_CARDS EVENT_PROXY RETROSPECTIVE_ONLY; T15.4B both feature/identity/label SHA verified True. Konfiguracja TEAM_K10 REF_K10 MIN_REF2 RIDGE10 beta bound2 floor0.1. Mature DEV minimum100/active80, actual 182 labels, 177 active, 162 REF_GE20, 1 DEV maturity excluded; cutoff 2026-02-15T12:15:00+00:00. Shared scale 1.00864305, REF_BETA 0.60061604, boundary False. 303 paired labels, base/ref same rows True. OBSERVED_HISTORY fit False, prematch cert0, DEV in-sample, VALID/RESERVE diagnostic not independent holdout; no provider calls/private writes/production changes/PIT certification True. Status `RETROSPECTIVE_DIAGNOSTIC_COMPLETE`. Odbiór na podstawie terminala właściciela, nie bezpośrednio prywatnej bazy.
+
+### ALL paired scores (terminal, 5 decimals)
+
+|Split|N|OBS|MAE_B|MAE_R|RMSE_B|RMSE_R|NLL_B|NLL_R|MEAN_B|MEAN_R|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|DEV|183|4.25683|1.82438|1.77263|2.21719|2.14843|2.20286|2.16921|4.22614|4.25138|
+|VALID|61|3.72131|1.84919|1.81293|2.25444|2.25537|2.22054|2.21752|4.20197|4.24452|
+|RESERVE|59|4.03390|1.70219|1.68282|2.08051|1.99980|2.15198|2.11240|4.16803|4.17963|
+
+VALID MAE 1.96% i NLL 0.14% lepsze, RMSE minimalnie gorszy 0.04%; RESERVE MAE 1.14%, NLL 1.84%, RMSE 3.88% lepsze. Średnie predykcji obu wariantów powyżej empirii w VALID i RESERVE: VALID bias B +0.48066 vs R +0.52321, RESERVE B +0.13413 vs R +0.14573; nie uznawać poziomu kalibracji za potwierdzony. DEV in-sample nie jest dowodem generalizacji.
+
+### Markets (terminal; fixed theoretical lines, not bookmaker quotes)
+
+|Split|Line|N|Actual|P_B|P_R|Brier_B|Brier_R|LogLoss_B|LogLoss_R|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|VALID|3.5|61|0.49180|0.60390|0.60921|0.26695|0.26113|0.72796|0.71799|
+|VALID|4.5|61|0.29508|0.41038|0.41791|0.22147|0.21925|0.63532|0.63029|
+|VALID|5.5|61|0.22951|0.24782|0.25590|0.17787|0.17468|0.54152|0.53257|
+|RESERVE|3.5|59|0.57627|0.59739|0.59819|0.24497|0.23468|0.68335|0.66146|
+|RESERVE|4.5|59|0.38983|0.40379|0.40578|0.22941|0.22688|0.65067|0.64506|
+|RESERVE|5.5|59|0.27119|0.24246|0.24510|0.19429|0.18569|0.57526|0.55143|
+
+Wszystkie 6 porównań Brier i wszystkie 6 LogLoss poprawione; nie są to niezależne testy, bo wspólne mecze i zagnieżdżone linie. Relative Brier improvement VALID 2.18/1.00/1.79%, RESERVE 4.20/1.10/4.43%; corresponding LogLoss 1.37/0.79/1.65% i 3.20/0.86/4.14%.
+
+### Zamrożone SHA256 (odczyt z terminala)
+
+- Matrix: `7570a0297843cc8fcb7d33f6dd7913ed2a5a817c54ea71520a31735955c621e7`
+- Fit parameters: `d88acd5ec12b95e088aa9500b35c0033ded8b209dd54cda35a1115615676aeb1`
+- Paired predictions: `3884d2c1ebc1408c7ece972fc2da53b39a7a9df1c4f9095d54e4b4a69f5df1f3`
+
+Scale i beta wyświetlono z dokładnością 8 cyfr po przecinku; tych zaokrąglonych wartości nie należy traktować jako gwarantujących dokładną równość pełnego prediction SHA. Do exact replay odtworzyć deterministycznie pierwotny fit wyłącznie na identycznych dojrzałych DEV labels i weryfikować pełne matrix/fit/prediction SHA; żadnego nowego wyboru parametrów, dodatkowych danych ani dopasowania do diagnostycznych splitów. Jeśli SHA niezgodne, STOP i odrębna diagnostyka (nie dopasowywać wyników). 
+
+### Decyzja
+
+Benchmark complete i przeszedł prerejestrowaną regułę opisową, **nie GO do produkcji**. T15.6B (robocza nazwa, po sprawdzeniu kolizji): paired uncertainty on VALID/RESERVE, wcześniej zamrozić metodę UTC ISO-week cluster bootstrap 20 000 reps (minimum 7 weeks/50 matches per split, własne stałe seeds), delta R−B, 95% exploracyjne intervals, leave-one-week-out, weekly sign; RMSE poprawnie z pooled squared losses. Verify actual hashes and printed scores/market tables; zachować 303 pary / 61 i 59 diagnostycznych. Bez nowych provider HTTP, prywatnych zapisów, zmian modeli produkcyjnych czy nowych wyborów parametrów, nie deklarować independent holdout/PIT ani wnioskować profitability. T15.5/T15.6 fouls NO-GO pozostaje, T15.7/8 bez zmian. Czerwone kartki osobno po zamknięciu yellow uncertainty, a prawdziwy forward wciąż konieczny.
