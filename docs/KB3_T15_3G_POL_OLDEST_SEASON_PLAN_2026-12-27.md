@@ -1,5 +1,5 @@
 # KB3 — T15.3G: plan ostatniego starszego sezonu POL 2023/24
-**27.12.2026 (Europe/Warsaw). Status: OFFLINE_PLANNER_READY / WAIT_OWNER_READ_ONLY_RECEIPT.** Właściciel: „Rozpocznij t15.3g”. Zero autoryzowanych nowych prób Soccer Data Pro, zero provider calls, odczytu klucza, private writes, treningu i PIT. GitHub służy wyłącznie do pobrania kodu/testów. [Odbiór T15.3F](KB3_T15_3F_POL_OLDER_SEASON_EXECUTE_2026-12-27.md).
+**27.12.2026 (Europe/Warsaw). Status: COMPLETE_READ_ONLY_PLAN / WAIT_SEPARATE_HTTP_APPROVAL.** Właściciel: „Rozpocznij t15.3g”. Zero autoryzowanych nowych prób Soccer Data Pro, zero provider calls, odczytu klucza, private writes, treningu i PIT. GitHub służy wyłącznie do pobrania kodu/testów. [Odbiór T15.3F](KB3_T15_3F_POL_OLDER_SEASON_EXECUTE_2026-12-27.md).
 
 ## Zakres
 - T15.3F COMPLETE: 317 attempts, 304 details/304 native IDs/26 distinct, 13 accepted probes/batches, BCDF combined 605 details/605 ID/28 distinct; odbiór F oraz 133 testy PASS na telefonie. Pełny profil 612/918 ID/28 distinct, exact pairs 227 fouls/604 yellow/612 red; 2024/25 306/306 i 2025/26 305/306 nie ponawiać.
@@ -28,3 +28,13 @@ Pinned runner commit `baf2102194c8ac063fc80c1c4e518a983f25e8d1`, blob `44e90cb51
 )
 ```
 Oczekiwane: 151 tests OK, `T15_3G_PRIOR_T15_3F_COMPLETE_AND_INVENTORY_VERIFIED True`, target count/field upper, batch sizes, actual plan SHA256, shared guard state, `T15_3G_PRIOR_HISTORY_EXACT True`, `T15_3G_AUTHORIZED_HTTP 0`, `T15_3G_PREMATCH_ASSIGNMENT_CERTIFIED 0`, `T15_3G_STATUS PLAN_READY_FOR_SEPARATE_HTTP_APPROVAL` (lub NO_NEW_HTTP_NEEDED/PLAN_WAIT_LOCAL_QUOTA_OR_REVIEW, STOP na drift). Odczyt właściciela potrzebny przed COMPLETE; brak automatycznej zgody na H. Po potencjalnym H: rolling wielosezonowe, prerejestrowany benchmark kartek; prospektywna walidacja osobno.
+
+
+## Odbiór właściciela — 27.12.2026, 17:45 CET
+Dowód: zrzut terminala UserLAnd przekazany przez właściciela (102321.jpg); runner i blob zgodne. **T15.3G COMPLETE_READ_ONLY_PLAN / WAIT_SEPARATE_HTTP_APPROVAL.** 151/151 tests OK (477.633 s), `T15_3G_PRIOR_T15_3F_COMPLETE_AND_INVENTORY_VERIFIED True`.
+- 918 canonical fixtures, 917 stats accepted, 612 native ID/28 distinct; exact pairs 227/604/612 (faule/yellow/red), 2023/24 306 fixtures, 305 stats accepted, 1 ID, 0/1/1 historical pairs, 304 eligible. Pozostałe sezony bez zmian.
+- Rzeczywista delta: 304 details, 12×25+4; 13 quota probes; exact proposed/hard cap 317. Potencjalnie nowe exact pairs 0/302/304; górny warunkowy pułap 2023/24 0/303/305, całości 227/906/916; do 916/918 native ID przy poprawnych odpowiedziach. Nie gwarancja dostępności ani poprawy modelu.
+- `T15_3G_PLAN_SHA256 757014c3254b73daa100da66fcbb28b1c800674a6e852207a18d2e6018503ede`.
+- Account binding present True; pending attempts/probes 0/0; caps 800 UTC day / 30 rolling min; local reservations 317/0, latest attempt/probe HTTP 200/200; full-plan local day headroom True (317+317=634 <=800 w chwili odczytu), first-batch ordinary guard True. Provider quota UNKNOWN_NO_FRESH_PROBE.
+- `T15_3G_PRIOR_HISTORY_EXACT True`, `T15_3G_AUTHORIZED_HTTP 0`, `T15_3G_PREMATCH_ASSIGNMENT_CERTIFIED 0`, `PLAN_READY_FOR_SEPARATE_HTTP_APPROVAL`, `READ_ONLY_PASS NO_PROVIDER_CALLS NO_PRIVATE_WRITES NO_RETRY NO_GUARD_CHANGES NO_TRAINING NO_PIT_CERTIFICATION`. Nie ponawiać.
+- **Decyzja następna:** rekomendujemy T15.3H — exact SHA powyżej, max 317 prób, wyłącznie po osobnej zgodzie właściciela i przygotowaniu/zweryfikowaniu bound executora. Fresh quota przed każdą partią, shared lock, one-use, reservations, no retry/substitution, STOP na drift lub brak headroom; zachować wcześniejsze wykluczenia, brak stats/lineups, innych sezonów/lig, zmian produkcyjnych, T15.7, R13/P0, T16.4. Po H przygotować rolling historia i prerejestrowany benchmark kartek; brak podstaw do ponownego strojenia fauli.
