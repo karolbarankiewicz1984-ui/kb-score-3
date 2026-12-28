@@ -1,0 +1,103 @@
+{
+  "cases": {
+    "m_1ronn6": {
+      "away": "Paris FC",
+      "competition": "Ligue 1",
+      "first_result_publication_utc": null,
+      "forecast_id": "3d2517736cff87a8cf11350e5e6ac8b487baa0c360d485418d7d6d5e8b1cd4e5",
+      "home": "Auxerre",
+      "league": "FRA",
+      "match_date": "2026-11-07",
+      "period": "REGULATION_90_PLUS_STOPPAGE",
+      "revised_kickoff_utc": "2026-11-07T18:00:00Z",
+      "score_away": 1,
+      "score_home": 0,
+      "season": "2026/2027",
+      "sources": [
+        "fra-results.json",
+        "fra-kickoffs.json"
+      ],
+      "status": "FINAL_ON_PAGE"
+    },
+    "m_264TKg": {
+      "away": "Troyes",
+      "competition": "Ligue 1",
+      "first_result_publication_utc": null,
+      "forecast_id": "a47df91441bd176275dddf31a76a39cd1049911dcd8479c36ef2ad113aee9152",
+      "home": "Paris Saint-Germain",
+      "league": "FRA",
+      "match_date": "2026-11-07",
+      "period": "REGULATION_90_PLUS_STOPPAGE",
+      "revised_kickoff_utc": "2026-11-07T20:05:00Z",
+      "score_away": 0,
+      "score_home": 1,
+      "season": "2026/2027",
+      "sources": [
+        "fra-results.json",
+        "fra-kickoffs.json"
+      ],
+      "status": "FINAL_ON_PAGE"
+    },
+    "m_4dpQ5H": {
+      "away": "Wisła Kraków",
+      "competition": "Ekstraklasa",
+      "first_result_publication_utc": null,
+      "forecast_id": "2c085e9de9b7e74692283f4de92ef40ec75bab9304f52f58474a56868757331a",
+      "home": "Radomiak Radom",
+      "league": "POL",
+      "match_date": "2026-11-21",
+      "period": "REGULATION_90_PLUS_STOPPAGE",
+      "revised_kickoff_utc": "2026-11-21T19:45:00Z",
+      "score_away": 0,
+      "score_home": 0,
+      "season": "2026/2027",
+      "sources": [
+        "pol-match.json",
+        "pol-report.json"
+      ],
+      "status": "FINAL_ON_PAGE"
+    }
+  },
+  "prior_audit": {
+    "historical_capture_status": "UNAVAILABLE",
+    "repository_path": "data/audits/KB3_T16_4_SHIFTED_OFFLINE_PREFLIGHT_2026-12-28.json",
+    "sha256": "6f367be05c222a25ef195449c70fbf5eb59ccfd25ea3be7ac069139f3ce7bbec",
+    "source_plan_sha256": "b19fcb2c50d2407de0a6fdcf8461bfb8659d33306b4ec1526dd12d47737fb5b0"
+  },
+  "schema": "KB3_T16_4_PUBLIC_RESULT_OBSERVATION_V1",
+  "scope": "PUBLIC_CORROBORATION_ONLY",
+  "sources": {
+    "fra-kickoffs.json": {
+      "method": "PUBLIC_WEB_READER_RENDER_FACTS",
+      "observed_at_utc": "2026-12-28T18:17:32Z",
+      "sha256": "a34b73cbcb2600a01b9c060698804b303864b7e22b4a1085c9a230b1749bb991",
+      "size_bytes": 726,
+      "source_url": "https://ligue1.com/fr/articles/l1_article_6040-",
+      "started_at_utc": "2026-12-28T18:17:32Z"
+    },
+    "fra-results.json": {
+      "method": "PUBLIC_WEB_READER_RENDER_FACTS",
+      "observed_at_utc": "2026-12-28T18:17:32Z",
+      "sha256": "b376867022d7e9a4329b10208b155294f8eaa2bff920e5374b86f2d59ac29caf",
+      "size_bytes": 923,
+      "source_url": "https://ligue1.com/en/articles/l1_article_6054-j10-les-enseignements-du-week-end-ligue-1-2026-2027",
+      "started_at_utc": "2026-12-28T18:17:32Z"
+    },
+    "pol-match.json": {
+      "method": "PUBLIC_WEB_READER_RENDER_FACTS",
+      "observed_at_utc": "2026-12-28T18:17:32Z",
+      "sha256": "fd0c49830150b13581ea94ad462c45ba1a06da971b48dafc68c8418f4dbd881f",
+      "size_bytes": 691,
+      "source_url": "https://ekstraklasa.org/mecz/3141ed0a-7da2-482a-8126-065afd29c91d/radomiak-radom-wisla-krakow/relacja/",
+      "started_at_utc": "2026-12-28T18:17:32Z"
+    },
+    "pol-report.json": {
+      "method": "PUBLIC_WEB_READER_RENDER_FACTS",
+      "observed_at_utc": "2026-12-28T18:17:32Z",
+      "sha256": "0e5615a43c0e774293c032c31ae982a61bf0c48720ba888888ddddc07091702f",
+      "size_bytes": 630,
+      "source_url": "https://ekstraklasa.org/aktualnosci/skrot-radomiak-radom-00-wisla-krakow-okazji-nie-brakowalo/",
+      "started_at_utc": "2026-12-28T18:17:32Z"
+    }
+  }
+}

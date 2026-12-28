@@ -1,0 +1,31 @@
+{
+  "schema": "KB3_T16_4_PUBLIC_PAGE_READING_V1",
+  "method": "PUBLIC_WEB_READER_RENDER_FACTS",
+  "source_url": "https://ligue1.com/en/articles/l1_article_6054-j10-les-enseignements-du-week-end-ligue-1-2026-2027",
+  "started_at_utc": "2026-12-28T18:17:32Z",
+  "observed_at_utc": "2026-12-28T18:17:32Z",
+  "facts": {
+    "m_1ronn6": {
+      "competition": "Ligue 1",
+      "season": "2026/2027",
+      "home": "Auxerre",
+      "away": "Paris FC",
+      "match_date": "2026-11-07",
+      "score_home": 0,
+      "score_away": 1,
+      "period": "REGULATION_90_PLUS_STOPPAGE",
+      "status": "FINAL_ON_PAGE"
+    },
+    "m_264TKg": {
+      "competition": "Ligue 1",
+      "season": "2026/2027",
+      "home": "Paris Saint-Germain",
+      "away": "Troyes",
+      "match_date": "2026-11-07",
+      "score_home": 1,
+      "score_away": 0,
+      "period": "REGULATION_90_PLUS_STOPPAGE",
+      "status": "FINAL_ON_PAGE"
+    }
+  }
+}
