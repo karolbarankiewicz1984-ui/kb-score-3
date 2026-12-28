@@ -129,6 +129,10 @@ class LinuxBoundaryTests(unittest.TestCase):
                      "candidate_host_frozen_at_utc": freeze.isoformat(), "candidate_host_receipt_sha256": SHA}
         active = manifest(roster([self.eval_row], "EVAL100"), as_of=as_of, parent=cohort.sha(parent),
                           candidates={"FRA": candidate})
+        for document in (parent, active):
+            for role, pin in getattr(self, "entrypoint_pins", {}).items():
+                document["label_gates"][role]["entrypoint_sha256"] = pin
+        active["previous_approval_sha256"] = cohort.sha(parent)
         self.head = self.store / "head"
         self.head.write_text(cohort.sha(active))
         labels = {self.train_row["forecast_id"]: "1", self.eval_row["forecast_id"]: "X",
@@ -144,7 +148,8 @@ class LinuxBoundaryTests(unittest.TestCase):
         self.export.write_text(json.dumps(labels))
         self.eng_store = self.store / "eng-test.json"
         self.eng_store.write_text('{"synthetic": "excluded"}')
-        snapshot = [row | {"settled": True} for row in train_rows] + [self.eval_row, self.ordinary]
+        snapshot = ([row | {"settled": True} for row in train_rows] + [self.eval_row, self.ordinary]
+                    + list(getattr(self, "extra_rows", ())))
         key = rsa.generate_private_key(public_exponent=65537, key_size=3072)
         public = key.public_key()
         admission = gate.open_admission(
