@@ -1,0 +1,92 @@
+{
+  "schema": "KB3_T16_4_OFFLINE_REPAIR_V1",
+  "date_local": "2026-12-28",
+  "branch": "research/t16-4-append-only",
+  "base_commit": "81de2d2a422345a6467f688914f7c40901127131",
+  "implementation_commit": "e8088538d98140db48c01fa30efce66897a4c654",
+  "public_observation": {
+    "manifest_sha256": "31ef09271e1d0b7a38743d71b39ddbf335eca7b384d966c4e08f7174d69b1c96",
+    "signature_domain": "T16.4/public-result-observation/v1",
+    "owner_reported_local_statuses": [
+      "OWNER_PUBLIC_OBSERVATION_SIGNED",
+      "OWNER_PUBLIC_OBSERVATION_SIGNATURE_VERIFIED"
+    ],
+    "owner_evidence": "TERMINAL_SCREENSHOT_REPORTED_IN_CONVERSATION",
+    "content_verified_cases": 3,
+    "signed_envelope_available_for_independent_replay": false,
+    "native_result_receipt": false
+  },
+  "historical_settlement": {
+    "eligible_for_settlement": 0,
+    "historical_preflight_verified": 3,
+    "historical_source_bundles_verified": 5,
+    "historical_cases": ["m_1ronn6", "m_264TKg", "m_4dpQ5H"],
+    "owner_local_original_revised_mapping_reported": true,
+    "quarantined": 3,
+    "original_captures_present": 0,
+    "signed_native_review_available": false,
+    "attempt_to_use_public_manifest_as_native_review": "OWNER_APPROVAL_REQUIRED",
+    "current_main_revision_at_check": "1ce080cfd7be82ece8429dc989c0fc324d28510a",
+    "main_m0_git_blob": "8d9b6b353654e0e4154045028594e59dac1943be",
+    "research_m0_git_blob": "15608c7f2c93bcc0655454664b486015d9a52d0a",
+    "research_m0_sha256": "7338dcde5134bce1fe83657be4417db02efcfa8c510015e4cf98a1ee5c1f08e0",
+    "append_only_real_events": 0,
+    "production_writes": 0
+  },
+  "isolation": {
+    "synthetic_only": true,
+    "linux_namespaces": ["mount", "pid", "user", "network"],
+    "consumer_checkpoints": 65,
+    "competitive_role_point_combinations": 72,
+    "checkpoint_scenarios": 648,
+    "r13_cycle_source_commit": "5a53ee364d81d228243b444db399519e1db5656c",
+    "r13_cycle_source_blob": "b121eecb0d10b713a53925da246bc81d33495599",
+    "complete_real_consumer_enforcement_verified": false,
+    "deployed": false
+  },
+  "r13_metadata": {
+    "owner_observed_occurrences": 806,
+    "owner_observed_distinct_native_keys": 302,
+    "owner_observed_unresolved_occurrences": 456,
+    "m0_catalog_rows": 531,
+    "step17_catalog_rows": 211,
+    "step17_catalog_native_keys_absent_from_m0": 20,
+    "confirmed_owner_occurrences_newly_resolved": null,
+    "userland_run_required": true,
+    "a7_optional_canonical_sha256": "361855c828310808854042e92f7f93861d9ed85b7498990fd0652934806c7e26"
+  },
+  "qualification": {
+    "leagues": ["BEL", "ESP", "FRA", "GER", "ITA", "NED", "POL", "TUR"],
+    "qualified_train_leagues": [],
+    "qualified_eval_leagues": [],
+    "active_reservations": 0,
+    "prior_candidates_reaudited": 0,
+    "prior_candidates_recounted": 0,
+    "calibration_ready": false
+  },
+  "tests": {
+    "pass": 313,
+    "linux_integration_and_negative_pass": 23,
+    "unit_and_regression_pass": 290,
+    "new_r13_unit_pass": 7,
+    "omitted": 52,
+    "omitted_for_fit_training_promotion_or_full_p0_cycle": 42,
+    "omitted_for_using_previously_audited_candidates": 7,
+    "omitted_for_real_label_ledger_access": 2,
+    "omitted_for_missing_pinned_p1_ci_artifact": 1,
+    "final_failures": 0,
+    "corrected_earlier_fixture_failures": 2
+  },
+  "publication_gate": {
+    "workflow_files_reviewed": 153,
+    "push_triggers_reviewed": 126,
+    "push_branch_matches": [],
+    "open_pull_requests_for_research_branch_at_check": 0,
+    "publish_existing_research_branch_only": true
+  },
+  "sport_api_calls": 0,
+  "workflow_dispatch_or_reruns": 0,
+  "training_runs": 0,
+  "promotions": 0,
+  "production_changes": 0
+}
