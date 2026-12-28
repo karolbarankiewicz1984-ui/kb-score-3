@@ -1,0 +1,105 @@
+{
+  "schema": "KB3_T16_4_OWNER_LOCAL_OVERLAP_REVIEW_V1",
+  "review_date_local": "2026-12-28",
+  "source_evidence": "OWNER_USERLAND_TERMINAL_SCREENSHOT_NOT_SIGNED_MACHINE_RECEIPT",
+  "runner_commit": "5c7b86d8ede20ea61685a6e491aee7c880922329",
+  "runner_git_blob": "f4b77d7270a1099bbfa4802d67aedaa066d57ca2",
+  "proposal_sha256": "6038b0388d9c33e2ce8d03cbc1cbd69863d64b78264a411584dd72135a560f9f",
+  "inventory_observed_at_utc": "2026-12-28T15:29:23.041762+00:00",
+  "snapshot_sha256": "7338dcde5134bce1fe83657be4417db02efcfa8c510015e4cf98a1ee5c1f08e0",
+  "snapshot_as_of_utc": "2026-12-28T02:23:07Z",
+  "candidate_count": 28,
+  "consumers": {
+    "P0": {
+      "distinct_league_native_ids": 195,
+      "records": 780,
+      "unresolved_records": 0,
+      "unique_candidate_id_hits": 0,
+      "verified_candidate_identity_hits": 0,
+      "uncertain_candidate_identity_hits": 0
+    },
+    "R13": {
+      "distinct_league_native_ids": 302,
+      "records": 806,
+      "unresolved_records": 456,
+      "unique_candidate_id_hits": 0,
+      "verified_candidate_identity_hits": 0,
+      "uncertain_candidate_identity_hits": 0
+    }
+  },
+  "per_league": {
+    "BEL": {
+      "candidates": 0,
+      "P0_hits": 0,
+      "R13_hits": 0,
+      "union_hits": 0
+    },
+    "ESP": {
+      "candidates": 9,
+      "P0_hits": 0,
+      "R13_hits": 0,
+      "union_hits": 0
+    },
+    "FRA": {
+      "candidates": 9,
+      "P0_hits": 0,
+      "R13_hits": 0,
+      "union_hits": 0
+    },
+    "GER": {
+      "candidates": 0,
+      "P0_hits": 0,
+      "R13_hits": 0,
+      "union_hits": 0
+    },
+    "ITA": {
+      "candidates": 10,
+      "P0_hits": 0,
+      "R13_hits": 0,
+      "union_hits": 0
+    },
+    "NED": {
+      "candidates": 0,
+      "P0_hits": 0,
+      "R13_hits": 0,
+      "union_hits": 0
+    },
+    "POL": {
+      "candidates": 0,
+      "P0_hits": 0,
+      "R13_hits": 0,
+      "union_hits": 0
+    },
+    "TUR": {
+      "candidates": 0,
+      "P0_hits": 0,
+      "R13_hits": 0,
+      "union_hits": 0
+    }
+  },
+  "unique_union_hits": 0,
+  "no_recorded_hit": 28,
+  "complete_consumer_coverage": false,
+  "admission_proof": false,
+  "reservation_active": false,
+  "qualified_train": 0,
+  "qualified_eval": 0,
+  "status": "OBSERVATIONAL_OVERLAP_ONLY",
+  "prior_cross_consumer_audit": {
+    "source_commit": "bdb08aa4d5e17e39181b899b9b7e0cdcb7a921a7",
+    "step17_freeze_overlap": 28,
+    "p1_freeze_overlap": 28,
+    "operational_registry_freeze_overlap": 16,
+    "v3r_freeze_overlap": 16,
+    "recorded_prior_result_use_not_demonstrated_by_freeze_alone": true
+  },
+  "no_sports_provider_calls_this_review": true,
+  "no_workflow_dispatch_or_rerun": true,
+  "production_write_approved": false,
+  "notes": [
+    "The observed 195 and 302 distinct league/native pairs do not imply distinct across consumers or independently verified fixtures.",
+    "Unresolved R13 records and unobserved historical/other consumers prevent any independence certification.",
+    "P0/R13 snapshot report was observed at stated time; not a new M0 ledger snapshot or signed evidence.",
+    "The 28 already frozen matches remain observational only; no admission or retroactive reservation."
+  ]
+}
