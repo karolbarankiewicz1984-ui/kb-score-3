@@ -1,6 +1,7 @@
 """Identity projections of the owner-local R13 receipt, T04 and Step17 caches."""
 
 from collections import Counter
+from dataclasses import asdict
 from datetime import datetime, timezone
 from hashlib import sha256
 import io
@@ -51,7 +52,7 @@ def verified_a7(private, config, pin):
     return raw, body
 
 
-def archive_identities(private, a7_raw, fixture):
+def archive_identities(private, a7_raw, fixture, *, evidence=None):
     from scripts import kb3_r13_backfill_once as backfill
     from scripts import kb3_r13_received_review as review
 
@@ -62,8 +63,16 @@ def archive_identities(private, a7_raw, fixture):
     archive = receipt_file(private, "r13-verified.*", "receipt.zip")
     cipher_sha = review.verify_archive(archive, ciphertext)
     plan = backfill.prepare_plan(preflight.read_bytes(), reuse.read_bytes(), a7_raw)
-    matches = [fixture(f.scope, f.match_id, f.home_id, f.away_id, f.kickoff_utc)
-               for f in (entry.fixture for entry in review.replay(plan, report.read_bytes()))]
+    matches = []
+    for entry in review.replay(plan, report.read_bytes()):
+        f = entry.fixture
+        match = fixture(f.scope, f.match_id, f.home_id, f.away_id, f.kickoff_utc)
+        matches.append(match)
+        if evidence is not None:
+            evidence.append((match, {"kind": "R13", "observed_at_utc": entry.observed_at_utc,
+                                    "host_created_at_utc": entry.host_created_at_utc,
+                                    "verified_receipt_sha256": review.REPORT_SHA,
+                                    "supplement_sha256": cohort.sha(asdict(entry))}))
     counts = Counter(key[0] for key, _ in matches)
     cohort.need(len({key for key, _ in matches}) == len(matches) == 173
                 and counts == backfill.COUNTS, "R13_ARCHIVE_IDENTITY_COUNT")
@@ -79,7 +88,7 @@ def cache_dirs(private, config):
     return [local_path(p, private.parent) for p in dict.fromkeys(candidates) if p.is_dir()]
 
 
-def cache_sources(private, config, wanted, fixture):
+def cache_sources(private, config, wanted, fixture, *, evidence=None, before=None):
     """Verify local ZIP receipts and restore each distinct capture at most once."""
     from scripts.kb3_p2_native_host_bridge import SOURCE_MEMBER
     from src.kb3_pitch_uefa_evidence import restore
@@ -100,6 +109,8 @@ def cache_sources(private, config, wanted, fixture):
                 archive = local_path(path.with_suffix(".zip"), private.parent)
                 pin = meta["artifact_sha256"]
                 host = cohort.utc(meta["host_created_at_utc"])
+                if before is not None and host >= before:
+                    continue
                 cohort.need(cohort.digest(pin) and int(path.stem) == meta["artifact_id"]
                             and host <= now and archive.stat().st_size <= 256 * 1024 * 1024,
                             "R13_CACHE_RECEIPT")
@@ -112,9 +123,15 @@ def cache_sources(private, config, wanted, fixture):
                 raw = archive.read_bytes()
                 cohort.need(sha256(raw).hexdigest() == pin, "R13_CACHE_ZIP_SHA")
                 if info not in verified_archives:
+                    projected = [] if evidence is not None else None
                     rows, skipped = cache_identities(raw, key, host, wanted, fixture,
-                                                     restore, verified_members, SOURCE_MEMBER)
+                                                     restore, verified_members, SOURCE_MEMBER,
+                                                     evidence=projected)
                     matches.update(rows)
+                    if evidence is not None:
+                        evidence.extend((match, detail | {"artifact_id": info[0],
+                                            "zip_sha256": pin, "host_utc": meta["host_created_at_utc"]})
+                                            for match, detail in projected)
                     available["duplicate_capture_members_skipped"] += skipped
                     available["verified_archives"] += 1
                 else:
@@ -127,7 +144,8 @@ def cache_sources(private, config, wanted, fixture):
                      **available}
 
 
-def cache_identities(raw, key, host, wanted, fixture, restore, verified_members, member_pattern):
+def cache_identities(raw, key, host, wanted, fixture, restore, verified_members, member_pattern,
+                     *, evidence=None):
     from src.kb3_p2_source_contract import SCOPES
 
     matches = set()
@@ -137,6 +155,7 @@ def cache_identities(raw, key, host, wanted, fixture, restore, verified_members,
         parts = [(m[1], name) for name in names if (m := member_pattern.search(name))]
         cohort.need(parts and len(names) == len(set(names))
                     and len(parts) == len({day for day, _ in parts}), "R13_CACHE_ZIP_INVENTORY")
+        latest = max(parts)[1]
         for _, name in parts:
             manifest_name = name.removesuffix(".enc") + ".manifest.json"
             cohort.need(0 < archive.getinfo(name).file_size <= 80 * 1024 * 1024
@@ -145,7 +164,7 @@ def cache_identities(raw, key, host, wanted, fixture, restore, verified_members,
             cipher, manifest = archive.read(name), archive.read(manifest_name)
             member = (sha256(cipher).digest(), sha256(manifest).digest())
             if member in verified_members:
-                last, rows = verified_members[member]
+                last, rows, details = verified_members[member]
                 skipped += 1
             else:
                 # The original verifier accepts paths. Only sealed bytes and the
@@ -157,6 +176,8 @@ def cache_identities(raw, key, host, wanted, fixture, restore, verified_members,
                     captures = restore(encrypted, receipt, key, include_receipts=True)["receipts"]
                 last = max(cohort.utc(item["completed_at_utc"]) for item in captures)
                 rows = set()
+                details = []
+                selected = {}
                 for item in captures:
                     resource = item["resource"].split(":")
                     cohort.need(resource[:2] == ["pitchapi", "step17xg"],
@@ -168,9 +189,44 @@ def cache_identities(raw, key, host, wanted, fixture, restore, verified_members,
                                 "R13_CACHE_FIXTURE_SCOPE")
                     for m in item["payload"]["matches"]:
                         if m["id"] in wanted:
-                            rows.add(fixture(resource[3], m["id"], m["home_team"]["id"],
-                                             m["away_team"]["id"], m["time_utc"]))
-                verified_members[member] = last, rows
+                            clock = m["time_utc"]
+                            if evidence is not None:
+                                parsed = datetime.fromisoformat(clock.replace("Z", "+00:00"))
+                                cohort.need(parsed.utcoffset() is not None, "R13_CACHE_CLOCK_ZONE")
+                                clock = parsed.astimezone(timezone.utc).isoformat()
+                            match = fixture(resource[3], m["id"], m["home_team"]["id"],
+                                            m["away_team"]["id"], clock)
+                            rows.add(match)
+                            if evidence is not None:
+                                cohort.need(m["id"] not in selected, "R13_CACHE_FIXTURE_ID_COLLISION")
+                                status = m["status"]
+                                if status in ("scheduled", "not_started", "upcoming"):
+                                    status = "scheduled"
+                                selected[m["id"]] = (match, status)
+                                details.append((match, {
+                                    "kind": "FIXTURE_LIST", "status": status, "raw": m["time_utc"],
+                                    "resource": item["resource"],
+                                    "observed_utc": item["completed_at_utc"],
+                                    "payload_sha256": item["payload_sha256"],
+                                }))
+                if evidence is not None:
+                    for item in captures:
+                        parts_resource = item["resource"].split(":")
+                        if len(parts_resource) != 4 or parts_resource[2] != "stats":
+                            continue
+                        match_status = selected.get(parts_resource[3])
+                        if match_status is not None and match_status[1] == "finished":
+                            details.append((match_status[0], {"kind": "STATS",
+                                "observed_utc": item["completed_at_utc"],
+                                "payload_sha256": item["payload_sha256"]}))
+                verified_members[member] = last, rows, details
             cohort.need(last <= host, "R13_CACHE_RECEIPT_AFTER_HOST")
             matches.update(rows)
+            if evidence is not None:
+                # Whether a member was the latest depends on the ZIP, not the member hash.
+                for match, detail in details:
+                    fields = {"cipher_sha256": member[0].hex(), "manifest_sha256": member[1].hex()}
+                    if detail["kind"] == "FIXTURE_LIST":
+                        fields["latest_member"] = name == latest
+                    evidence.append((match, detail | fields))
     return matches, skipped

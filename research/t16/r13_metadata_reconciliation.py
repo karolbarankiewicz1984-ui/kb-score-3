@@ -34,7 +34,7 @@ def fixture(league, native, home, away, kickoff):
     return (league, native), (home, away, cohort.utc(kickoff))
 
 
-def sqlite_identities(path, pin, table, columns):
+def sqlite_metadata(path, pin, table, columns, *, where="", params=()):
     cohort.need(path.is_file() and not path.is_symlink() and cohort.hashfile(path) == pin,
                 "R13_CATALOG_PIN")
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
@@ -43,9 +43,13 @@ def sqlite_identities(path, pin, table, columns):
                           if action == sqlite3.SQLITE_SELECT or (
                               action == sqlite3.SQLITE_READ and name == table and column in columns)
                           else sqlite3.SQLITE_DENY)
-        rows = [fixture(*row) for row in db.execute(f"SELECT {','.join(columns)} FROM {table}")]
+        rows = db.execute(f"SELECT {','.join(columns)} FROM {table} {where}", params).fetchall()
     cohort.need(cohort.hashfile(path) == pin, "R13_CATALOG_CHANGED")
     return rows
+
+
+def sqlite_identities(path, pin, table, columns):
+    return [fixture(*row) for row in sqlite_metadata(path, pin, table, columns)]
 
 
 def a7_identities(path):
@@ -238,7 +242,7 @@ def add_witnesses(catalogs, name, rows, wanted):
     return len(fresh)
 
 
-def retained_report(private, catalogs, pins):
+def retained_report(private, catalogs, pins, *, review_input=None):
     config = attestation.read_json(inventory.local_path(private / "A89_P0_CONFIG.json",
                                                         private).read_bytes())
     records, _ = recorded_inventory(private, catalogs["M0_720"], retained_export(private))
@@ -259,7 +263,12 @@ def retained_report(private, catalogs, pins):
                      for s, v in initial.items() if s != "ALL"} == BASELINE_BY_LEAGUE,
                 "R13_RETAINED_429_BASELINE_DRIFT")
     wanted = {key[1] for key, _, _ in baseline}
-    archive, receipt = retained.archive_identities(private, a7_raw, fixture)
+    if review_input is None:
+        archive, receipt = retained.archive_identities(private, a7_raw, fixture)
+    else:
+        archive, receipt = retained.archive_identities(private, a7_raw, fixture,
+                                                        evidence=review_input["archive"])
+        review_input["catalogs"] = dict(catalogs, R13_249=archive)
     sources = {"R13_249": dict(receipt, status="VERIFIED",
                                new_witnesses=add_witnesses(catalogs, "R13_249", archive, wanted))}
     path = private / "laliga-counts-source-v1.sqlite"
@@ -270,12 +279,20 @@ def retained_report(private, catalogs, pins):
             sources["T04"] = {"status": "REJECTED_LOCAL_SNAPSHOT"}
         else:
             pins["T04"] = retained.T04_SHA256
+            if review_input is not None:
+                review_input["catalogs"]["T04"] = rows
             sources["T04"] = {"status": "VERIFIED",
                               "new_witnesses": add_witnesses(catalogs, "T04", rows, wanted)}
     else:
         sources["T04"] = {"status": "NO_LOCAL_SNAPSHOT"}
     try:
-        rows, cache = retained.cache_sources(private, config, wanted, fixture)
+        if review_input is None:
+            rows, cache = retained.cache_sources(private, config, wanted, fixture)
+        else:
+            rows, cache = retained.cache_sources(private, config, wanted, fixture,
+                                                  evidence=review_input["cache"],
+                                                  before=review_input["cache_before"])
+            review_input["catalogs"]["STEP17_R13_CACHE"] = rows
     except retained.SOURCE_ERRORS:
         sources["STEP17_R13_CACHE"] = {"status": "LOCAL_CACHE_INPUT_UNAVAILABLE_OR_INVALID"}
     else:
@@ -283,6 +300,10 @@ def retained_report(private, catalogs, pins):
             cache, new_witnesses=add_witnesses(catalogs, "STEP17_R13_CACHE", rows, wanted))
     latest = []
     report = reconcile(records, catalogs, compare_leagues=True, verdicts=latest)
+    if review_input is not None:
+        review_input["records"] = [row for row, (_, status, _) in zip(records, latest, strict=True)
+                                   if status == "KICKOFF_REVIEW"]
+        review_input["a7"] = a7
     return {"schema": "KB3_T16_4_R13_METADATA_RECONCILIATION_V2",
             "mode": "RETAINED_OWNER_EXPORT", "owner_observed_at_utc": BASELINE_OBSERVED_UTC,
             "catalog_pins": pins, "sources": sources, "a7_reuse_recounted": 0,
@@ -296,6 +317,16 @@ def offline_audit(event, _args):
         raise ValueError("R13_OFFLINE_ONLY")
 
 
+def pinned_catalogs():
+    return ({
+            "M0_720": sqlite_identities(ROOT / DB_PATH, REPLAY_SNAPSHOT_SHA256, "forecasts",
+                                       IDENTITY_FIELDS),
+            "STEP17_XG": sqlite_identities(ROOT / XG_PATH, XG_SHA256, "observed_native_xg",
+                                         ("country", "provider_match_id", "home_team_id",
+                                          "away_team_id", "kickoff_utc")),
+        }, {"M0_720": REPLAY_SNAPSHOT_SHA256, "STEP17_XG": XG_SHA256})
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--private-root", type=Path, default=Path.home() / "KB3/private")
@@ -307,14 +338,7 @@ def main(argv=None):
         private = args.private_root.resolve(strict=True)
         cohort.need(private == args.private_root and private.name == "private"
                     and private.parent.name == "KB3", "R13_PRIVATE_ROOT")
-        catalogs = {
-            "M0_720": sqlite_identities(ROOT / DB_PATH, REPLAY_SNAPSHOT_SHA256, "forecasts",
-                                       IDENTITY_FIELDS),
-            "STEP17_XG": sqlite_identities(ROOT / XG_PATH, XG_SHA256, "observed_native_xg",
-                                         ("country", "provider_match_id", "home_team_id",
-                                          "away_team_id", "kickoff_utc")),
-        }
-        pins = {"M0_720": REPLAY_SNAPSHOT_SHA256, "STEP17_XG": XG_SHA256}
+        catalogs, pins = pinned_catalogs()
         if args.retained_806:
             sys.addaudithook(offline_audit)
             print(json.dumps(retained_report(private, catalogs, pins), sort_keys=True))

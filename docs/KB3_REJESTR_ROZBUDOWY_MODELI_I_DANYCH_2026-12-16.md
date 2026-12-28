@@ -20,7 +20,24 @@
 
 Przyrost względem M0-720 wyniósł 79 wystąpień odpowiadających 29 unikalnym meczom. Nierozpoznanych pozostało 141 unikalnych meczów. Odczyt dotyczy tożsamości. Pełny dowód izolacji odbiorców pozostaje otwarty. Rezerwacje 0, kwalifikacja TRAIN 0/8, niezależne EVAL 0/8.
 
-**Rozszerzenie offline o odebrany #249.** Wcześniejszy odbiór run `50600253522`, artifact `17357665889`, obejmował 173 zweryfikowane mecze (ESP 73, GER 34, ITA 66). Runner przypina oryginalny kod `5a53ee364d81d228243b444db399519e1db5656c` i jego zależności. Weryfikuje zachowany ZIP, zgodność szyfrogramu, plan i raport, a do uzgodnienia bierze ligę, ID meczu, kolejność drużyn i kickoff. 57 powtórzeń A7 z odbioru #249 wchodzi już do źródła bazowego. Dodatkowe źródła to zweryfikowane lokalne kopie cache Step17/R13 i przypięty snapshot T04. Raport pokazuje przyrost, cofnięte potwierdzenia, konflikty i pozostałe braki względem 429/377, w wystąpieniach i unikalnych meczach, ogółem i per liga. Wynik rozszerzonego odczytu pozostaje do odbioru na urządzeniu właściciela. [Zakres i reguły odczytu](KB3_T16_4_REPAIR_OFFLINE_2026-12-28.md#ponowne-uzgodnienie-z-archiwum-249)
+**Rozszerzenie offline o odebrany #249.** Wcześniejszy odbiór run `50600253522`, artifact `17357665889`, obejmował 173 zweryfikowane mecze (ESP 73, GER 34, ITA 66). Runner przypina oryginalny kod `5a53ee364d81d228243b444db399519e1db5656c` i jego zależności. Weryfikuje zachowany ZIP, zgodność szyfrogramu, plan i raport, a do uzgodnienia bierze ligę, ID meczu, kolejność drużyn i kickoff. 57 powtórzeń A7 z odbioru #249 wchodzi już do źródła bazowego. Dodatkowe źródła to zweryfikowane lokalne kopie cache Step17/R13 i przypięty snapshot T04. Raport pokazuje przyrost, cofnięte potwierdzenia, konflikty i pozostałe braki względem 429/377, w wystąpieniach i unikalnych meczach, ogółem i per liga. Wynik rozszerzonego odczytu odnotowano poniżej. [Zakres i reguły odczytu](KB3_T16_4_REPAIR_OFFLINE_2026-12-28.md#ponowne-uzgodnienie-z-archiwum-249)
+
+### Rozszerzony odbiór UserLAnd — 28.12.2026
+
+Właściciel przekazał wynik ze zrzutu terminala UserLAnd. Odczyt dotyczy zachowanego inwentarza **806 wystąpień i 302 unikalnych meczów**. Zrzut stanowi dowód odbioru właściciela. Prywatne dane źródłowe są dostępne do odczytu na urządzeniu właściciela.
+
+| Liga | Wystąpienia potwierdzone | Wystąpienia KICKOFF_REVIEW | Unikalne potwierdzone | Unikalne KICKOFF_REVIEW |
+|---|---:|---:|---:|---:|
+| ESP | 420 | 138 | 101 | 36 |
+| GER | 114 | 10 | 53 | 5 |
+| ITA | 124 | 0 | 107 | 0 |
+| Razem | **658** | **148** | **261** | **41** |
+
+Względem 429/377 doszło 377 nowych potwierdzeń i cofnięto 148, netto **+229 wystąpień**. Dla unikalnych meczów doszło 141 potwierdzeń i cofnięto 41, netto **+100**. `NO_EXISTING_METADATA=0`, `SIDE_CONFLICT=0`, `LEAGUE_CONFLICT=0`. Do przeglądu kickoffu należy 126 wystąpień `HISTORY_FEATURE` i 22 `SETTLED`.
+
+Archiwum #249 ma status `VERIFIED` i wniosło 141 nowych świadków. `STEP17_R13_CACHE` ma status `VERIFIED_CACHE`, 24 zweryfikowane archiwa i 42 nowych świadków. T04 ma status `VERIFIED` i 0 nowych świadków. `a7_reuse_recounted=0`.
+
+Rozstrzygnięcia 41 meczów oczekują na odczyt zachowanych plików w UserLAnd. Zrzut pozwala ustalić zakres przeglądu per liga. Dla kwalifikacji PIT i przyszłych TRAIN/EVAL osobnego potwierdzenia wymagają chronologia, cutoff, dojrzałość, poprzednie użycie i egzekwowanie rozłączności. W ITA 107/107 dotyczy zgodności tożsamości. Stan rezerwacji wynosi 0, lig dopuszczonych do TRAIN 0/8, do niezależnego EVAL 0/8. [Diagnostyka 41 konfliktów](KB3_T16_4_R13_KICKOFF_REVIEW_2026-12-28.md) · [Plan odbioru P0/R13](KB3_T16_4_P0_R13_TRAIN_EVAL_ACCEPTANCE_PLAN.md)
 
 ## T16.4 — naprawa offline i odbiór kopii konsumentów (28.12.2026)
 

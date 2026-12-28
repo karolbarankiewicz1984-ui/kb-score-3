@@ -4,6 +4,11 @@ set -euo pipefail
 umask 077
 ref=${1:?full research commit required}
 [[ "$ref" =~ ^[0-9a-f]{40}$ ]]
+mode=${2:---retained-806}
+case "$mode" in
+    --retained-806|--kickoff-review) ;;
+    *) echo R13_USERLAND_UNKNOWN_MODE >&2; exit 2 ;;
+esac
 repo=$(git rev-parse --show-toplevel)
 source=5a53ee364d81d228243b444db399519e1db5656c
 private="$HOME/KB3/private"
@@ -28,13 +33,18 @@ stage_pins "$ref" <<'KB3_SHA256'
 e6304a35e474b0048e25465494a971e342902e631f9ef7c925854eb1aaf22ff2  data/forward_step17_xg_eight/observed_xg.sqlite
 a244dcf2afb2df3708a77bc420c321a3c9c8ad34fbdfb03ccde066b0b076785c  research/t16/forward_cohort_guard.py
 853eb528e5f69cb06ef9825f5d7d21b91e50fdd80ad8b9634c7697f392a8b25e  research/t16/owner_attestation.py
-c03d88b4185fcf7bf82efece6d0fceb1cb36e41b0f2813b8849478e06ff11071  research/t16/r13_metadata_reconciliation.py
-5967439845c90e534b7bb595f712900df4afe6d2fc876ca032c1a622b3cbeab9  research/t16/r13_retained_sources.py
+1e726e68016096b5c0b5a277fe9779876d32563e5cf4752a009a0a72fe77accc  research/t16/r13_metadata_reconciliation.py
+3f2287fb3bfe06360d94f7ea6836d792548d7dc984bb1ab8d119cdd45338e112  research/t16/r13_retained_sources.py
 6aa6115373028e5c3699c96463b48d0b59b5eeb57155343d35cdf575ca098cc0  research/t16/shifted_kickoff_append.py
 e66148f06120d0e0b5ee1413bf9d242c902ca27a720117d8a37d2ef973506f3c  research/t16/shifted_kickoff_owner_readonly.py
 6d3f285d0c5b1337abf6e91cded8e5cb6b8014472f1af762049641d5b6913c8b  research/t16/userland_cohort_overlap.py
 e7d5718231f462cb1c9f9b8faa4ba7a2ae2d6f12c65f83dfe47918941773a8d4  research/t16/userland_inventory.py
 KB3_SHA256
+if [[ "$mode" == --kickoff-review ]]; then
+    stage_pins "$ref" <<'KB3_SHA256'
+4df903613a7dd8fc719eda707c8fcda756dd52e969cfaf4439ac0c860ebb3553  research/t16/r13_kickoff_review.py
+KB3_SHA256
+fi
 stage_pins "$source" <<'KB3_SHA256'
 549fa0bb45c9fd7041807017c41e2cd1ac64ac0d4f8e33dc070f48382fd05c62  scripts/kb3_eng_pitchapi_pilot.py
 f20a8b714fa3a7de7faee2b046b2d5a6e5438a4e56b3373d6e747e55752f420c  scripts/kb3_p1_historical_eligibility_split.py
@@ -89,6 +99,9 @@ import sys
 if sys.version_info < (3, 11):
     sys.exit("R13_USERLAND_PYTHON_311_REQUIRED")
 sys.path.insert(0, sys.argv[1])
+if sys.argv[3] == "--kickoff-review":
+    from research.t16.r13_kickoff_review import main
+    raise SystemExit(main(["--private-root", sys.argv[2]]))
 from research.t16.r13_metadata_reconciliation import main
 raise SystemExit(main(["--retained-806", "--private-root", sys.argv[2]]))
-' "$stage" "$private"
+' "$stage" "$private" "$mode"
