@@ -1,11 +1,16 @@
 """ID-only R13 reconciliation tests."""
 
 from contextlib import closing
+from datetime import datetime, timezone
+import io
+import json
 from pathlib import Path
+import re
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+import zipfile
 
 from research.t16 import r13_metadata_reconciliation as r13
 
@@ -93,3 +98,94 @@ class R13ReconciliationTests(unittest.TestCase):
             path.write_text('{"split":{}}')
             with self.assertRaisesRegex(ValueError, "R13_A7_COHORT_PIN"):
                 r13.a7_identities(path)
+
+    def test_delta_preserves_each_conflict_and_deduplicates_both_roles(self):
+        gained, lost, missing = [occurrence(f"m_{i:06d}") for i in range(3)]
+        records = [gained, gained | {"role": "SETTLED"}, lost, missing]
+        catalogs = {"A7_R13": [witness(lost)]}
+        before, after = [], []
+        r13.reconcile(records, catalogs, verdicts=before)
+        switched = lost | {"league": "ESP"}
+        sides_clock = lost | {"home_team_id": "t_333333", "kickoff_utc": "2026-12-01T19:00:00Z"}
+        self.assertEqual(r13.add_witnesses(catalogs, "R13_249", [
+            witness(gained), witness(gained), witness(lost), witness(switched),
+            witness(sides_clock), witness(occurrence("m_123456")),
+        ], {r["native_match_id"] for r in records}), 3)
+        r13.reconcile(records, catalogs, compare_leagues=True, verdicts=after)
+        delta = r13.coverage_delta(before, after)
+        self.assertEqual(delta["ALL"], delta["FRA"])
+        self.assertEqual(delta["ALL"]["occurrences"]["newly_confirmed"], 2)
+        self.assertEqual(delta["ALL"]["unique_matches"]["newly_confirmed"], 1)
+        self.assertEqual(delta["ALL"]["unique_matches"]["unresolved"], 2)
+        self.assertEqual(delta["ALL"]["unique_matches"]["lost_to_conflict"], 1)
+        self.assertEqual(delta["ALL"]["unique_matches"]["net_confirmed"], 0)
+        for conflict in ("LEAGUE_CONFLICT", "SIDE_CONFLICT", "KICKOFF_REVIEW"):
+            self.assertEqual(delta["ALL"]["unique_matches"][conflict], 1)
+        self.assertNotIn(gained["native_match_id"], json.dumps(delta))
+
+    def test_retained_export_uses_exact_observation_and_rejects_ambiguity(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            wanted = {"observed_at_utc": r13.BASELINE_OBSERVED_UTC}
+            paths = [root / f"t16-4-inventory-20261228T{hour:02d}2923Z.json" for hour in (15, 16)]
+            for path, body in zip(paths, (wanted, {"observed_at_utc": "later"}), strict=True):
+                path.write_text(json.dumps(body))
+                path.chmod(0o600)
+            self.assertEqual(r13.retained_export(root), wanted)
+            paths[1].write_text(json.dumps(wanted | {"changed": True}))
+            with self.assertRaisesRegex(ValueError, "CHANGED_OR_AMBIGUOUS"):
+                r13.retained_export(root)
+
+    def test_t04_accepts_only_pinned_identity_rows_for_wanted_ids(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "t04.sqlite"
+            row = occurrence("m_111111")
+            with closing(sqlite3.connect(path)) as db:
+                for table in ("finished_fixture_index", "observations"):
+                    db.execute(f"CREATE TABLE {table} (" +
+                               ",".join(r13.retained.T04_COLUMNS) + ", secret)")
+                    for scope, match in (("FRA", "m_111111"), ("ENG", "m_111111"),
+                                         ("ESP", "m_222222")):
+                        db.execute(f"INSERT INTO {table} VALUES (?,?,?,?,?,?)",
+                                   (scope, match, row["home_team_id"], row["away_team_id"],
+                                    row["kickoff_utc"], "forbidden"))
+                db.commit()
+            pin = r13.cohort.hashfile(path)
+            with patch.object(r13.retained, "T04_SHA256", pin):
+                self.assertEqual(r13.t04_identities(path, {"m_111111"}), {witness(row)})
+                self.assertEqual(r13.cohort.hashfile(path), pin)
+                path.write_bytes(b"tampered")
+                with self.assertRaisesRegex(ValueError, "R13_T04_CATALOG_PIN"):
+                    r13.t04_identities(path, {"m_111111"})
+
+    def test_cache_uses_old_and_new_fixture_witnesses_once_and_checks_each_host(self):
+        raw = io.BytesIO()
+        with zipfile.ZipFile(raw, "w") as archive:
+            for day in ("2026-12-20", "2026-12-21"):
+                prefix = f"step17_native_xg_eight/{day}/XG_SOURCE"
+                archive.writestr(prefix + ".enc", day)
+                archive.writestr(prefix + ".manifest.json", "receipt " + day)
+        calls = []
+
+        def restore(cipher, _manifest, _key, **_kwargs):
+            day = cipher.read_text()
+            calls.append(day)
+            games = [{"id": "m_111111", "home_team": {"id": "t_111111"},
+                      "away_team": {"id": "t_222222"}, "time_utc": day + "T18:00:00Z"}]
+            return {"receipts": [{"resource": "pitchapi:step17xg:fixtures:ESP:2026/2027",
+                                  "completed_at_utc": day + "T09:00:00Z",
+                                  "payload": {"matches": games}}]}
+
+        args = ({"m_111111"}, r13.fixture, restore, {},
+                re.compile(r"step17_native_xg_eight/(\d{4}-\d{2}-\d{2})/XG_SOURCE\.enc$"))
+        host = datetime(2026, 12, 22, tzinfo=timezone.utc)
+        rows, skipped = r13.retained.cache_identities(raw.getvalue(), None, host, *args)
+        self.assertEqual((len(rows), skipped, len(calls)), (2, 0, 2))
+        self.assertEqual(r13.retained.cache_identities(raw.getvalue(), None, host, *args), (rows, 2))
+        with self.assertRaisesRegex(ValueError, "R13_CACHE_RECEIPT_AFTER_HOST"):
+            r13.retained.cache_identities(raw.getvalue(), None, host.replace(day=21), *args)
+
+    def test_offline_guard_denies_socket_and_subprocess(self):
+        for event in ("socket.connect", "subprocess.Popen", "os.exec"):
+            with self.assertRaisesRegex(ValueError, "R13_OFFLINE_ONLY"):
+                r13.offline_audit(event, ())

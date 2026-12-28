@@ -2,13 +2,33 @@
 
 **Utworzono: 16.12.2026 (Europe/Warsaw).** Rejestr projektowy, żywy dokument — aktualizować po każdej decyzji, badaniu, zakupie lub wdrożeniu. Nie zastępuje formalnego planu 29 kroków ani [rejestru operacyjnego](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md). Decyzje o nowych modelach pozostają oddzielone od bieżącej eksploatacji.
 
+## T16.4 — odbiór diagnostyki tożsamości R13 w UserLAnd (28.12.2026)
+
+**Odebrano stan 429 potwierdzonych i 377 nierozpoznanych wystąpień.** Dowód pochodzi ze zrzutu terminala właściciela w trybie `RETAINED_OWNER_EXPORT`. Odczyt dotyczy 806 wystąpień i 302 różnych par liga–native ID z zachowanego eksportu obserwacji `2026-12-28T15:29:23.041762+00:00`. Przypięty katalog `A7_R13` zawiera 7329 rekordów.
+
+| Etap | Potwierdzone wystąpienia | Nierozpoznane wystąpienia |
+|---|---:|---:|
+| Początkowy M0-720 | 350 | 456 |
+| Po Step17 | 361 | 445 |
+| Po A7 | 429 | 377 |
+
+| Liga po A7 | Potwierdzone wystąpienia | Nierozpoznane wystąpienia |
+|---|---:|---:|
+| ESP | 291 | 267 |
+| GER | 76 | 48 |
+| ITA | 62 | 62 |
+
+Przyrost względem M0-720 wyniósł 79 wystąpień odpowiadających 29 unikalnym meczom. Nierozpoznanych pozostało 141 unikalnych meczów. Odczyt dotyczy tożsamości. Pełny dowód izolacji odbiorców pozostaje otwarty. Rezerwacje 0, kwalifikacja TRAIN 0/8, niezależne EVAL 0/8.
+
+**Rozszerzenie offline o odebrany #249.** Wcześniejszy odbiór run `50600253522`, artifact `17357665889`, obejmował 173 zweryfikowane mecze (ESP 73, GER 34, ITA 66). Runner przypina oryginalny kod `5a53ee364d81d228243b444db399519e1db5656c` i jego zależności. Weryfikuje zachowany ZIP, zgodność szyfrogramu, plan i raport, a do uzgodnienia bierze ligę, ID meczu, kolejność drużyn i kickoff. 57 powtórzeń A7 z odbioru #249 wchodzi już do źródła bazowego. Dodatkowe źródła to zweryfikowane lokalne kopie cache Step17/R13 i przypięty snapshot T04. Raport pokazuje przyrost, cofnięte potwierdzenia, konflikty i pozostałe braki względem 429/377, w wystąpieniach i unikalnych meczach, ogółem i per liga. Wynik rozszerzonego odczytu pozostaje do odbioru na urządzeniu właściciela. [Zakres i reguły odczytu](KB3_T16_4_REPAIR_OFFLINE_2026-12-28.md#ponowne-uzgodnienie-z-archiwum-249)
+
 ## T16.4 — naprawa offline i odbiór kopii konsumentów (28.12.2026)
 
 **Podpis nowej obserwacji odnotowany. Kwarantanna 3/3.** Właściciel lokalnie uzyskał `OWNER_PUBLIC_OBSERVATION_SIGNED` oraz `OWNER_PUBLIC_OBSERVATION_SIGNATURE_VERIFIED` dla manifestu SHA256 `31ef09271e1d0b7a38743d71b39ddbf335eca7b384d966c4e08f7174d69b1c96`. Dowód przekazany w rozmowie to zrzut terminala właściciela. Zweryfikowano treść przypiętej paczki. Plik podpisu nie był dostępny dla niezależnego replayu. Podpis potwierdza publiczną obserwację w domenie `T16.4/public-result-observation/v1`. Odczytowy preflight przeszedł dla trzech historycznych prognoz, receipts i proof. Zapis badawczy blokują brak 3 oryginałów `.capture`, odrębnego `owner-review.json` i zmiana bloba ledgera na aktualnym `main` względem przypiętego snapshotu. Przyrost rozliczeń badawczych i produkcyjnych 0. [Dowody i blokady](KB3_T16_4_REPAIR_OFFLINE_2026-12-28.md#trzy-historyczne-rozliczenia)
 
 **313 PASS, 52 pominięte, 0 końcowych niepowodzeń.** Przetestowano 65 punktów rzeczywistych kopii M0, post-fit, Step17, P1, V3-R, #201, P0, R13 i badań rynków w izolacji Linux z syntetycznymi danymi. Odbiór objął odmowę przed pobraniem, freeze i odczytem, aliasy, poprzedników, eksporty, cache, kopie SQLite oraz HOLDOUT50 i ENG TEST. Kod i testy w `e8088538d98140db48c01fa30efce66897a4c654`. Pozostał odbiór kompletnych przepływów i rzeczywistych uprawnień, w tym dowód rozłączności utrzymanych w ruchu P0/R13. [Odbiór i testy](KB3_T16_4_REPAIR_OFFLINE_2026-12-28.md)
 
-**R13: odczyt właściciela oczekuje.** Diagnostyka wykorzystuje wyłącznie istniejące przypięte tożsamości M0-720 i Step17 z opcjonalnym przypiętym A7. Potwierdzenie ID spoza M0 stanowi osobną kategorię. Pozostałe braki i konflikty są jawne. Wymagany jest odczyt lokalny dla rozstrzygnięcia liczby dopasowań do 456 wystąpień. Przeglądu 28 kandydatów nie powtórzono i nie naliczono ich ponownie. [Polecenie i zakres](KB3_T16_4_REPAIR_OFFLINE_2026-12-28.md#diagnostyka-456-wystąpień-r13)
+**R13: odczyt właściciela odebrano w sekcji powyżej.** Diagnostyka bazowa korzystała z przypiętych tożsamości M0-720, Step17 i A7. Potwierdzenie ID spoza M0 stanowi osobną kategorię. Pozostałe braki i konflikty są jawne. Przeglądu 28 kandydatów nie powtórzono i nie naliczono ich ponownie. [Diagnostyka bazowa](KB3_T16_4_REPAIR_OFFLINE_2026-12-28.md#diagnostyka-456-wystąpień-r13)
 
 **0 rezerwacji, TRAIN 0/8, niezależne EVAL 0/8.** Procedura przyszłych prób obejmuje BEL, ESP, FRA, GER, ITA, NED, POL i TUR, z rozłącznością od momentu przed konkurencyjnym freeze, co najmniej 80 TRAIN i 20 na klasę 1/X/2, późniejszą osobną próbą 100 par EVAL i co najmniej siedmioma tygodniami ISO w każdej lidze. Brak gotowości do kalibracji. Wykonano 0 zapytań do sportowego API, 0 uruchomień lub ponowień workflow, 0 treningów, promocji i zmian produkcyjnych. [Procedura przyszłego naboru](KB3_T16_4_REPAIR_OFFLINE_2026-12-28.md#pozyskiwanie-przyszłych-rozłącznych-prób)
 
