@@ -2,6 +2,15 @@
 
 **Utworzono: 16.12.2026 (Europe/Warsaw).** Rejestr projektowy, żywy dokument — aktualizować po każdej decyzji, badaniu, zakupie lub wdrożeniu. Nie zastępuje formalnego planu 29 kroków ani [rejestru operacyjnego](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md). Decyzje o nowych modelach pozostają oddzielone od bieżącej eksploatacji.
 
+## T16.4 — uwierzytelniony odbiór i bramka izolacji (28.12.2026, Europe/Warsaw)
+
+**3/3 zachowanych dowodów zgodnych; oczekuje lokalny podpis właściciela. TRAIN 0/8, niezależne EVAL 0/8, 0 rezerwacji.** [Projekt, polecenia i dowody testów](KB3_T16_4_OWNER_APPROVAL_AND_ADMISSION_2026-12-28.md). Kod `8fdba40bc35d3b67d631e0f40b759f331b3c1324` powstał na gałęzi `research/t16-4-append-only` od `bdb08aa4d5e17e39181b899b9b7e0cdcb7a921a7`.
+
+- Pakiet wynikowy V2 wymaga podpisu RSA-PSS/SHA-256 sprawdzanego za pomocą przypiętego klucza publicznego właściciela, zgodnego z pięcioma manifestami źródłowymi. Odczyt sprawdza treść trzech dowodów, w tym wynik, strony, rozgrywki, termin, okres, finalny status i czas obserwacji. Niepodpisany poprzedni draft odrzucony. Prywatny klucz, podpis i trzy wyniki są przeznaczone do lokalnej obsługi.
+- Dodano bramkę przyszłego strumienia TRAIN80/EVAL100 dla ośmiu lig. Warunki obejmują ciągłość list rezerwacji publikowanych przed cutoffem, kompletność inwentarzy, aktualny pin, ochronę FIT100/HOLDOUT50/ENG TEST, chronologię freeze i blokowanie kolizji po kanonicznym meczu przed odczytem etykiety. Samo działanie bramki w testach nie potwierdza izolacji u obecnych odbiorców. Nie podłączono jej do istniejących ścieżek P0/R13 ani do produkcji.
+- Przygotowano odczyt ID dla P0 i R13 w UserLAnd, z oznaczeniem braków, zgodnych tożsamości i zmian kickoffu. P0 korzysta z transakcji odczytowej SQLite, R13 z porównania metadanych plików, bez przejmowania blokady pętli. Rzeczywiste prywatne inwentarze pozostają do lokalnego odczytu.
+- **217/217 lokalnych testów PASS** oraz self-test HOLDOUT50 i kompilacja T16. Trzy rzeczywiste dowody sprawdzone offline z kopii źródeł. Syntetyczny odbiór odrzucił podmienione i niepełne dane, fałszywy podpis i zegar. Syntetyczne EVAL przeszło przy 100 parach w 7 tygodniach ISO, 99 par odrzucono. 0 zapytań do sport API, uruchomień/ponowień workflow, rzeczywistych rozliczeń, treningu i promocji. Następne czynności właściciela to lokalny odbiór i odczyt prywatnych inwentarzy. Aktywacja przyszłego strumienia wymaga wcześniej udowodnionej izolacji.
+
 ## T16.4 — preflight rozliczeń, kolizje TRAIN i odczyt runów (28.12.2026, Europe/Warsaw)
 
 **FRA/POL preflight 3/3, kwarantanna nadal aktywna. TRAIN 0/8, niezależne EVAL 0/8.** Podstawa `16ed5b7420d7da826b2a0f63fb3428d9b580a8fc`. [Procedura i szczegóły audytu](KB3_T16_4_APPEND_ONLY_AND_ISOLATION_2026-12-28.md), [dowody SHA/clock FRA–POL](../data/audits/KB3_T16_4_SHIFTED_OFFLINE_PREFLIGHT_2026-12-28.json), [audyt identyfikatorów 28 próbek](../data/audits/KB3_T16_4_COHORT_CONFLICT_REVIEW_2026-12-28.json).
