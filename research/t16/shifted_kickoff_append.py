@@ -5,12 +5,17 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import sqlite3
 import sys
+import tempfile
+
+from cryptography.hazmat.primitives import serialization
 
 from research.t16 import forward_cohort_guard as cohort
+from research.t16 import owner_attestation as attestation
 from research.t16 import shifted_kickoff_owner_readonly as owner
 from scripts.kb3_settle_snapshot import DB_PATH, HOST_PROOF_EVENT_PATTERNS, MAIN, blob, git
 
@@ -21,13 +26,23 @@ REVIEW = Path("data/audits/KB3_SHIFTED_KICKOFF_OWNER_OFFICIAL_REVIEW_2026-12-28.
 REVIEW_GIT_BLOB = "b2956fd5a59b4248d0957662dddef8687538b3fe"
 CROSSCHECK = Path("data/audits/KB3_SHIFTED_KICKOFF_EXTERNAL_CROSSCHECK_2026-11-24.json")
 CROSSCHECK_GIT_BLOB = "a40484caa0c93455b9ca916c30e8af8ed0a060e1"
+CAPTURE_INDEX = Path("data/audits/KB3_T16_4_SHIFTED_OFFLINE_PREFLIGHT_2026-12-28.json")
+CAPTURE_INDEX_SHA256 = "6f367be05c222a25ef195449c70fbf5eb59ccfd25ea3be7ac069139f3ce7bbec"
+REPLAY_SNAPSHOT_SHA256 = "7338dcde5134bce1fe83657be4417db02efcfa8c510015e4cf98a1ee5c1f08e0"
+REPLAY_SNAPSHOT_UTC = "2026-12-28T02:23:07Z"
 CASES = {"m_1ronn6", "m_264TKg", "m_4dpQ5H"}
 COMPETITION = {"FRA": "Ligue 1", "POL": "Ekstraklasa"}
 RESULT_SOURCE = {
     "FRA": "https://ligue1.com/en/articles/l1_article_6054-j10-les-enseignements-du-week-end-ligue-1-2026-2027",
     "POL": "https://ekstraklasa.org/mecz/3141ed0a-7da2-482a-8126-065afd29c91d/radomiak-radom-wisla-krakow/relacja/",
 }
-SCHEMA = "KB3_T16_4_SHIFTED_OFFICIAL_REVIEW_V1"
+SCHEMA = "KB3_T16_4_SHIFTED_OFFICIAL_REVIEW_V2"
+SIGNATURE_DOMAIN = "T16.4/shifted-official-review/v2"
+DESTINATION = "RESEARCH_JOURNAL_ONLY_EXCLUDED_FROM_TRAIN_EVAL"
+CAPTURE_METHOD = "PUBLIC_WEB_TOOL_RENDERED_EXTRACT_NORMALIZED_FACTS"
+CAPTURE_FIELDS = ("source_url", "native_match_id", "competition", "provider_teams_by_side", "kickoff_utc",
+                  "score_home", "score_away", "period", "result_status", "capture_started_at_utc",
+                  "observed_at_utc", "source_published_at_utc")
 JOURNAL_SUFFIX = ".t16-4-research.sqlite"
 JOURNAL_DDL = (
     """CREATE TABLE research_settlement (
@@ -58,17 +73,40 @@ def read_pinned_json(path, expected_blob):
     return json.loads(raw)
 
 
-def unique_json_fields(pairs):
-    fields = dict(pairs)
-    need(len(fields) == len(pairs), "REVIEW_PACKET_DUPLICATE_FIELD")
-    return fields
-
-
 def pinned_review(root):
     review = read_pinned_json(root / REVIEW, REVIEW_GIT_BLOB)
     need(review["source_plan_sha256"] == owner.PIN and review["approval_for_write"] is False,
          "OFFICIAL_REVIEW_SCOPE")
     return {r["native_match_id"]: r for r in review["cases"] if r["native_match_id"] in CASES}
+
+
+def capture_index(root):
+    raw = (root / CAPTURE_INDEX).read_bytes()
+    need(hashlib.sha256(raw).hexdigest() == CAPTURE_INDEX_SHA256, "CAPTURE_INDEX_PIN")
+    entries = attestation.read_json(raw)["cases"]
+    need(set(entries) == CASES, "CAPTURE_INDEX_CASES")
+    return entries
+
+
+def source_capture(directory, native, index):
+    entry = index[native]
+    pin = entry["normalized_public_capture_sha256"]
+    need(cohort.digest(pin), "RESULT_CONTENT_PIN")
+    path = directory / f"{pin}.capture"
+    need(path.is_file() and not path.is_symlink(), "RESULT_CONTENT_MISSING")
+    with path.open("rb") as source:
+        raw = source.read(16385)
+    need(0 < len(raw) <= 16384 and hashlib.sha256(raw).hexdigest() == pin, "RESULT_CONTENT_PIN")
+    capture = attestation.read_json(raw)
+    need(type(capture) is dict and set(capture) == {*CAPTURE_FIELDS, "method"}
+         and capture["method"] == CAPTURE_METHOD, "RESULT_CONTENT_SCHEMA")
+    need(capture["native_match_id"] == native and capture["source_url"] == entry["official_result_source"],
+         "RESULT_CONTENT_IDENTITY")
+    need(all(capture[k] == entry[k] for k in ("capture_started_at_utc", "observed_at_utc"))
+         and capture["source_published_at_utc"] is None, "RESULT_CONTENT_CLOCK")
+    need(all(type(capture[k]) is int and 0 <= capture[k] <= 30
+             for k in ("score_home", "score_away")), "RESULT_CONTENT_SCORE")
+    return {k: capture[k] for k in CAPTURE_FIELDS} | {"content_sha256": pin}
 
 
 def preflight(root, snapshot, snapshot_sha, snapshot_as_of):
@@ -129,26 +167,29 @@ def preflight(root, snapshot, snapshot_sha, snapshot_as_of):
     return plan, manifests, official, ready
 
 
-def verified_events(packet_path, packet_sha, snapshot_sha, snapshot_as_of, official, cases,
-                    mapping, crosscheck, now):
-    """Bind the owner-reviewed packet to the actual archived excerpts and source scope."""
-    raw = packet_path.read_bytes()
-    need(cohort.digest(packet_sha) and hashlib.sha256(raw).hexdigest() == packet_sha, "REVIEW_PACKET_SHA256")
-    packet = json.loads(raw, object_pairs_hook=unique_json_fields)
+def validate_review(packet, capture_dir, index, snapshot_sha, snapshot_as_of, official, cases,
+                    crosscheck, now):
+    """Bind authenticated facts to the exact archived captures and native cases."""
     reviewed = utc(packet["reviewed_at_utc"])
     need(packet["schema"] == SCHEMA and packet["source_plan_sha256"] == owner.PIN
          and packet["snapshot_sha256"] == snapshot_sha
          and utc(packet["snapshot_as_of_utc"]) == utc(snapshot_as_of)
-         and utc(snapshot_as_of) <= reviewed <= now and packet["reviewer"].strip(), "REVIEW_PACKET_SCOPE")
+         and utc(snapshot_as_of) <= reviewed <= now
+         and packet["reviewer"] == "KB3_PINNED_OWNER_KEY", "REVIEW_PACKET_SCOPE")
     need(packet["eng_test_scope"] == "ENG_ONLY_IDENTITY_CHECKED"
-         and packet["destination"] == "RESEARCH_JOURNAL_ONLY_EXCLUDED_FROM_TRAIN_EVAL",
+         and packet["destination"] == DESTINATION,
          "REVIEW_PACKET_PROTECTED_SCOPE")
     results = {r["native_match_id"]: r for r in packet["results"]}
     need(set(results) == set(cases) and len(results) == len(packet["results"]), "REVIEW_RESULT_CASES")
+    mapping = packet["native_mapping"]
     mapped = {r["native_match_id"]: r for r in mapping}
+    need(set(mapped) == set(cases) and len(mapped) == len(mapping), "REVIEW_NATIVE_MAPPING_CASES")
     events = []
     for native, case in sorted(cases.items()):
         r, m, ref = results[native], mapped[native], official[native]
+        capture = source_capture(capture_dir, native, index)
+        need(all(type(r[k]) is type(value) and r[k] == value for k, value in capture.items()),
+             "RESULT_CONTENT_PACKET_MISMATCH")
         league = case["league"]
         teams = {"home": ref["owner_reported_home_name"], "away": ref["owner_reported_away_name"]}
         need(m["league"] == league and m["original_and_revised_identity_verified"] is True
@@ -162,26 +203,65 @@ def verified_events(packet_path, packet_sha, snapshot_sha, snapshot_as_of, offic
              and r["consumer_overlap_review"].strip(), "RESULT_SOURCE_OR_STATUS")
         started, observed = utc(r["capture_started_at_utc"]), utc(r["observed_at_utc"])
         need(utc(case["maturity_utc"]) <= started <= observed <= reviewed, "RESULT_OBSERVATION_CLOCK")
-        if r.get("source_published_at_utc") is not None:
-            need(utc(case["provider_revised_kickoff_utc"]) < utc(r["source_published_at_utc"]) <= observed,
-                 "RESULT_PUBLICATION_CLOCK")
-        content_sha = r["content_sha256"]
-        need(cohort.digest(content_sha), "RESULT_CONTENT_PIN")
-        content_path = packet_path.parent / f"{content_sha}.capture"
-        need(content_path.is_file() and not content_path.is_symlink() and content_path.stat().st_size > 0
-             and cohort.hashfile(content_path) == content_sha, "RESULT_CONTENT_PIN")
         home, away = r["score_home"], r["score_away"]
-        need(all(type(n) is int and 0 <= n <= 30 for n in (home, away)), "RESULT_SCORE")
         need({"home": home, "away": away} == crosscheck[native], "HISTORICAL_RESULT_CONFLICT")
         outcome = "1" if home > away else "2" if home < away else "X"
         events.append({**case, "source": "PitchAPI", "season": cohort.SEASON, "market": "1X2_90MIN",
-                       "outcome": outcome, "result_receipt": r, "review_packet_sha256": packet_sha,
+                       "outcome": outcome, "result_receipt": r, "review_packet_sha256": owner.sha(packet),
                        "reviewed_at_utc": packet["reviewed_at_utc"], "snapshot_sha256": snapshot_sha,
                        "snapshot_as_of_utc": snapshot_as_of, "source_plan_sha256": owner.PIN,
                        "official_review_git_blob": REVIEW_GIT_BLOB,
                        "historical_crosscheck_git_blob": CROSSCHECK_GIT_BLOB, "eligible_for_train_eval": False,
                        "production_approved": False})
     return events
+
+
+def verified_events(envelope, public, capture_dir, index, snapshot_sha, snapshot_as_of,
+                    official, cases, crosscheck, now):
+    packet = attestation.verify(envelope, SIGNATURE_DOMAIN, public)
+    events = validate_review(packet, capture_dir, index, snapshot_sha, snapshot_as_of,
+                             official, cases, crosscheck, now)
+    # Pin approvals by canonical signed payload, so re-signing with random PSS salt
+    # does not create a different settlement for the same reviewed evidence.
+    return [{**event, "owner_signer_sha256": attestation.fingerprint(public)} for event in events]
+
+
+def write_private_approval(path, envelope):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as receipt:
+        tmp = Path(receipt.name)
+        try:
+            receipt.write(owner.canon(envelope) + b"\n")
+            receipt.flush()
+            os.fsync(receipt.fileno())
+            os.link(tmp, path)
+        finally:
+            tmp.unlink()
+
+
+def build_owner_review(capture_dir, index, snapshot_sha, snapshot_as_of, cases, mapping, reviewed):
+    results = []
+    for native, case in sorted(cases.items()):
+        capture = source_capture(capture_dir, native, index)
+        results.append({**capture, "forecast_id": case["forecast_id"],
+                        "administrative_override_check": "NO_SUPERSEDING_DECISION_FOUND",
+                        "consumer_overlap_review": "Previous public review; excluded from independent TRAIN/EVAL."})
+    return {"schema": SCHEMA, "source_plan_sha256": owner.PIN, "snapshot_sha256": snapshot_sha,
+            "snapshot_as_of_utc": snapshot_as_of, "reviewed_at_utc": reviewed.isoformat(),
+            "reviewer": "KB3_PINNED_OWNER_KEY", "eng_test_scope": "ENG_ONLY_IDENTITY_CHECKED",
+            "destination": DESTINATION, "native_mapping": mapping, "results": results}
+
+
+def confirm_review(results):
+    need(sys.stdin.isatty() and sys.stderr.isatty(), "OWNER_INTERACTIVE_CONFIRMATION_REQUIRED")
+    for row in results:
+        teams = row["provider_teams_by_side"]
+        print(f'{row["native_match_id"]} {row["competition"]}: {teams["home"]} – {teams["away"]} '
+              f'{row["score_home"]}:{row["score_away"]}, kickoff {row["kickoff_utc"]}, '
+              f'odczyt {row["observed_at_utc"]}', file=sys.stderr)
+        print(row["source_url"], file=sys.stderr)
+    print("Jeżeli zweryfikowałeś wyniki regulaminowe i brak decyzji zmieniającej rezultat, "
+          "wpisz ZATWIERDZAM T16.4 WYŁĄCZNIE BADAWCZO", file=sys.stderr, flush=True)
+    need(input().strip() == "ZATWIERDZAM T16.4 WYŁĄCZNIE BADAWCZO", "OWNER_NOT_CONFIRMED")
 
 
 def append_research(journal, events, now):
@@ -224,32 +304,62 @@ def append_research(journal, events, now):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--db", type=Path, required=True, help="Verified M0 snapshot copy")
-    parser.add_argument("--db-sha256", required=True)
-    parser.add_argument("--snapshot-as-of", required=True)
-    parser.add_argument("--owner-key", type=Path, help="Only on the owner's machine")
-    parser.add_argument("--review-packet", type=Path)
-    parser.add_argument("--review-packet-sha256", help="Independently authenticated packet byte hash")
+    parser.add_argument("--db", type=Path, default=ROOT / DB_PATH, help="Verified M0 snapshot copy")
+    parser.add_argument("--db-sha256", default=REPLAY_SNAPSHOT_SHA256)
+    parser.add_argument("--snapshot-as-of", default=REPLAY_SNAPSHOT_UTC)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--approve-review-dir", type=Path, help="Local directory with pinned captures")
+    action.add_argument("--review-packet", type=Path, help="Verify a signed owner-review.json")
+    keys = parser.add_mutually_exclusive_group()
+    keys.add_argument("--owner-key", type=Path, help="Only on the owner's machine")
+    keys.add_argument("--key-directory", type=Path, help="Search an explicit private directory for the owner key")
     parser.add_argument("--stage-research-journal", type=Path)
     parser.add_argument("--current-main-revision", help="Required with staging; freshly fetched main SHA")
     args = parser.parse_args(argv)
     try:
         plan, manifests, official, cases = preflight(ROOT, args.db, args.db_sha256, args.snapshot_as_of)
-        credentials = (args.owner_key, args.review_packet, args.review_packet_sha256)
-        if not any(credentials) and not args.stage_research_journal and not args.current_main_revision:
+        if not any((args.approve_review_dir, args.review_packet, args.stage_research_journal,
+                    args.current_main_revision, args.owner_key, args.key_directory)):
             print(json.dumps({"status": "PREFLIGHT_ONLY", "cases": cases,
                               "remaining": ["LOCAL_NATIVE_MAPPING", "AUTHENTICATED_OFFICIAL_REVIEW"],
                               "production_writes": 0}, sort_keys=True))
             return 0
-        need(all(credentials), "OWNER_KEY_AND_AUTHENTICATED_PACKET_REQUIRED")
-        fingerprint = next(iter(manifests.values()))["recipient_fingerprint_sha256"]
-        need(owner.key_fingerprint(args.owner_key) == fingerprint, "OWNER_KEY_FINGERPRINT_MISMATCH")
-        mapping = owner.review(plan, ROOT, args.owner_key)
+        need(args.approve_review_dir or args.review_packet, "SIGNED_OWNER_PACKET_REQUIRED")
+        public = attestation.trusted_key(ROOT)
+        need(attestation.fingerprint(public) == next(iter(manifests.values()))["recipient_fingerprint_sha256"],
+             "OWNER_ANCHOR_SOURCE_MISMATCH")
+        index = capture_index(ROOT)
         earlier = read_pinned_json(ROOT / CROSSCHECK, CROSSCHECK_GIT_BLOB)
         crosscheck = {r["native_match_id"]: r["external_candidate_final_score_90min"] for r in earlier["entries"]}
         now = datetime.now(timezone.utc)
-        events = verified_events(args.review_packet, args.review_packet_sha256, args.db_sha256,
-                                 args.snapshot_as_of, official, cases, mapping, crosscheck, now)
+        if args.approve_review_dir:
+            need(not args.stage_research_journal and not args.current_main_revision, "APPROVAL_MUST_BE_READ_ONLY")
+            directory = args.approve_review_dir.resolve(strict=True)
+            need(not directory.is_relative_to(ROOT.resolve()), "OWNER_REVIEW_DIRECTORY_MUST_BE_PRIVATE")
+            path = directory / "owner-review.json"
+            if not path.exists():
+                need(args.owner_key or args.key_directory, "OWNER_LOCAL_KEY_REQUIRED")
+                key = args.owner_key or owner.find_local_key(args.key_directory, attestation.fingerprint(public))
+                need(owner.key_fingerprint(key) == attestation.fingerprint(public), "OWNER_KEY_FINGERPRINT_MISMATCH")
+                mapping = [r for r in owner.review(plan, ROOT, key) if r["native_match_id"] in cases]
+                packet = build_owner_review(directory, index, args.db_sha256, args.snapshot_as_of, cases, mapping, now)
+                validate_review(packet, directory, index, args.db_sha256,
+                                args.snapshot_as_of, official, cases, crosscheck, now)
+                confirm_review(packet["results"])
+                now = datetime.now(timezone.utc)
+                packet["reviewed_at_utc"] = now.isoformat()
+                private = serialization.load_pem_private_key(key.read_bytes(), password=None)
+                envelope = attestation.sign(packet, SIGNATURE_DOMAIN, private, public)
+                verified_events(envelope, public, directory, index, args.db_sha256,
+                                args.snapshot_as_of, official, cases, crosscheck, now)
+                write_private_approval(path, envelope)
+        else:
+            need(not args.owner_key and not args.key_directory, "VERIFICATION_USES_PUBLIC_KEY_ONLY")
+            path = args.review_packet
+        need(path.is_file() and not path.is_symlink(), "SIGNED_OWNER_PACKET_REQUIRED")
+        envelope = attestation.read_json(path.read_bytes())
+        events = verified_events(envelope, public, path.parent, index, args.db_sha256,
+                                 args.snapshot_as_of, official, cases, crosscheck, now)
         added = 0
         if args.stage_research_journal:
             need(args.stage_research_journal.resolve() != args.db.resolve()
@@ -259,7 +369,7 @@ def main(argv=None):
         print(json.dumps({"status": "RESEARCH_REVIEW_PASS", "event_sha256": [owner.sha(e) for e in events],
                           "research_appends": added, "production_writes": 0}, sort_keys=True))
         return 0
-    except (ValueError, KeyError, TypeError, AttributeError, OSError, sqlite3.Error) as error:
+    except (ValueError, KeyError, TypeError, AttributeError, EOFError, OSError, sqlite3.Error) as error:
         # Exceptions from input parsing can quote paths, scores, or key bytes.
         message = str(error)
         code = message if message.isascii() and message.replace("_", "").isupper() \

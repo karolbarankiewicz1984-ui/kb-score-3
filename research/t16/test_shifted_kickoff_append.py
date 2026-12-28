@@ -13,6 +13,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+
 from research.t16 import shifted_kickoff_append as append
 
 
@@ -22,26 +25,29 @@ NOW = datetime(2026, 12, 28, 10, tzinfo=timezone.utc)
 
 
 class ShiftedSettlementTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.key = rsa.generate_private_key(public_exponent=65537, key_size=3072)
+        cls.public = cls.key.public_key()
+
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.packet_path = self.root / "review.json"
+        self.packet_path = self.root / "owner-review.json"
         self.journal = self.root / "test.t16-4-research.sqlite"
-        content = b"Synthetic official lookup: Home and Away played, 3:2."
-        content_pin = hashlib.sha256(content).hexdigest()
-        (self.root / (content_pin + ".capture")).write_bytes(content)
         self.db = self.root / "source.sqlite"
         self.db.write_bytes(b"synthetic immutable snapshot")
         self.db_pin = append.cohort.hashfile(self.db)
         self.official, self.cases, self.mapping, self.crosscheck = {}, {}, [], {}
+        self.index = {}
         self.packet = {
-            "schema": append.SCHEMA, "reviewer": "Synthetic reviewer",
+            "schema": append.SCHEMA, "reviewer": "KB3_PINNED_OWNER_KEY",
             "source_plan_sha256": append.owner.PIN,
             "snapshot_sha256": self.db_pin, "snapshot_as_of_utc": SNAPSHOT,
             "reviewed_at_utc": OBSERVED, "eng_test_scope": "ENG_ONLY_IDENTITY_CHECKED",
             "destination": "RESEARCH_JOURNAL_ONLY_EXCLUDED_FROM_TRAIN_EVAL",
-            "results": [],
+            "results": [], "native_mapping": self.mapping,
         }
         for i, native in enumerate(sorted(append.CASES), 1):
             league = "POL" if i == 3 else "FRA"
@@ -56,63 +62,123 @@ class ShiftedSettlementTests(unittest.TestCase):
                                  "original_and_revised_identity_verified": True,
                                  "league": league, "revised_kickoff_utc": kickoff})
             self.crosscheck[native] = {"home": 3, "away": 2}
-            self.packet["results"].append({
-                "native_match_id": native, "forecast_id": fid, "provider_teams_by_side": teams,
+            capture = {
+                "native_match_id": native, "provider_teams_by_side": teams,
                 "competition": append.COMPETITION[league], "kickoff_utc": kickoff,
-                "content_sha256": content_pin, "source_url": append.RESULT_SOURCE[league],
+                "source_url": append.RESULT_SOURCE[league],
                 "period": "REGULATION_90_PLUS_STOPPAGE", "result_status": "PLAYED_FINAL",
+                "capture_started_at_utc": "2026-12-28T09:47:14Z", "observed_at_utc": OBSERVED,
+                "score_home": 3, "score_away": 2, "source_published_at_utc": None,
+            }
+            raw = append.owner.canon({**capture, "method": append.CAPTURE_METHOD})
+            content_pin = hashlib.sha256(raw).hexdigest()
+            (self.root / (content_pin + ".capture")).write_bytes(raw)
+            self.index[native] = {
+                "normalized_public_capture_sha256": content_pin, "official_result_source": capture["source_url"],
+                "capture_started_at_utc": capture["capture_started_at_utc"], "observed_at_utc": OBSERVED,
+            }
+            self.packet["results"].append({
+                **capture, "forecast_id": fid, "content_sha256": content_pin,
                 "administrative_override_check": "NO_SUPERSEDING_DECISION_FOUND",
                 "consumer_overlap_review": "Existing result review only; excluded from new research cohorts.",
-                "capture_started_at_utc": "2026-12-28T09:47:14Z", "observed_at_utc": OBSERVED,
-                "score_home": 3, "score_away": 2,
             })
 
-    def packet_pin(self, packet):
-        raw = json.dumps(packet).encode()
-        self.packet_path.write_bytes(raw)
-        return hashlib.sha256(raw).hexdigest()
+    def signed(self, packet=None, domain=append.SIGNATURE_DOMAIN, key=None):
+        key = key or self.key
+        return append.attestation.sign(packet or self.packet, domain, key, key.public_key())
 
-    def events(self, packet=None, *, pin=None):
-        actual = self.packet_pin(self.packet if packet is None else packet)
+    def events(self, packet=None, *, envelope=None):
         return append.verified_events(
-            self.packet_path, pin if pin is not None else actual, self.db_pin, SNAPSHOT,
-            self.official, self.cases, self.mapping, self.crosscheck, NOW,
+            envelope if envelope is not None else self.signed(packet), self.public,
+            self.root, self.index, self.db_pin, SNAPSHOT, self.official, self.cases, self.crosscheck, NOW,
         )
 
-    def test_bad_packet_hash_and_capture_bytes_block(self):
-        with self.assertRaisesRegex(ValueError, "REVIEW_PACKET_SHA256"):
-            self.events(pin="0"*64)
+    def test_modified_capture_bytes_block(self):
         capture = next(self.root.glob("*.capture"))
         capture.write_bytes(b"changed")
         with self.assertRaisesRegex(ValueError, "RESULT_CONTENT_PIN"):
             self.events()
 
+    def test_self_hash_other_key_and_wrong_domain_cannot_authorize(self):
+        fake_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        for envelope in ({"sha256": append.owner.sha(self.packet), "payload": self.packet},
+                         self.signed(key=fake_key)):
+            with self.assertRaisesRegex(ValueError, "OWNER_APPROVAL_REQUIRED"):
+                self.events(envelope=envelope)
+        with self.assertRaisesRegex(ValueError, "OWNER_SIGNATURE_INVALID"):
+            self.events(envelope=self.signed(domain="OTHER"))
+        fake = self.signed(key=fake_key)
+        fake["signer_sha256"] = append.attestation.fingerprint(self.public)
+        with self.assertRaisesRegex(ValueError, "OWNER_SIGNATURE_INVALID"):
+            self.events(envelope=fake)
+
+    def test_substituting_a_packet_field_invalidates_owner_signature(self):
+        envelope = deepcopy(self.signed())
+        envelope["payload"]["results"][0]["score_away"] += 1
+        with self.assertRaisesRegex(ValueError, "OWNER_SIGNATURE_INVALID"):
+            self.events(envelope=envelope)
+
+    def test_missing_and_crossed_captures_fail_closed(self):
+        swapped = deepcopy(self.packet)
+        swapped["results"][0]["content_sha256"] = swapped["results"][1]["content_sha256"]
+        with self.assertRaisesRegex(ValueError, "RESULT_CONTENT_PACKET_MISMATCH"):
+            self.events(swapped)
+        next(self.root.glob("*.capture")).unlink()
+        with self.assertRaisesRegex(ValueError, "RESULT_CONTENT_MISSING"):
+            self.events()
+
+    def test_capture_schema_requires_all_fields_even_when_hash_matches_index(self):
+        native = self.packet["results"][0]["native_match_id"]
+        old = self.index[native]["normalized_public_capture_sha256"]
+        capture = json.loads((self.root / f"{old}.capture").read_bytes())
+        del capture["source_published_at_utc"]
+        raw = append.owner.canon(capture)
+        new = hashlib.sha256(raw).hexdigest()
+        (self.root / f"{new}.capture").write_bytes(raw)
+        self.index[native]["normalized_public_capture_sha256"] = new
+        with self.assertRaisesRegex(ValueError, "RESULT_CONTENT_SCHEMA"):
+            self.events()
+
+    def test_repository_trust_anchor_rejects_substituted_public_key(self):
+        path = self.root / append.attestation.OWNER_PUBLIC
+        path.parent.mkdir()
+        path.write_bytes(self.public.public_bytes(serialization.Encoding.PEM,
+                                                  serialization.PublicFormat.SubjectPublicKeyInfo))
+        with self.assertRaisesRegex(ValueError, "OWNER_TRUST_ANCHOR_MISMATCH"):
+            append.attestation.trusted_key(self.root)
+
     def test_packet_rejects_duplicate_fields(self):
         body = json.dumps(self.packet).replace('{"schema":', '{"schema":"ambiguous","schema":', 1).encode()
-        self.packet_path.write_bytes(body)
-        with self.assertRaisesRegex(ValueError, "REVIEW_PACKET_DUPLICATE_FIELD"):
-            append.verified_events(
-                self.packet_path, hashlib.sha256(body).hexdigest(), self.db_pin, SNAPSHOT,
-                self.official, self.cases, self.mapping, self.crosscheck, NOW,
-            )
+        with self.assertRaisesRegex(ValueError, "JSON_DUPLICATE_FIELD"):
+            append.attestation.read_json(body)
 
     def test_failed_checks_block_whole_packet(self):
         for field, value, error in (
-            ("score_home", 4, "HISTORICAL_RESULT_CONFLICT"),
-            ("score_home", True, "RESULT_SCORE"),
-            ("period", "EXTRA_TIME", "RESULT_SOURCE_OR_STATUS"),
+            ("score_home", 4, "RESULT_CONTENT_PACKET_MISMATCH"),
+            ("score_home", True, "RESULT_CONTENT_PACKET_MISMATCH"),
+            ("period", "EXTRA_TIME", "RESULT_CONTENT_PACKET_MISMATCH"),
             ("administrative_override_check", "OVERRIDE_FOUND", "RESULT_SOURCE_OR_STATUS"),
-            ("provider_teams_by_side", {"home": "Away", "away": "Home"}, "RESULT_IDENTITY"),
-            ("source_url", "https://invalid.example", "RESULT_SOURCE_OR_STATUS"),
-            ("capture_started_at_utc", "2026-11-07T20:59:59Z", "RESULT_OBSERVATION_CLOCK"),
-            ("observed_at_utc", "2026-12-28T09:47:16Z", "RESULT_OBSERVATION_CLOCK"),
-            ("source_published_at_utc", "2026-11-07T17:59:59Z", "RESULT_PUBLICATION_CLOCK"),
+            ("provider_teams_by_side", {"home": "Away", "away": "Home"}, "RESULT_CONTENT_PACKET_MISMATCH"),
+            ("source_url", "https://invalid.example", "RESULT_CONTENT_PACKET_MISMATCH"),
+            ("capture_started_at_utc", "2026-11-07T20:59:59Z", "RESULT_CONTENT_PACKET_MISMATCH"),
+            ("observed_at_utc", "2026-12-28T09:47:16Z", "RESULT_CONTENT_PACKET_MISMATCH"),
+            ("source_published_at_utc", "2026-11-07T17:59:59Z", "RESULT_CONTENT_PACKET_MISMATCH"),
         ):
             packet = deepcopy(self.packet)
             packet["results"][2][field] = value
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, error):
                 self.events(packet)
         self.assertFalse(self.journal.exists())
+
+    def test_observation_after_review_or_before_maturity_is_rejected(self):
+        packet = deepcopy(self.packet)
+        packet["reviewed_at_utc"] = "2026-12-28T09:47:14Z"
+        with self.assertRaisesRegex(ValueError, "RESULT_OBSERVATION_CLOCK"):
+            self.events(packet)
+        for case in self.cases.values():
+            case["maturity_utc"] = "2026-12-28T09:47:15Z"
+        with self.assertRaisesRegex(ValueError, "RESULT_OBSERVATION_CLOCK"):
+            self.events()
 
     def test_rejects_protected_or_extra_fixture(self):
         packet = deepcopy(self.packet)
@@ -126,6 +192,7 @@ class ShiftedSettlementTests(unittest.TestCase):
 
     def test_exact_replay_leaves_journal_bytes_and_original_clock_unchanged(self):
         events = self.events()
+        self.assertEqual(self.events(), events)
         self.assertEqual(append.append_research(self.journal, events, NOW), 3)
         pin = append.cohort.hashfile(self.journal)
         later = NOW.replace(hour=11)
@@ -178,13 +245,14 @@ class ShiftedSettlementTests(unittest.TestCase):
 
     def test_cli_preflight_default_and_explicit_research_stage(self):
         args = ["--db", str(self.db), "--db-sha256", self.db_pin, "--snapshot-as-of", SNAPSHOT]
-        evidence = ({"plan": "test"}, {"bundle": {"recipient_fingerprint_sha256": "test"}},
+        fingerprint = append.attestation.fingerprint(self.public)
+        evidence = ({"plan": "test"}, {"bundle": {"recipient_fingerprint_sha256": fingerprint}},
                     self.official, self.cases)
         earlier = {"entries": [{"native_match_id": native, "external_candidate_final_score_90min": score}
                                for native, score in self.crosscheck.items()]}
         with (patch.object(append, "preflight", return_value=evidence),
-              patch.object(append.owner, "key_fingerprint", return_value="test"),
-              patch.object(append.owner, "review", return_value=self.mapping),
+              patch.object(append.attestation, "trusted_key", return_value=self.public),
+              patch.object(append, "capture_index", return_value=self.index),
               patch.object(append, "read_pinned_json", return_value=earlier),
               patch.object(append, "verify_current_main") as current):
             with redirect_stdout(io.StringIO()) as out:
@@ -194,16 +262,45 @@ class ShiftedSettlementTests(unittest.TestCase):
             stage = ["--stage-research-journal", str(self.journal), "--current-main-revision", current_sha]
             with redirect_stderr(io.StringIO()) as out:
                 self.assertEqual(append.main(args + stage), 2)
-            self.assertIn("OWNER_KEY_AND_AUTHENTICATED_PACKET_REQUIRED", out.getvalue())
+            self.assertIn("SIGNED_OWNER_PACKET_REQUIRED", out.getvalue())
             self.assertFalse(self.journal.exists())
-            options = ["--owner-key", str(self.root / "synthetic.key"), "--review-packet",
-                       str(self.packet_path), "--review-packet-sha256", self.packet_pin(self.packet)]
+            self.packet_path.write_bytes(append.owner.canon(self.signed()))
+            options = ["--review-packet", str(self.packet_path)]
             for extra, expected in (([], 0), (stage, 3), (stage, 0)):
                 with redirect_stdout(io.StringIO()) as out:
                     self.assertEqual(append.main(args + options + extra), 0)
                 self.assertEqual(json.loads(out.getvalue())["research_appends"], expected)
             self.assertEqual(current.call_count, 2)
             current.assert_called_with(append.ROOT, current_sha, self.db_pin)
+
+    def test_local_owner_command_signs_only_after_confirmation_and_replays_read_only(self):
+        args = ["--db", str(self.db), "--db-sha256", self.db_pin, "--snapshot-as-of", SNAPSHOT,
+                "--approve-review-dir", str(self.root)]
+        key = self.root / "synthetic.key"
+        key.write_bytes(self.key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                               serialization.NoEncryption()))
+        fingerprint = append.attestation.fingerprint(self.public)
+        preflight = ({}, {"bundle": {"recipient_fingerprint_sha256": fingerprint}}, self.official, self.cases)
+        earlier = {"entries": [{"native_match_id": native, "external_candidate_final_score_90min": score}
+                               for native, score in self.crosscheck.items()]}
+        with (patch.object(append, "preflight", return_value=preflight),
+              patch.object(append.attestation, "trusted_key", return_value=self.public),
+              patch.object(append, "capture_index", return_value=self.index),
+              patch.object(append, "read_pinned_json", return_value=earlier),
+              patch.object(append.owner, "review", return_value=self.mapping),
+              patch.object(append, "confirm_review") as confirm):
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                confirm.side_effect = ValueError("OWNER_NOT_CONFIRMED")
+                self.assertEqual(append.main(args + ["--owner-key", str(key)]), 2)
+                self.assertFalse(self.packet_path.exists())
+                confirm.side_effect = None
+                self.assertEqual(append.main(args + ["--owner-key", str(key)]), 0)
+                first = self.packet_path.read_bytes()
+                self.assertEqual(append.main(args), 0)
+                self.assertEqual(self.packet_path.read_bytes(), first)
+        self.assertEqual(confirm.call_count, 2)
+        self.assertEqual(self.packet_path.stat().st_mode & 0o777, 0o600)
+        self.assertFalse(self.journal.exists())
 
     def test_current_main_requires_matching_revision_and_snapshot_bytes(self):
         revision = "c"*40
