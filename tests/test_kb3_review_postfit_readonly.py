@@ -7,7 +7,7 @@ import unittest
 
 from scripts.kb3_review_postfit_readonly import (
     FIRST_HOLDOUT_REVIEW_UTC, FROZEN_TEMPERATURE, LEAGUES, metrics,
-    post_holdout_followup, valid_paired_ci_evidence,
+    post_holdout_followup, revised_maturity_diagnostic, valid_paired_ci_evidence,
 )
 from src.kb3_step17_engine_comparison import (
     ENGINES, FORWARD_TRIO, LEGACY_MIN_BLOCKS, MIN_BLOCKS, MIN_FUTURE_PAIRED, compare, iso_week,
@@ -28,6 +28,34 @@ def report_at_first_review(rows, *, holdout_ids=()):
         rows, ["fit"], holdout_ids, fitted_at_utc=FIT_AT,
         reviewed_at_utc=FIRST_HOLDOUT_REVIEW_UTC, temperature=FROZEN_TEMPERATURE,
     )
+
+
+class RevisedMaturityTests(unittest.TestCase):
+    def test_old_clock_mature_revised_date_future(self):
+        a = revised_maturity_diagnostic("2026-12-06T15:45:00Z", "2027-02-05T20:00:00Z",
+                                        "2026-12-28T02:10:51Z", source_checks_pass=True)
+        self.assertTrue(a["original_clock_mature_at_receipt"])
+        self.assertFalse(a["provider_reported_clock_mature_at_receipt"])
+        self.assertTrue(a["original_clock_mature_but_revised_not_mature"])
+        self.assertEqual(a["provider_reported_clock_status"], "MATURITY_NOT_REACHED")
+        self.assertTrue(a["diagnostic_only_not_official_kickoff"])
+
+    def test_three_hour_boundary_is_inclusive_not_result_proof(self):
+        for at, expected in (("2026-12-06T20:59:59Z", False), ("2026-12-06T21:00:00Z", True)):
+            with self.subTest(at=at):
+                a = revised_maturity_diagnostic("2026-12-06T16:00:00Z", "2026-12-06T18:00:00Z",
+                                                at, source_checks_pass=True)
+                self.assertEqual(a["provider_reported_clock_mature_at_receipt"], expected)
+                self.assertEqual(a["provider_reported_clock_status"],
+                    "MATURITY_REACHED_RESULT_NOT_VERIFIED" if expected else "MATURITY_NOT_REACHED")
+
+    def test_missing_or_unverified_revised_clock_is_not_a_result(self):
+        for revised in (None, "2027-02-05T20:00:00Z"):
+            a = revised_maturity_diagnostic("2026-12-06T16:00:00Z", revised,
+                                            "2026-12-28T02:10:51Z", source_checks_pass=False)
+            self.assertIsNone(a["provider_reported_clock_mature_at_receipt"])
+            self.assertEqual(a["provider_reported_clock_status"], "UNKNOWN_SOURCE_REVIEW_REQUIRED")
+            self.assertFalse(a["original_clock_mature_but_revised_not_mature"])
 
 
 class PostHoldoutAuditTests(unittest.TestCase):

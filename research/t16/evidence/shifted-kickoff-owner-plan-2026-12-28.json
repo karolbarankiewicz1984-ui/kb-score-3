@@ -1,0 +1,178 @@
+{
+  "cases": [
+    {
+      "forecast_id": "3d2517736cff87a8cf11350e5e6ac8b487baa0c360d485418d7d6d5e8b1cd4e5",
+      "frozen_away_team_id": "t_0LMnwp",
+      "frozen_bundle": "2026-11-04/forecast",
+      "frozen_capture_utc": "2026-11-04T14:43:51.881894Z",
+      "frozen_home_team_id": "t_2Vc7mg",
+      "frozen_source_chain_sha256": "d31fd7d239203aac5250c9fc0632f8a822139a4466c8b283239d4c30c9747a03",
+      "host_publication_utc": "2026-11-04T14:43:55.000000Z",
+      "league": "FRA",
+      "native_match_id": "m_1ronn6",
+      "original_frozen_kickoff_utc": "2026-11-07T16:15:00Z",
+      "provider_revised_kickoff_utc": "2026-11-07T18:00:00.000000Z"
+    },
+    {
+      "forecast_id": "a47df91441bd176275dddf31a76a39cd1049911dcd8479c36ef2ad113aee9152",
+      "frozen_away_team_id": "t_0zVhE4",
+      "frozen_bundle": "2026-11-04/forecast",
+      "frozen_capture_utc": "2026-11-04T14:43:51.881894Z",
+      "frozen_home_team_id": "t_41iFW3",
+      "frozen_source_chain_sha256": "d31fd7d239203aac5250c9fc0632f8a822139a4466c8b283239d4c30c9747a03",
+      "host_publication_utc": "2026-11-04T14:43:55.000000Z",
+      "league": "FRA",
+      "native_match_id": "m_264TKg",
+      "original_frozen_kickoff_utc": "2026-11-07T19:45:00Z",
+      "provider_revised_kickoff_utc": "2026-11-07T20:05:00.000000Z"
+    },
+    {
+      "forecast_id": "e5a4b3fea4e4f894be1d23e3ef807babd78fa76ebb42a531e18acce8e196aee6",
+      "frozen_away_team_id": "t_2SrGqX",
+      "frozen_bundle": "2026-12-06/forecast-032945249463",
+      "frozen_capture_utc": "2026-12-06T03:29:48.202844Z",
+      "frozen_home_team_id": "t_0Q0ym3",
+      "frozen_source_chain_sha256": "8b95e04b79a8147608838b9f5223d44a02930b49350a67a1c15cf47df25afbb2",
+      "host_publication_utc": "2026-12-06T03:32:13.000000Z",
+      "league": "NED",
+      "native_match_id": "m_26fCsN",
+      "original_frozen_kickoff_utc": "2026-12-12T19:00:00Z",
+      "provider_revised_kickoff_utc": "2027-02-05T17:45:00.000000Z"
+    },
+    {
+      "forecast_id": "bbf5728c77d0564625c48085cb547d03d4a623a67808bd24e42f331412b712d6",
+      "frozen_away_team_id": "t_0YKcf0",
+      "frozen_bundle": "2026-11-30/forecast-034245232104",
+      "frozen_capture_utc": "2026-11-30T03:42:48.865380Z",
+      "frozen_home_team_id": "t_0aaGiw",
+      "frozen_source_chain_sha256": "fec8106d04d277141041140ffa9fb3cdc07b687b27b3df1ee65adc692c3ebfb9",
+      "host_publication_utc": "2026-11-30T13:27:34.000000Z",
+      "league": "NED",
+      "native_match_id": "m_4fc4dD",
+      "original_frozen_kickoff_utc": "2026-12-06T15:45:00Z",
+      "provider_revised_kickoff_utc": "2027-02-05T20:00:00.000000Z"
+    },
+    {
+      "forecast_id": "2c085e9de9b7e74692283f4de92ef40ec75bab9304f52f58474a56868757331a",
+      "frozen_away_team_id": "t_0zCjtC",
+      "frozen_bundle": "2026-11-15/forecast-200914768927",
+      "frozen_capture_utc": "2026-11-15T20:09:18.692579Z",
+      "frozen_home_team_id": "t_3XLIIP",
+      "frozen_source_chain_sha256": "1d75d1b26b9146c093ff15b5ffb285979a91ff9f5d397cf168c6ab52f6ca3173",
+      "host_publication_utc": "2026-11-15T20:09:21.000000Z",
+      "league": "POL",
+      "native_match_id": "m_4dpQ5H",
+      "original_frozen_kickoff_utc": "2026-11-21T19:15:00Z",
+      "provider_revised_kickoff_utc": "2026-11-21T19:45:00.000000Z"
+    }
+  ],
+  "plan_sha256": "b19fcb2c50d2407de0a6fdcf8461bfb8659d33306b4ec1526dd12d47737fb5b0",
+  "revised": "2026-12-28/settle-021047794182",
+  "schema": "KB3_SHIFTED_KICKOFF_OWNER_READONLY_PLAN_V1",
+  "settle_artifact": 18013958582,
+  "settle_db_sha256": "e53bbde25f749cb1db7368d476980ff4207dcbc424c5352267409dc8e24e9961",
+  "settle_zip_sha256": "a8ee40119e26b4e7ec84729d329ecb78d37e2ef31fe5d59b1d9bf114beb8b176",
+  "source_revision": "078ab9ddacc88997b8e16e8170c3c71674e5d091",
+  "sources": {
+    "2026-11-04/forecast": {
+      "files": {
+        "RECEIPT.json": {
+          "git_blob": "ea7b995495b942d2f0220cd7ae1752f25b7cc35c",
+          "size": 248647
+        },
+        "SOURCE.enc": {
+          "git_blob": "555a466aa19d364af664686c5a89e181854bed05",
+          "size": 116954
+        },
+        "SOURCE.manifest.json": {
+          "git_blob": "8fe4a242be8ac9ad4be6faa6d0c9330b9aaccba2",
+          "size": 909
+        }
+      },
+      "folder": "data/pit_sidecar/m0_720_eight/2026-11-04/forecast",
+      "report_sha256": "0fde1a4bccd3437681246cde5a4da5d7b56fabdcf1b40ec239f3a494924546b4",
+      "run_utc": "2026-11-04T14:43:51.881894Z",
+      "source_chain_sha256": "74ca572232664f91e580789f589166e96fc14d11a9ba5801151dbd327e633345"
+    },
+    "2026-11-15/forecast-200914768927": {
+      "files": {
+        "RECEIPT.json": {
+          "git_blob": "5617bf7be382350ca0ea1738d2251d6d48c4b075",
+          "size": 557690
+        },
+        "SOURCE.enc": {
+          "git_blob": "bf078bebf271192b50c06d8df762c85cf5d08aa8",
+          "size": 119340
+        },
+        "SOURCE.manifest.json": {
+          "git_blob": "90c51b3a853c5d194fc874b554ee82ac2026c6ca",
+          "size": 909
+        }
+      },
+      "folder": "data/pit_sidecar/m0_720_eight/2026-11-15/forecast-200914768927",
+      "report_sha256": "4040bfc43b30a2c2da1f572890e14dcfb6ef654fa9391611becd08b4623879fa",
+      "run_utc": "2026-11-15T20:09:18.692579Z",
+      "source_chain_sha256": "1d75d1b26b9146c093ff15b5ffb285979a91ff9f5d397cf168c6ab52f6ca3173"
+    },
+    "2026-11-30/forecast-034245232104": {
+      "files": {
+        "RECEIPT.json": {
+          "git_blob": "9067111353c568df4b1028900e4b93166bc221f3",
+          "size": 534882
+        },
+        "SOURCE.enc": {
+          "git_blob": "cfaa679ddc20608660985dfe63e692117b32cf4a",
+          "size": 119680
+        },
+        "SOURCE.manifest.json": {
+          "git_blob": "f42920448ed6bac9bf953588e808f5da96a2868b",
+          "size": 909
+        }
+      },
+      "folder": "data/pit_sidecar/m0_720_eight/2026-11-30/forecast-034245232104",
+      "report_sha256": "29c37827ce5be21ac26002baad5b01201928a11ae82daca127be1df7cae46f8e",
+      "run_utc": "2026-11-30T03:42:48.865380Z",
+      "source_chain_sha256": "c3bfd0dd47794a66308d01417d5b20877c906a3fc3d16aee3efc6c532fa459c7"
+    },
+    "2026-12-06/forecast-032945249463": {
+      "files": {
+        "RECEIPT.json": {
+          "git_blob": "dc976f921f82564bbee42ed073f6de7ae24df839",
+          "size": 528033
+        },
+        "SOURCE.enc": {
+          "git_blob": "be0eb58dd561a2fa1e9ae60c33e90e97bb030b94",
+          "size": 119795
+        },
+        "SOURCE.manifest.json": {
+          "git_blob": "32a6ae737a5159e8fd39f6bfbea976770c695ce2",
+          "size": 909
+        }
+      },
+      "folder": "data/pit_sidecar/m0_720_eight/2026-12-06/forecast-032945249463",
+      "report_sha256": "5a821434dd5e11d3aa3edc937038814f2c5c61e801805c16718653a5f995d095",
+      "run_utc": "2026-12-06T03:29:48.202844Z",
+      "source_chain_sha256": "d5091ad61ac4c7590a8d1fd91682fb9510448a022a4fb750cc06ab0c813f9a80"
+    },
+    "2026-12-28/settle-021047794182": {
+      "files": {
+        "RECEIPT.json": {
+          "git_blob": "f47860a74a8d4cd2a1e8857400962358482494d7",
+          "size": 50311
+        },
+        "SOURCE.enc": {
+          "git_blob": "d5ff778363bab11301638f9c5a084def4fd17eff",
+          "size": 66985
+        },
+        "SOURCE.manifest.json": {
+          "git_blob": "8035066035319ee5d694fd6054cbfaeecd43b41e",
+          "size": 907
+        }
+      },
+      "folder": "data/pit_sidecar/m0_720_eight/2026-12-28/settle-021047794182",
+      "report_sha256": "5f0152244c1a67ff9f9e03a02069569260261954bf2f4716de08e356779b1c1a",
+      "run_utc": "2026-12-28T02:10:51.827665Z",
+      "source_chain_sha256": "f989188dcb78c4883fa133a5dce9cb6d3a3a33f32f8c254fd3e3383a04c60f78"
+    }
+  }
+}

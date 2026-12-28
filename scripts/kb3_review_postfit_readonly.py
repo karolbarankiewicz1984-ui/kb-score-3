@@ -295,6 +295,27 @@ def same_report_values(recomputed, saved):
     return recomputed == saved
 
 
+def revised_maturity_diagnostic(original_kickoff, revised_kickoff, as_of, *, source_checks_pass):
+    """Classify clocks only; never authorize a reschedule or settlement."""
+    original_maturity = utc(original_kickoff) + timedelta(hours=3)
+    observed = utc(as_of)
+    original_mature = original_maturity <= observed
+    revised_maturity = (utc(revised_kickoff) + timedelta(hours=3)
+                        if revised_kickoff is not None else None)
+    revised_mature = (revised_maturity <= observed
+                      if revised_maturity is not None and source_checks_pass else None)
+    return {"earliest_original_maturity_utc": original_maturity.isoformat(),
+            "earliest_provider_reported_maturity_utc": (revised_maturity.isoformat()
+                                                       if revised_maturity is not None else None),
+            "original_clock_mature_at_receipt": original_mature,
+            "provider_reported_clock_mature_at_receipt": revised_mature,
+            "provider_reported_clock_status": ("UNKNOWN_SOURCE_REVIEW_REQUIRED"
+                if revised_mature is None else "MATURITY_REACHED_RESULT_NOT_VERIFIED"
+                if revised_mature else "MATURITY_NOT_REACHED"),
+            "original_clock_mature_but_revised_not_mature": original_mature and revised_mature is False,
+            "diagnostic_only_not_official_kickoff": True}
+
+
 def pending_settlement_review(db, receipt):
     """Reconcile *all* unclosed frozen matches with the last genuine receipt.
 
@@ -391,6 +412,8 @@ def pending_settlement_review(db, receipt):
             needs_kickoff_check.append({**case,
                 "state": "EXTERNAL_OFFICIAL_TIME_AND_FINAL_RESULT_REVIEW_REQUIRED",
                 "provider_source_identity_and_cutoff_checks_pass": source_review_pass,
+                **revised_maturity_diagnostic(kick, revised, receipt["run_utc"],
+                                               source_checks_pass=source_review_pass),
                 "frozen_home_team_id": home,
                 "frozen_away_team_id": away,
                 "frozen_source_chain_sha256": source_chain,
@@ -425,6 +448,11 @@ def pending_settlement_review(db, receipt):
         "unverified_host_publication_cases": unverified_host,
         "unverified_host_publication_count": len(unverified_host),
         "kickoff_changed_review_cases": needs_kickoff_check,
+        "kickoff_changed_provider_clock_diagnostic_counts": dict(sorted(Counter(
+            c["provider_reported_clock_status"] for c in needs_kickoff_check).items())),
+        "original_clock_mature_but_revised_not_mature_by_league": dict(sorted(Counter(
+            c["league"] for c in needs_kickoff_check
+            if c["original_clock_mature_but_revised_not_mature"]).items())),
         "provider_result_missing_cases": missing_results,
         "result_maturity_pending_cases": immature,
         "provider_reported_kickoff_is_source_only_not_official_verification": True,
@@ -841,7 +869,9 @@ def main():
             "common_n", "independent_week_blocks", "confidence_intervals_ready", "winner_selected",
             "preliminary_acceptance")},
         "pending_settlement_review": {key: pending[key] for key in (
-            "frozen_not_yet_settled", "unverified_host_publication_count", "pending_reason_counts")},
+            "frozen_not_yet_settled", "unverified_host_publication_count", "pending_reason_counts",
+            "kickoff_changed_provider_clock_diagnostic_counts",
+            "original_clock_mature_but_revised_not_mature_by_league")},
         "formal_gates": report["formal_gates"],
     }
     print("KB3_HOLDOUT_REAL_READONLY_AUDIT", json.dumps(

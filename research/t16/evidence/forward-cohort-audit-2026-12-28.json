@@ -1,0 +1,47 @@
+{
+  "by_league": {
+    "BEL": {},
+    "ESP": {
+      "HOST_PROOF_MISSING": 4,
+      "HOST_PROOF_VERIFIED_IN_SNAPSHOT": 5,
+      "pending_immature_original_clock": 9,
+      "proposed": 9
+    },
+    "FRA": {
+      "HOST_PROOF_MISSING": 4,
+      "HOST_PROOF_VERIFIED_IN_SNAPSHOT": 5,
+      "pending_immature_original_clock": 9,
+      "proposed": 9
+    },
+    "GER": {},
+    "ITA": {
+      "HOST_PROOF_MISSING": 4,
+      "HOST_PROOF_VERIFIED_IN_SNAPSHOT": 6,
+      "pending_immature_original_clock": 10,
+      "proposed": 10
+    },
+    "NED": {},
+    "POL": {},
+    "TUR": {}
+  },
+  "consumer_overlap_counts": {
+    "OPERATIONAL_REGISTRY_EVALUATION": 0,
+    "OPERATIONAL_REGISTRY_TRAIN": 0
+  },
+  "holdout_labels_selected": false,
+  "independence_certified": false,
+  "missing_consumer_inventories": [
+    "HOLDOUT50_POSTFIT",
+    "M0_CALIBRATION",
+    "OTHER_RESEARCH_TRAIN_OR_EVAL",
+    "STEP17_FORWARD_COMPARISON"
+  ],
+  "proposal_sha256": "6038b0388d9c33e2ce8d03cbc1cbd69863d64b78264a411584dd72135a560f9f",
+  "qualified_eval": 0,
+  "qualified_train": 0,
+  "reservation_active": false,
+  "snapshot_as_of_utc": "2026-12-28T02:23:07Z",
+  "snapshot_precedes_proposal_local_clock": true,
+  "snapshot_sha256": "7338dcde5134bce1fe83657be4417db02efcfa8c510015e4cf98a1ee5c1f08e0",
+  "sports_provider_calls": 0
+}
