@@ -49,3 +49,67 @@ Oddzielnie VALID i RESERVE: UTC ISO week block cluster bootstrap 20 000 powtórz
 ```
 
 Przesłać cały fragment od testów OK po STATUS oraz tabele WEEK_SUPPORT, BOOTSTRAP_CLASS_SUPPORT, METRIC, CLASS_LOGLOSS, CALIBRATION_IN_LARGE, STABILITY_GATE. Jeśli STOP, przesłać jego treść bez obchodzenia kontroli.
+
+
+## Odbiór rzeczywisty właściciela — 28.12.2026 01:02 CET
+
+**COMPLETE / OWNER_PAIRED_RETROSPECTIVE_DIAGNOSTIC_PASS / DESCRIPTIVE_RED_EVENT_SIGNAL_UNCERTAIN_OR_UNSTABLE / NO_GO_PROMOTION.** Zrzut z UserLAnd: 49/49 tests OK (26.810 s), exact T15.5C matrix/fit/predictions SHA/rare support/scores verified True, exact DEV replay, no new parameter selection/no bootstrap refit True, scale0.69636083 beta0.29655789. UTC ISO week block bootstrap 20000 per split, seeds156201/156202, min7 weeks/50 pairs, min class weeks3, max degenerate fraction0.025, all original LOO class floors True. One shared ISO week across splits; diagnostic, not independent holdout. Odczyt z terminala właściciela, nie bezpośrednio prywatnej bazy.
+
+### Weekly class support (actual)
+
+|Split|UTC week|N|POS|NEG|ACTIVE|ACTIVE_POS|ACTIVE_NEG|
+|---|---|---:|---:|---:|---:|---:|---:|
+|VALID|2026-W07|2|0|2|2|0|2|
+|VALID|2026-W08|9|1|8|9|1|8|
+|VALID|2026-W09|9|1|8|9|1|8|
+|VALID|2026-W10|10|1|9|10|1|9|
+|VALID|2026-W11|9|2|7|9|2|7|
+|VALID|2026-W12|11|1|10|11|1|10|
+|VALID|2026-W14|4|1|3|4|1|3|
+|VALID|2026-W15|7|3|4|5|3|2|
+|RESERVE|2026-W15|6|1|5|6|1|5|
+|RESERVE|2026-W16|9|2|7|9|2|7|
+|RESERVE|2026-W17|9|4|5|9|4|5|
+|RESERVE|2026-W18|7|1|6|7|1|6|
+|RESERVE|2026-W19|9|2|7|9|2|7|
+|RESERVE|2026-W20|11|2|9|11|2|9|
+|RESERVE|2026-W21|10|1|9|10|1|9|
+
+VALID n61/8 weeks/max11; positive weeks7/negative weeks8, LOO adequate8/8. RESERVE n61/7 weeks/max11; positive weeks7/negative weeks7, LOO adequate7/7. Each 20000 reps, zero positive/zero negative/degenerate all 0. VALID 54 below original class floors (0.27%), RESERVE 0; all samples retained, prereg rare gate passes (below-floors tally informational). 23 actual positive diagnostic matches total. Line1.5 sparse not scored both splits.
+
+### Paired results, R minus B (negative better)
+
+|Split|Metric|Delta|CI low|CI high|Week better|Week worse|LOO min|LOO max|
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+|VALID|LOGLOSS_0.5|-0.002428|-0.014953|0.007680|6|2|-0.006096|0.002128|
+|VALID|BRIER_0.5|-0.000551|-0.002930|0.001308|5|3|-0.001294|0.000289|
+|VALID|NLL|-0.002223|-0.014107|0.007390|6|2|-0.005681|0.002083|
+|VALID|MAE|-0.000740|-0.003687|0.001820|4|4|-0.001802|0.000038|
+|VALID|RMSE|-0.000806|-0.003730|0.002167|5|3|-0.001881|0.000503|
+|RESERVE|LOGLOSS_0.5|-0.001875|-0.015519|0.014018|5|2|-0.007840|0.002001|
+|RESERVE|BRIER_0.5|-0.000741|-0.003452|0.002451|5|2|-0.002026|0.000020|
+|RESERVE|NLL|-0.001731|-0.014488|0.013008|5|2|-0.007263|0.001909|
+|RESERVE|MAE|-0.002700|-0.004549|-0.000588|6|1|-0.003509|-0.001942|
+|RESERVE|RMSE|-0.001071|-0.004731|0.003175|5|2|-0.002828|-0.000048|
+
+All point metrics improve slightly, but both primary 0.5 event LL CIs cross zero and LOO max positive. Both secondary guard metric LOO max positive. Reserve MAE CI wholly negative and RMSE LOO max negative, exploratory only; cannot change primary or select metrics post hoc. 95% descriptive intervals not simultaneous, few dependent clusters and shared week; no proof of absence of effect.
+
+### Event/nonevent Log Loss and calibration (descriptive)
+
+|Split|Class|N|LL B|LL R|Delta|
+|---|---|---:|---:|---:|---:|
+|VALID|POS|10|2.225242|2.212514|-0.012727|
+|VALID|NEG|51|0.110180|0.109772|-0.000408|
+|RESERVE|POS|13|2.237265|2.239834|0.002569|
+|RESERVE|NEG|48|0.117226|0.114147|-0.003079|
+
+|Split|Actual|P B|P R|B minus actual|R minus actual|
+|---|---:|---:|---:|---:|---:|
+|VALID|0.163934|0.104965|0.104935|-0.058970|-0.059000|
+|RESERVE|0.213115|0.110400|0.108423|-0.102714|-0.104692|
+
+Reserve improvement in overall event LL masks worsening on positive cases; predicted incidence is materially below observed rate in both samples, not calibrated. No calibration fit or retuning.
+
+### Decyzja i dalszy tor
+
+`T15_6C_STABILITY_GATE DESCRIPTIVE_RED_EVENT_SIGNAL_UNCERTAIN_OR_UNSTABLE`; `T15_6C_GATE NO_GO_PROMOTION NO_INDEPENDENT_HOLDOUT NO_PIT`; prematch assignment certified 0, no provider calls/private writes/production changes True, status `PAIRED_RETROSPECTIVE_DIAGNOSTIC_COMPLETE`. Freeze T15.5C/6C. Yellow T15.5B/6B and fouls T15.5/6 remain NO-GO. Historical POL T15.3L 915/918 native ID/29 referee IDs, 905 yellow and 915 red exact paired history labels, 227 fouls; do not repeat or acquire the remaining three IDs solely for completeness. Real pre-kickoff T15.7 pilot only after correct time, fresh schedule proof and separate approval; T15.7A/B already passed read-only, T15.7C/D wait for their windows, T15.8 reserved for real freeze panel. Proposed next separate read-only source-native plan for ESP (La Liga), one season first, reuse T15.2B existing receipts and prior independent league audits; verify exact field pairs/availability/previous attempts/identity, no mixing providers, no new provider calls or model changes, no automatic acquisition or promotion. Conditional next scope GER/FRA. No step initiated automatically; await explicit owner instruction; provisional multi-league label T15.9A only after confirming no name collision/plan compatibility.
