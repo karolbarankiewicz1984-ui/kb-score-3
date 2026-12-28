@@ -19,7 +19,9 @@ class UserlandInventoryTests(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.private = Path(tmp.name).resolve()
+        self.root = Path(tmp.name).resolve()
+        self.private = self.root / "KB3" / "private"
+        self.private.mkdir(parents=True)
         self.p0 = self.private / "p0"
         self.r13 = self.private / "r13-shadow-v1"
         self.r13.joinpath("frozen").mkdir(parents=True)
@@ -65,6 +67,76 @@ class UserlandInventoryTests(unittest.TestCase):
         self.assertEqual(rows[0]["role"], "SETTLED")
         self.assertNotIn("body", rows[0])
         self.assertEqual(inv.cohort.hashfile(self.p0_db), before)
+
+    def relocate_p0(self, state):
+        self.p0.rename(state)
+        self.p0 = state
+        self.p0_db = state / "models" / self.model / "native.sqlite"
+        (self.private / "A89_P0_CONFIG.json").write_text(json.dumps({"state": str(state)}))
+
+    def test_exact_configured_p0_state_outside_private_needs_explicit_opt_in(self):
+        self.p0_fixture()
+        self.relocate_p0(self.private.parent / "p0-operational-state")
+        before = inv.cohort.hashfile(self.p0_db)
+        with self.assertRaisesRegex(ValueError, "PRIVATE_INVENTORY_PATH"):
+            inv.p0_projection(self.private)
+        rows = inv.p0_projection(self.private, allow_configured_p0_state=True)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["role"], "SETTLED")
+        self.assertEqual(inv.cohort.hashfile(self.p0_db), before)
+
+    def test_opt_in_rejects_state_outside_kb3(self):
+        self.p0_fixture()
+        self.relocate_p0(self.root / "outside")
+        with self.assertRaisesRegex(ValueError, "PRIVATE_INVENTORY_PATH"):
+            inv.p0_projection(self.private, allow_configured_p0_state=True)
+
+    def test_opt_in_rejects_state_symlink_and_relative_path(self):
+        self.p0_fixture()
+        self.relocate_p0(self.private.parent / "p0-operational-state")
+        alias = self.private.parent / "alias"
+        alias.symlink_to(self.p0, target_is_directory=True)
+        config = self.private / "A89_P0_CONFIG.json"
+        config.write_text(json.dumps({"state": str(alias)}))
+        with self.assertRaisesRegex(ValueError, "PRIVATE_INVENTORY_PATH"):
+            inv.p0_projection(self.private, allow_configured_p0_state=True)
+        config.write_text(json.dumps({"state": "p0-operational-state"}))
+        with self.assertRaisesRegex(ValueError, "P0_STATE_ABSOLUTE_REQUIRED"):
+            inv.p0_projection(self.private, allow_configured_p0_state=True)
+
+    def test_opt_in_rejects_broad_root_and_model_symlink(self):
+        self.p0_fixture()
+        self.relocate_p0(self.private.parent / "p0-operational-state")
+        config = self.private / "A89_P0_CONFIG.json"
+        config.write_text(json.dumps({"state": str(self.private.parent)}))
+        with self.assertRaisesRegex(ValueError, "P0_STATE_SCOPE"):
+            inv.p0_projection(self.private, allow_configured_p0_state=True)
+        config.write_text(json.dumps({"state": str(self.p0)}))
+        model_path = self.p0_db.parent
+        external = self.private.parent / "other-model"
+        model_path.rename(external)
+        model_path.symlink_to(external, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "PRIVATE_INVENTORY_PATH"):
+            inv.p0_projection(self.private, allow_configured_p0_state=True)
+
+    def test_opt_in_rejects_db_symlink(self):
+        self.p0_fixture()
+        self.relocate_p0(self.private.parent / "p0-operational-state")
+        real = self.private.parent / "other.sqlite"
+        self.p0_db.rename(real)
+        self.p0_db.symlink_to(real)
+        with self.assertRaisesRegex(ValueError, "PRIVATE_INVENTORY_PATH"):
+            inv.p0_projection(self.private, allow_configured_p0_state=True)
+
+    def test_cli_passes_explicit_opt_in(self):
+        data = {"consumers": {"P0": {"status": "OBSERVED_ID_ONLY"}, "R13": {"status": "OBSERVED_ID_ONLY"}}}
+        output = self.private / "t16-4-inventory-opt-in.json"
+        args = ["--private-root", str(self.private), "--output", str(output),
+                "--allow-configured-p0-state"]
+        with (patch.object(inv, "report", return_value=data) as report,
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(inv.main(args), 0)
+            report.assert_called_once_with(self.private, inv.ROOT / inv.DB_PATH, allow_configured_p0_state=True)
 
     def test_r13_reads_settlement_filenames_and_exports_history_fixture_ids(self):
         path = self.r13_fixture()
