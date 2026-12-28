@@ -55,3 +55,5 @@ Launcher `research/t16/run_shifted_kickoff_owner_readonly.sh` pobiera przypięty
 - Odbiór rzeczywistej diagnostyki z codziennego planowego HOLDOUT50 nadal oczekuje. Nie uruchomiono workflow.
 
 **Następnym krokiem wykonawczym** jest lokalna identyfikacja pięciu źródeł (jedno krótkie polecenie właściciela, bez klucza w czacie) i decyzja o technicznym odseparowaniu consumerów w badaniu, bez modyfikacji istniejących formalnych polityk. Brak dowodu = brak kwalifikacji. 
+
+**Aktualizacja istniejącego monitoringu 08:00:** potwierdzono zmianę wyłącznie treści automatyzacji „Monitoring KB3 T16.4” (ID `Automation_9e4c4568c1408191acf2440af2a6beff`), dodając odczyt tego samego manifestu i jego overlap, oba zegary pending oraz odbiór HOLDOUT50; zachowano oryginalne wymagania, harmonogram `08:00 Europe/Warsaw`, aktywność i następny termin 29.12.2026 08:00 CET. Nie uruchomiono automatyzacji ręcznie ani żadnego workflow. Automatyzacja pozostaje wyłącznie odczytowa, nie aktywuje rezerwacji i nie zmienia repo/modeli.
