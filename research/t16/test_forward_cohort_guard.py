@@ -93,6 +93,25 @@ class ForwardCohortTests(unittest.TestCase):
         self.assertFalse(y['independence_certified']);self.assertEqual(y['qualified_train'],0)
         self.assertTrue(y['missing_consumer_inventories'])
 
+    def test_audit_canonical_consumer_with_other_forecast_id(self):
+        baseline = row()
+        proposal = plan([baseline])
+        report = g.audit_proposal(proposal, [baseline], snapshot_asof=ASOF, snapshot_sha='e'*64,
+            observed_consumer_ids={'STEP17_FORWARD_COMPARISON': [row('b'*64)]},
+            expected_proposal_sha=proposal['proposal_sha256'])
+        self.assertEqual(report['consumer_overlap_counts']['STEP17_FORWARD_COMPARISON'], 1)
+        self.assertFalse(report['reservation_active'])
+
+    def test_audit_rejects_unmapped_ids_or_conflicting_crosswalk(self):
+        baseline = row()
+        proposal = plan([baseline])
+        for inventory, error in ((['b'*64], 'AUDIT_CONSUMER_CANONICAL_ID_REQUIRED'),
+                                 ([row(native='wrong')], 'AUDIT_CONSUMER_IDENTITY_DRIFT')):
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                g.audit_proposal(proposal, [baseline], snapshot_asof=ASOF, snapshot_sha='e'*64,
+                    observed_consumer_ids={'STEP17_FORWARD_COMPARISON': inventory},
+                    expected_proposal_sha=proposal['proposal_sha256'])
+
     def test_mutated_proposal_or_frozen_identity_cannot_pass_audit(self):
         x=plan([row()]);x['members'][0]['native_match_id']='wrong'
         with self.assertRaisesRegex(ValueError,'PROPOSAL_PIN_OR_SCOPE'):

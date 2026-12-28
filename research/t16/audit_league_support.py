@@ -44,7 +44,13 @@ def summarize(rows):
             "last_observed": max((r["settled"] for r in rows), default=None)}
 
 
-def support(train, evaluation, independent=False):
+def support(train, evaluation, independent=False, *, candidate_frozen_at=None):
+    """Screen verified single-league cohorts and require a candidate freeze for future EVAL."""
+    for cohort in (train, evaluation):
+        need(len(cohort) == len({r["fid"] for r in cohort}) ==
+             len({(r["league"], r["native"]) for r in cohort}), "DUPLICATE_SUPPORT_FIXTURE")
+    need(len({r["league"] for cohort in (train, evaluation) for r in cohort}) <= 1,
+         "MIXED_LEAGUE_SUPPORT")
     a, b = summarize(train), summarize(evaluation)
     need(not {r["fid"] for r in train} & {r["fid"] for r in evaluation},
          "TRAIN_EVAL_ID_OVERLAP")
@@ -64,6 +70,12 @@ def support(train, evaluation, independent=False):
         blockers.append("EVAL_WEEKS")
     if not independent:
         blockers.append("NO_INDEPENDENT_FUTURE_EVAL")
+    elif candidate_frozen_at is None:
+        blockers.append("CANDIDATE_FREEZE_PROOF_MISSING")
+    else:
+        freeze = utc(candidate_frozen_at)
+        need(all(utc(r["settled"]) < freeze for r in train), "TRAIN_NOT_AVAILABLE_BEFORE_FREEZE")
+        need(all(freeze < utc(r["capture"]) for r in evaluation), "EVAL_NOT_AFTER_CANDIDATE_FREEZE")
     return {"train": a, "evaluation": b, "blockers": blockers,
             "eligible_for_separate_fit": not blockers, "missing_train_n": max(0, TRAIN_MIN-a["n"]),
             "missing_train_by_class": {c: max(0, CLASS_MIN-a["classes"][c]) for c in CLASSES}}

@@ -147,20 +147,39 @@ def audit_proposal(p, rows, *, snapshot_asof, snapshot_sha, observed_consumer_id
     """
     members=validate_proposal(p,expected_proposal_sha);asof=utc(snapshot_asof)
     need(digest(snapshot_sha) and asof>=utc(p['snapshot_as_of_utc']), 'AUDIT_SOURCE_PIN_OR_CLOCK')
-    need(all(k in CONSUMERS and isinstance(v,list) and all(digest(x) for x in v)
+    need(all(k in CONSUMERS and isinstance(v,list)
              for k,v in observed_consumer_ids.items()),'AUDIT_CONSUMER_INVENTORY')
     by_id={r['forecast_id']:r for r in rows}
-    need(len(by_id)==len(rows)==len({fixture(r) for r in rows}),'AUDIT_DUPLICATE_CURRENT_FIXTURE')
-    used={k:set(v) for k,v in observed_consumer_ids.items()}
+    by_fixture={fixture(r):r for r in rows}
+    need(len(by_id)==len(rows)==len(by_fixture),'AUDIT_DUPLICATE_CURRENT_FIXTURE')
+    used={}
+    for consumer, entries in observed_consumer_ids.items():
+        ids, identities = set(), set()
+        for item in entries:
+            fid = item['forecast_id'] if isinstance(item, dict) else item
+            need(digest(fid), 'UNRESOLVED_FORECAST_ID')
+            ids.add(fid)
+            resolved = by_id.get(fid)
+            if isinstance(item, dict):
+                canonical = fixture(item)
+                need(resolved is None or fixture(resolved) == canonical, 'AUDIT_CONSUMER_IDENTITY_DRIFT')
+                identities.add(canonical)
+            elif resolved is not None:
+                identities.add(fixture(resolved))
+            else:
+                need(False, 'AUDIT_CONSUMER_CANONICAL_ID_REQUIRED')
+        used[consumer] = (ids, identities)
     overlap={k:0 for k in used};counts={g:Counter() for g in LEAGUES}
     for m in members:
         f=m['forecast_id'];r=by_id.get(f);c=counts[m['league']];c['proposed']+=1
-        current_fixture=next((x for x in rows if fixture(x)==fixture(m)),None)
-        need(r is None or fixture(r)==fixture(m),'AUDIT_IDENTITY_DRIFT')
+        identity = fixture(m)
+        current_fixture = by_fixture.get(identity)
+        need(r is None or fixture(r)==identity,'AUDIT_IDENTITY_DRIFT')
         need(current_fixture is None or current_fixture['forecast_id']==f,'AUDIT_FORECAST_REPLACED')
-        for k,ids in used.items():
-            overlap[k]+=f in ids
-        if any(f in ids for ids in used.values()):c['observed_competing_use']+=1
+        matching = [k for k, (ids, fixtures) in used.items() if f in ids or identity in fixtures]
+        for k in matching:
+            overlap[k]+=1
+        if matching:c['observed_competing_use']+=1
         if r is None:
             c['missing_from_snapshot']+=1;continue
         need(all(r[k]==m[k] for k in ('kickoff_utc','captured_at_utc','home_team_id','away_team_id')),
@@ -181,7 +200,7 @@ def audit_proposal(p, rows, *, snapshot_asof, snapshot_sha, observed_consumer_id
 # score, outcome, probabilities from settlements, or FIT/HOLDOUT payload labels.
 SAFE_COLUMNS={
  'forecasts':{'id','model','league','native_match_id','home_team_id','away_team_id','kickoff_utc','captured_at_utc','params_sha256','source_chain_sha256','payload_json'},
- 'settlements':{'forecast_id'},
+ 'settlements':{'forecast_id','league','native_match_id'},
  'm0720_github_push_proofs':{'proof_id','forecast_id','model','github_event_id','github_commit_sha','github_server_event_utc','original_forecast_sha256','source','audit_utc'},
  'm0720_calibrators':{'payload_json','candidate_sha256','sample_ids_sha256'},
  'm0720_holdout_reviews':{'payload_json','review_sha256','forecast_ids_sha256'}}
@@ -226,7 +245,8 @@ def read_rows(db):
         items.append({'forecast_id':fid,'source':'PitchAPI','season':SEASON,'league':row['league'],
                       'native_match_id':row['native_match_id'],'home_team_id':row['home_team_id'],
                       'away_team_id':row['away_team_id'],'kickoff_utc':row['kickoff_utc'],
-                      'captured_at_utc':row['captured_at_utc'],'settled':bool(row['settled']),
+                      'captured_at_utc':row['captured_at_utc'],'source_chain_sha256':row['source_chain_sha256'],
+                      'settled':bool(row['settled']),
                       'locked':fid in locked,'proof':proofs.get(fid)})
     ids={r['forecast_id'] for r in items}
     need(locked<=ids and set(proofs)<=ids,'M0_SCOPE_MISMATCH')
