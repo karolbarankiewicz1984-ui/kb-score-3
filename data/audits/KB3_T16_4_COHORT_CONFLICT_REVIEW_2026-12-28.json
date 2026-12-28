@@ -1,0 +1,1191 @@
+{
+  "candidates": [
+    {
+      "cutoff_utc": "2027-01-02T10:00:00+00:00",
+      "forecast_id": "08b36b49c75ae920633206ebabf56ef4f516fb50eb9d256a9d1462e34f8f9dfe",
+      "league": "ITA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_1ZiBX1",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": true,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": true,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-02T11:30:00+00:00",
+      "forecast_id": "b4fa88cdd2d610b5fd9cce11148937dcd46368287d9a6ec73721bcc6cf269500",
+      "league": "ESP",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_1kJWrV",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": true,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": true,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-02T12:30:00+00:00",
+      "forecast_id": "7eced15af72055c59430f1763452d87726d2caf8aa427c46af07fcdcd53dcaca",
+      "league": "ITA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_1WbtIO",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-02T12:30:00+00:00",
+      "forecast_id": "2f3b1f272c3f6deb934b0c15189b576b69da4591aa6f54b64470af2d7e70ee5a",
+      "league": "ITA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_1bwHGh",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-02T13:45:00+00:00",
+      "forecast_id": "438ddb12c5f3911c86c2c1efcea8a260ce3816b8165782a4c92c33f1395c234a",
+      "league": "ESP",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_1w47EE",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-02T14:30:00+00:00",
+      "forecast_id": "22ed4ce19778a62810aa07819d2703dad79dc2a9a95aa7cbc0bf2f1a86a1582e",
+      "league": "FRA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_0EOsXz",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-02T15:30:00+00:00",
+      "forecast_id": "1ea60f3cd7fa8e699237c997982fc9e5759c8bd93d57aa84d74dfb039826dc3b",
+      "league": "ITA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_3zlpUw",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-02T16:00:00+00:00",
+      "forecast_id": "2e6fe2dbb8a1a2c9d5bb7c9f8a245fab5f1b2069712b6488ba5a66356eaf73d1",
+      "league": "ESP",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_2hJ54g",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-02T18:15:00+00:00",
+      "forecast_id": "c2611c55ae1709893d3036ad09597d2e60b0f2765cdb3b1ab79f85533be12499",
+      "league": "ITA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_0st3rF",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-02T18:30:00+00:00",
+      "forecast_id": "1d4b65ed1339aa28a1a45f83cb50f0a942462a33d67b08a7e4d57a76f064f95e",
+      "league": "ESP",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_3dBKe4",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-02T18:30:00+00:00",
+      "forecast_id": "d28f354176e2c6a280128c5fd5d72003666ababc5ad56d837ba0d2b9423c5bbc",
+      "league": "FRA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_1vile4",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-02T18:30:00+00:00",
+      "forecast_id": "45c86ab561b2b265f64b181c1e960ef4effd732201303fff518b2c92c43980b7",
+      "league": "FRA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_2VkKEa",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-02T18:30:00+00:00",
+      "forecast_id": "2f483bf38f4cc5a53953cf57e94f72004c897b581530bd5a07161515e74f46b0",
+      "league": "FRA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_35txD0",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-02T18:30:00+00:00",
+      "forecast_id": "6d0b7fec6aa1a8873de981f927c9623aea28db70644d4b69737babff23917521",
+      "league": "FRA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_3pUo04",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-03T10:00:00+00:00",
+      "forecast_id": "0903b2117e11a746961485eedf043cca9b0cfbe094fabd5ea69f166b211f831c",
+      "league": "ITA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_3qk2Fy",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": true,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": true,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-03T11:30:00+00:00",
+      "forecast_id": "6c30790c5b45d508396a0549080d9dbca15d1811ec1ce7f5936275abd7a75088",
+      "league": "ESP",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_3NqFhr",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": true,
+      "proof": "HOST_PROOF_VERIFIED_IN_SNAPSHOT",
+      "registry_attested_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [
+        47,
+        207,
+        276
+      ],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": true,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": true
+    },
+    {
+      "cutoff_utc": "2027-01-03T12:30:00+00:00",
+      "forecast_id": "f4cf54681e3149594d9a28191ea34e87954aba5b869a30d7229243f55f81a7db",
+      "league": "FRA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_2YFkl2",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_MISSING",
+      "registry_attested_freeze_versions_by_train_size": [],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": false
+    },
+    {
+      "cutoff_utc": "2027-01-03T12:30:00+00:00",
+      "forecast_id": "0b71a7a1341f1d44d43023af3d2950bc1fd1bf659587831b7c11f7425046aa75",
+      "league": "ITA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_3p0AM8",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_MISSING",
+      "registry_attested_freeze_versions_by_train_size": [],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": false
+    },
+    {
+      "cutoff_utc": "2027-01-03T12:30:00+00:00",
+      "forecast_id": "b84756d439f3f49300652181d4d2d1aca7f0ad952f929edb24c8937bd038469c",
+      "league": "ITA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_40sDyx",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_MISSING",
+      "registry_attested_freeze_versions_by_train_size": [],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": false
+    },
+    {
+      "cutoff_utc": "2027-01-03T13:45:00+00:00",
+      "forecast_id": "9f55b1918b91b1d3d59a7ff86238fd57ea90a590e055a99c356d510f00f9df06",
+      "league": "ESP",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_41oN1J",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_MISSING",
+      "registry_attested_freeze_versions_by_train_size": [],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": false
+    },
+    {
+      "cutoff_utc": "2027-01-03T14:45:00+00:00",
+      "forecast_id": "46e7ae3575f8c3c4642daea62182b27549ce94ed134cc9e4a604a1bfe512aba4",
+      "league": "FRA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_08b4IX",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_MISSING",
+      "registry_attested_freeze_versions_by_train_size": [],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": false
+    },
+    {
+      "cutoff_utc": "2027-01-03T14:45:00+00:00",
+      "forecast_id": "c103d0956ca5e8ba5c56041e704e101770b97bcb980fb7504b7bcb8fbb9a5492",
+      "league": "FRA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_3M2rJJ",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_MISSING",
+      "registry_attested_freeze_versions_by_train_size": [],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": false
+    },
+    {
+      "cutoff_utc": "2027-01-03T15:30:00+00:00",
+      "forecast_id": "11ae3af3b71373ee2f14927519a3f47b2a5c903077d0fb44e8fb162924f4242b",
+      "league": "ITA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_2YRJcC",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_MISSING",
+      "registry_attested_freeze_versions_by_train_size": [],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": false
+    },
+    {
+      "cutoff_utc": "2027-01-03T16:00:00+00:00",
+      "forecast_id": "f9b793aa33dddf4bce3a39e1bf7bd3ac39085b7489fde5cca216e8060448e204",
+      "league": "ESP",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_3MKGgz",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_MISSING",
+      "registry_attested_freeze_versions_by_train_size": [],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": false
+    },
+    {
+      "cutoff_utc": "2027-01-03T16:00:00+00:00",
+      "forecast_id": "b88a6babc73907b87f9106c311253413430ad9153c2dcb1e3cfcc7526290e78e",
+      "league": "ESP",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_4c88cd",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_MISSING",
+      "registry_attested_freeze_versions_by_train_size": [],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": false
+    },
+    {
+      "cutoff_utc": "2027-01-03T18:15:00+00:00",
+      "forecast_id": "0e5b7f7ea6d62847eaeb49090a4f91a3e62e121e8553c6a5354290c12dd0be2e",
+      "league": "FRA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_1zb4HL",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_MISSING",
+      "registry_attested_freeze_versions_by_train_size": [],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": false
+    },
+    {
+      "cutoff_utc": "2027-01-03T18:15:00+00:00",
+      "forecast_id": "ed4d79bbcebd9fe34034af79c69c11b5f2f7ef3a18dd8420a3d82bd1a2ef700e",
+      "league": "ITA",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_1Q7Nun",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_MISSING",
+      "registry_attested_freeze_versions_by_train_size": [],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": false
+    },
+    {
+      "cutoff_utc": "2027-01-03T18:30:00+00:00",
+      "forecast_id": "b7ea380e02003661713beac2b3cfa1a74c302bb35fba9b05b8421369a271d76f",
+      "league": "ESP",
+      "m0_legacy_freeze": false,
+      "m0_legacy_settlement": false,
+      "native_match_id": "m_43uzw6",
+      "p1_six_freeze": true,
+      "p1_six_host_proof": false,
+      "proof": "HOST_PROOF_MISSING",
+      "registry_attested_freeze_versions_by_train_size": [],
+      "registry_eval_or_settlement_versions_by_train_size": [],
+      "registry_freeze_versions_by_train_size": [],
+      "registry_train_versions_by_train_size": [],
+      "step17_frozen_engines": [
+        "CATBOOST_NO_XG",
+        "ELO_ONLY"
+      ],
+      "step17_host_proof": false,
+      "step17_native_xg_observation": false,
+      "v3r_shadow_forecast": false
+    }
+  ],
+  "eval_increment": 0,
+  "forecast_count": 531,
+  "holdout50_ids_only": 50,
+  "holdout50_results_read": false,
+  "legacy_m0_db_sha256": "8f28216dcba43b05118f57a9cf354e38f7a689527786eb8e56886b3fb817a3d9",
+  "main_commit": "16ed5b7420d7da826b2a0f63fb3428d9b580a8fc",
+  "new_forecast_ids_after_scheduled_settle": 12,
+  "operational_versions": {
+    "47": {
+      "freezes": 173,
+      "host_verified_freezes": 173,
+      "manifest_git_blob": "9899112f8b6d161f20f8d4d81b3a10096efbc093",
+      "manifest_sha256": "5679952ddf2233ed0e6522e2d49967a68da85693abb8a7f4df3060bf3eea5ec1",
+      "settlements": 155,
+      "train": 47
+    },
+    "207": {
+      "freezes": 25,
+      "host_verified_freezes": 25,
+      "manifest_git_blob": "7ae1f953e1bf1e3cbd4a0b91237a703831b485e9",
+      "manifest_sha256": "1b12c7d6201ebcdb32cde3cc0c46ef1a0ba0cf53dc1d3fced3a4a40ac4440be2",
+      "settlements": 9,
+      "train": 207
+    },
+    "276": {
+      "freezes": 16,
+      "host_verified_freezes": 16,
+      "manifest_git_blob": "31d53d84b7d38bb7ffaf010824ce62bd09c2b6f6",
+      "manifest_sha256": "9fe028f2740187b9894961a6da04490cccaf76146c1060bd3402c10b4b2af1f6",
+      "settlements": 0,
+      "train": 276
+    }
+  },
+  "per_league": {
+    "BEL": {
+      "settled_non_hold_arithmetic_upper_bound": 57,
+      "verified_independent_support": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 20,
+          "2": 20,
+          "X": 20
+        },
+        "missing_train_n": 80,
+        "train": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        }
+      }
+    },
+    "ESP": {
+      "HOST_PROOF_MISSING": 4,
+      "HOST_PROOF_VERIFIED_IN_SNAPSHOT": 5,
+      "any_external_freeze": 9,
+      "m0_legacy_freeze": 0,
+      "m0_legacy_settlement": 0,
+      "p1_six_freeze": 9,
+      "p1_six_host_proof": 2,
+      "pending_immature_original_clock": 9,
+      "proposed": 9,
+      "registry_attested_freeze_versions_by_train_size": 5,
+      "registry_freeze_versions_by_train_size": 5,
+      "settled_non_hold_arithmetic_upper_bound": 66,
+      "step17_frozen_engines": 9,
+      "step17_host_proof": 2,
+      "step17_native_xg_observation": 0,
+      "v3r_shadow_forecast": 5,
+      "verified_independent_support": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 20,
+          "2": 20,
+          "X": 20
+        },
+        "missing_train_n": 80,
+        "train": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        }
+      }
+    },
+    "FRA": {
+      "HOST_PROOF_MISSING": 4,
+      "HOST_PROOF_VERIFIED_IN_SNAPSHOT": 5,
+      "any_external_freeze": 9,
+      "m0_legacy_freeze": 0,
+      "m0_legacy_settlement": 0,
+      "p1_six_freeze": 9,
+      "p1_six_host_proof": 0,
+      "pending_immature_original_clock": 9,
+      "proposed": 9,
+      "registry_attested_freeze_versions_by_train_size": 5,
+      "registry_freeze_versions_by_train_size": 5,
+      "settled_non_hold_arithmetic_upper_bound": 45,
+      "step17_frozen_engines": 9,
+      "step17_host_proof": 0,
+      "step17_native_xg_observation": 0,
+      "v3r_shadow_forecast": 5,
+      "verified_independent_support": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 20,
+          "2": 20,
+          "X": 20
+        },
+        "missing_train_n": 80,
+        "train": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        }
+      }
+    },
+    "GER": {
+      "settled_non_hold_arithmetic_upper_bound": 55,
+      "verified_independent_support": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 20,
+          "2": 20,
+          "X": 20
+        },
+        "missing_train_n": 80,
+        "train": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        }
+      }
+    },
+    "ITA": {
+      "HOST_PROOF_MISSING": 4,
+      "HOST_PROOF_VERIFIED_IN_SNAPSHOT": 6,
+      "any_external_freeze": 10,
+      "m0_legacy_freeze": 0,
+      "m0_legacy_settlement": 0,
+      "p1_six_freeze": 10,
+      "p1_six_host_proof": 2,
+      "pending_immature_original_clock": 10,
+      "proposed": 10,
+      "registry_attested_freeze_versions_by_train_size": 6,
+      "registry_freeze_versions_by_train_size": 6,
+      "settled_non_hold_arithmetic_upper_bound": 63,
+      "step17_frozen_engines": 10,
+      "step17_host_proof": 2,
+      "step17_native_xg_observation": 0,
+      "v3r_shadow_forecast": 6,
+      "verified_independent_support": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 20,
+          "2": 20,
+          "X": 20
+        },
+        "missing_train_n": 80,
+        "train": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        }
+      }
+    },
+    "NED": {
+      "settled_non_hold_arithmetic_upper_bound": 53,
+      "verified_independent_support": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 20,
+          "2": 20,
+          "X": 20
+        },
+        "missing_train_n": 80,
+        "train": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        }
+      }
+    },
+    "POL": {
+      "settled_non_hold_arithmetic_upper_bound": 49,
+      "verified_independent_support": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 20,
+          "2": 20,
+          "X": 20
+        },
+        "missing_train_n": 80,
+        "train": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        }
+      }
+    },
+    "TUR": {
+      "settled_non_hold_arithmetic_upper_bound": 60,
+      "verified_independent_support": {
+        "blockers": [
+          "TRAIN_N",
+          "TRAIN_CLASS",
+          "EVAL_N",
+          "EVAL_WEEKS",
+          "NO_INDEPENDENT_FUTURE_EVAL"
+        ],
+        "eligible_for_separate_fit": false,
+        "evaluation": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        },
+        "missing_train_by_class": {
+          "1": 20,
+          "2": 20,
+          "X": 20
+        },
+        "missing_train_n": 80,
+        "train": {
+          "classes": {
+            "1": 0,
+            "2": 0,
+            "X": 0
+          },
+          "first_kick": null,
+          "last_kick": null,
+          "last_observed": null,
+          "n": 0,
+          "weeks": []
+        }
+      }
+    }
+  },
+  "proposal_sha256": "6038b0388d9c33e2ce8d03cbc1cbd69863d64b78264a411584dd72135a560f9f",
+  "protected_eng_results_read": false,
+  "qualification": "BLOCKED_NO_ENFORCED_ISOLATION",
+  "registry_commit": "8717ae0155002c2d9a6101b148b7eff52b0096b8",
+  "registry_git_blob": "91fc497f2b8fa47ea0ac5a91ecb8d0ce1311193b",
+  "reservation_active": false,
+  "same_existing_forecast_metadata_proofs_and_settlement_pins": true,
+  "schema": "KB3_T16_4_COHORT_CONFLICT_REVIEW_V1",
+  "settlement_count": 498,
+  "snapshot_artifact_id": 18015197434,
+  "snapshot_as_of_utc": "2026-12-28T02:23:07Z",
+  "snapshot_sha256": "7338dcde5134bce1fe83657be4417db02efcfa8c510015e4cf98a1ee5c1f08e0",
+  "step17_xg_db_sha256": "e6304a35e474b0048e25465494a971e342902e631f9ef7c925854eb1aaf22ff2",
+  "train_increment": 0,
+  "unverified_consumer_coverage": [
+    "P0 and R13 owner-side full ID-only inventories",
+    "Other private and cross-provider research and future consumption",
+    "Future admission of new outcomes into existing automated consumers"
+  ]
+}
