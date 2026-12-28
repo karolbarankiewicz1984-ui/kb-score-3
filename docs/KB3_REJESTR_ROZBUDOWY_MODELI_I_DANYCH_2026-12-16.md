@@ -2,6 +2,10 @@
 
 **Utworzono: 16.12.2026 (Europe/Warsaw).** Rejestr projektowy, żywy dokument — aktualizować po każdej decyzji, badaniu, zakupie lub wdrożeniu. Nie zastępuje formalnego planu 29 kroków ani [rejestru operacyjnego](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md). Decyzje o nowych modelach pozostają oddzielone od bieżącej eksploatacji.
 
+## Aktualizacja naprawcza T16.4 — 28.12.2026 (Europe/Warsaw)
+
+**HOLDOUT50_REGRESSION_REPAIRED_OFFLINE / WAIT_NEXT_SCHEDULED_RUN; T16.4 NEW_FIT_BLOCKED (0/8).** [Dokumentacja działań naprawczych i dowody](KB3_T16_4_REPAIR_2026-12-28.md). Polecenie właściciela: „Podejmij czynności naprawcze”. Trzy planowe runy HOLDOUT50 26–28.12 przerwane przez nieaktualny test 8 tygodni; test-only dostosowano do zatwierdzonych 7, pozostawiając 8 legacy replay i próg 100 par. 33/33 testy syntetyczne + selftest PASS, bez uruchamiania GitHub workflow; rzeczywisty odbiór dopiero w następnym planowym runie. Odczyt M0 z 28.12: 531 forecastów, 498 settled, 448 non-HOLD, brak wolnych rozłącznych próbek; 5 zmian kickoff (3 wymagają potwierdzenia tożsamości, 2 NED revised 05.02.2027), bez auto-settle. Plan odrębnego strumienia TRAIN80/EVAL100, 20/klasę i 7 ISO tygodni: propozycja, nie aktywna rezerwacja. Nie zmieniono produkcyjnego rejestru, ledgerów, guardów, modeli, budżetów, pętli P0/R13, HOLDOUT50 ani ENG TEST. Nie wywołano sportowego API.
+
 ## AKTUALNY PLAN DALSZYCH PRAC — 20.12.2026 (Europe/Warsaw)
 
 **Decyzja właściciela:** prowadzić rozbudowę krok po kroku. Po każdym zaliczonym etapie dopisać faktyczny wynik, dowody i następny krok do tego rejestru. Zapisywać również blokady, negatywne wyniki i zmiany planu; nie nazywać rozpoczęcia/testów syntetycznych zaliczonym wdrożeniem. Poniższy plan jest aktualną kolejką wykonawczą R00–R14 i aktualizuje **stan** starszych wpisów, nie usuwa ich historii, nie zmienia formalnego planu 29 kroków/GATE16/17 ani bieżących modeli. Właściciel sam steruje uruchomieniami i decyzjami wdrożeniowymi. Nie wymagać nowych kont, kluczy lub haseł bez realnej konieczności.

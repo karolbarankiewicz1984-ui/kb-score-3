@@ -9,7 +9,9 @@ from scripts.kb3_review_postfit_readonly import (
     FIRST_HOLDOUT_REVIEW_UTC, FROZEN_TEMPERATURE, LEAGUES, metrics,
     post_holdout_followup, valid_paired_ci_evidence,
 )
-from src.kb3_step17_engine_comparison import ENGINES, FORWARD_TRIO, compare, iso_week
+from src.kb3_step17_engine_comparison import (
+    ENGINES, FORWARD_TRIO, LEGACY_MIN_BLOCKS, MIN_BLOCKS, MIN_FUTURE_PAIRED, compare, iso_week,
+)
 
 
 FIT_AT = "2026-11-08T01:28:23.555622Z"
@@ -149,15 +151,66 @@ class Gate17AuditTests(unittest.TestCase):
         self.assertAlmostEqual(log_loss["ci95"][0], estimates[4])
         self.assertAlmostEqual(log_loss["ci95"][1], estimates[194])
 
-    def test_seven_weeks_leave_ci_unavailable_even_with_more_than_100_pairs(self):
-        trio = compare(benchmark([20] * 7), replicates=200)["exact_three_engine_comparison"]
+    def test_six_weeks_leave_ci_unavailable_even_with_more_than_100_pairs(self):
+        self.assertEqual(MIN_BLOCKS, 7)
+        trio = compare(benchmark([20] * 6), replicates=200)["exact_three_engine_comparison"]
 
-        self.assertEqual(trio["common_n"], 140)
+        self.assertEqual(trio["common_n"], 120)
         self.assertFalse(valid_paired_ci_evidence(trio))
         for pair in trio["paired_deltas"].values():
             for result in pair["deltas"].values():
                 self.assertIsNone(result["ci95"])
                 self.assertEqual(result["status"], "INSUFFICIENT_INDEPENDENT_WEEKS")
+
+    def test_seven_weeks_accept_real_ci_with_more_than_100_pairs(self):
+        summary = compare(benchmark([20] * 7), replicates=200)
+        trio = summary["exact_three_engine_comparison"]
+
+        self.assertEqual(summary["minimum_independent_week_blocks_for_ci"], 7)
+        self.assertEqual(trio["common_n"], 140)
+        self.assertEqual(len(trio["per_iso_week"]), 7)
+        self.assertEqual(len(trio["paired_deltas"]), 3)
+        self.assertTrue(valid_paired_ci_evidence(trio))
+        for pair in trio["paired_deltas"].values():
+            self.assertEqual(len(pair["deltas"]), 3)
+            for result in pair["deltas"].values():
+                self.assertEqual(result["n"], 140)
+                self.assertEqual(result["week_blocks"], 7)
+                self.assertEqual(result["status"], "PAIRED_ISO_WEEK_BOOTSTRAP")
+                self.assertEqual(len(result["ci95"]), 2)
+                self.assertTrue(all(math.isfinite(x) for x in result["ci95"]))
+                self.assertLessEqual(*result["ci95"])
+        self.assertFalse(summary["winner_auto_selected"])
+        self.assertFalse(summary["enough_for_formal_step17"])
+        self.assertFalse(summary["production_model_changed"])
+
+    def test_legacy_eight_week_replay_does_not_invent_ci_at_seven(self):
+        self.assertEqual(LEGACY_MIN_BLOCKS, 8)
+        payload = benchmark([20] * 7)
+        current = compare(payload, replicates=200)
+        legacy = compare(payload, replicates=200, min_blocks=LEGACY_MIN_BLOCKS)
+        trio = current["exact_three_engine_comparison"]
+        old = legacy["exact_three_engine_comparison"]
+
+        self.assertEqual(current["input_sha256"], legacy["input_sha256"])
+        self.assertEqual(legacy["minimum_independent_week_blocks_for_ci"], 8)
+        for key in ("common_n", "scores", "per_league", "per_iso_week"):
+            self.assertEqual(trio[key], old[key])
+        self.assertFalse(valid_paired_ci_evidence(old))
+        for pair in old["paired_deltas"].values():
+            for result in pair["deltas"].values():
+                self.assertIsNone(result["ci95"])
+                self.assertEqual(result["status"], "INSUFFICIENT_INDEPENDENT_WEEKS")
+
+    def test_seven_weeks_still_require_100_exact_paired_matches(self):
+        self.assertEqual(MIN_FUTURE_PAIRED, 100)
+        for n, last_week, ready in ((99, 15, False), (100, 16, True)):
+            with self.subTest(n=n):
+                trio = compare(benchmark([14] * 6 + [last_week]),
+                               replicates=200)["exact_three_engine_comparison"]
+                self.assertEqual(trio["common_n"], n)
+                self.assertEqual(len(trio["per_iso_week"]), 7)
+                self.assertEqual(valid_paired_ci_evidence(trio), ready)
 
 
 if __name__ == "__main__":
