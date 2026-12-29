@@ -1,0 +1,659 @@
+"""Read-only, fail-closed T16.4 process and retained-projection receipt."""
+
+import argparse
+from collections import Counter
+from datetime import datetime, timezone
+import errno
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+
+
+ROLES = ("P0", "R13")
+LEAGUES = ("BEL", "ESP", "FRA", "GER", "ITA", "NED", "POL", "TUR")
+NAMESPACES = ("mnt", "pid", "user", "net", "ipc", "uts", "cgroup", "time")
+BOUNDARY_CAPS = {"DAC_OVERRIDE": 1, "DAC_READ_SEARCH": 2, "SETGID": 6, "SETUID": 7,
+                 "NET_ADMIN": 12, "SYS_PTRACE": 19, "SYS_ADMIN": 21}
+ENTRYPOINTS = {
+    "kb3_p2_native_owner_cycle.py": "P0",
+    "kb3_r13_shadow_cycle.py": "R13",
+    "kb3_r13_backfill_once.py": "R13",
+    "kb3_r13_backfill_userland.sh": "R13",
+}
+EXPECTED_MATCHES = {
+    "DOCUMENTED_KICKOFF_CHANGE": 19, "DOCUMENTED_POSTPONEMENT": 8,
+    "INSUFFICIENT_EVIDENCE": 11, "SOURCE_CONFLICT": 3,
+}
+EXPECTED_OCCURRENCES = {
+    "DOCUMENTED_KICKOFF_CHANGE": 69, "DOCUMENTED_POSTPONEMENT": 19,
+    "INSUFFICIENT_EVIDENCE": 48, "SOURCE_CONFLICT": 12,
+}
+ERRORS = (OSError, ValueError, KeyError, IndexError, TypeError, OverflowError, AttributeError, RuntimeError)
+HEX_SHA = re.compile(r"[a-f0-9]{40}(?:[a-f0-9]{24})?")
+READ_FLAGS = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK
+
+
+def digest(body):
+    encoded = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                         allow_nan=False).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def read_bounded(path, limit, *, owner_only=False):
+    with os.fdopen(os.open(path, READ_FLAGS), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError("FILE_TYPE")
+        if owner_only and (info.st_uid != os.getuid() or info.st_mode & 0o077 or info.st_nlink != 1):
+            raise ValueError("FILE_OWNER")
+        raw = stream.read(limit + 1)
+        if len(raw) > limit:
+            raise ValueError("FILE_LIMIT")
+        if owner_only and file_stamp(info) != file_stamp(os.fstat(stream.fileno())):
+            raise ValueError("FILE_CHANGED")
+        return raw
+
+
+def file_stamp(info):
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def fields(path, *, limit=65536):
+    return dict(line.split(b":", 1) for line in read_bounded(path, limit).splitlines() if b":" in line)
+
+
+def proc_identity(path):
+    # The comm field can itself contain a closing parenthesis.
+    data = read_bounded(path / "stat", 8192)
+    tail = data.rsplit(b")", 1)[1].split()
+    if tail[0] in (b"Z", b"X"):
+        raise ValueError("PROCESS_EXITED")
+    return int(tail[1]), int(tail[19])
+
+
+def script_invocation(argv):
+    if not argv:
+        return None, []
+    first = Path(argv[0]).name
+    if first in ENTRYPOINTS:
+        return argv[0], argv[1:]
+    if not re.fullmatch(r"(?:python(?:[0-9.]+)?|bash|dash|sh)", first):
+        return None, []
+    for index, value in enumerate(argv[1:], 1):
+        if value == "--":
+            return (argv[index + 1], argv[index + 2:]) if index + 1 < len(argv) else (None, [])
+        if value == "-m" and first.startswith("python") and index + 1 < len(argv):
+            module = argv[index + 1].removeprefix("scripts.") + ".py"
+            if argv[index + 1].startswith("scripts.") and module in ENTRYPOINTS:
+                return "scripts/" + module, argv[index + 2:]
+            return None, []
+        if not value.startswith("-"):
+            return value, argv[index + 1:]
+        if not re.fullmatch(r"-(?:[BIuEsSP]+|e|eu)", value):
+            return None, []  # Shell command strings, modules and other wrappers stay opaque.
+    return None, []
+
+
+def lexical_path(raw, cwd):
+    return Path(os.path.normpath(raw if raw.startswith("/") else cwd / raw))
+
+
+def option(args, name):
+    choices = [value.split("=", 1)[1] if "=" in value else args[i + 1]
+               for i, value in enumerate(args)
+               if value.startswith(name + "=") or (value == name and i + 1 < len(args))]
+    return choices[0] if len(choices) == 1 and choices[0] else None
+
+
+def identify(path, config):
+    data = read_bounded(path / "cmdline", 128 * 1024)
+    if not data:
+        return None, None, set()
+    argv = [os.fsdecode(token) for token in data.rstrip(b"\0").split(b"\0")]
+    script, args = script_invocation(argv)
+    if not script:
+        return None, None, set()
+    role = ENTRYPOINTS.get(Path(script).name)
+    config_arg = option(args, "--config")
+    cwd = Path(os.readlink(path / "cwd")) if role or config_arg else Path("/")
+    entry = lexical_path(script, cwd) if role or config_arg else None
+    if role is None and config_arg and lexical_path(config_arg, cwd) == config:
+        # Owner-config binding finds local launcher names without publishing them.
+        role = "P0"
+    inputs = {name for name in ("config", "inputs", "state", "preflight", "reuse",
+                                "a7-cohort", "a7-receipt", "received", "archive")
+              if option(args, "--" + name)}
+    inputs.update(name for name in ("refresh-existing", "publish-next") if "--" + name in args)
+    return role, entry if role else None, inputs if role else set()
+
+
+def discover(proc, config, selected):
+    nodes = {}
+    unknown = 0
+    for path in proc.iterdir():
+        if not path.name.isascii() or not path.name.isdecimal():
+            continue
+        try:
+            identity = proc_identity(path)
+            role, script, inputs = identify(path, config)
+            if identity != proc_identity(path):
+                raise ValueError("PID_CHANGED")
+        except ERRORS:
+            unknown += 1
+            continue
+        nodes[int(path.name)] = (identity, role, script, inputs)
+    seeds = {role: {pid for pid, row in nodes.items() if row[1] == role} | selected[role]
+             for role in ROLES}
+    children = {}
+    for pid, row in nodes.items():
+        children.setdefault(row[0][0], set()).add(pid)
+    tree = {}
+    for role, roots in seeds.items():
+        tree[role] = set(roots)
+        pending = list(roots)
+        while pending:
+            for child in children.get(pending.pop(), set()) - tree[role]:
+                tree[role].add(child)
+                pending.append(child)
+    return nodes, seeds, tree, unknown
+
+
+def category(name):
+    parts = Path(name.removesuffix(" (deleted)")).parts
+    lowered = tuple(p.lower() for p in parts)
+    last = lowered[-1] if lowered else ""
+    if any("holdout" in p or "fit100" in p or p == "eng"
+           or re.search(r"eng[-_ ]?test", p) for p in lowered):
+        return "PROTECTED_PATH_METADATA"
+    if last.endswith(("-wal", "-shm", "-journal")):
+        return "DATABASE_SIDECAR"
+    if last.endswith((".sqlite", ".sqlite3", ".db")):
+        return "DATABASE"
+    if any(p == ".git" for p in lowered):
+        return "GIT"
+    if last.endswith((".bak", ".backup")) or any("backup" in p or "snapshot" in p for p in lowered):
+        return "BACKUP"
+    if any("cache" in p for p in lowered):
+        return "CACHE"
+    if any("settled" in p or "settlement" in p for p in lowered):
+        return "SETTLEMENT"
+    if any("frozen" in p or "freeze" in p for p in lowered):
+        return "FREEZE"
+    if any("history" in p or "predecessor" in p for p in lowered):
+        return "HISTORY"
+    if any("export" in p for p in lowered):
+        return "EXPORT"
+    if any("artifact" in p or "archive" in p for p in lowered) or last.endswith((".zip", ".gpg")):
+        return "ARCHIVE"
+    return "OTHER_PATH"
+
+
+def fd_snapshot(path):
+    counts, raw = Counter(), {}
+    for entry in (path / "fd").iterdir():
+        try:
+            target = os.readlink(entry)
+            flags = int(fields(path / "fdinfo" / entry.name)[b"flags"], 8)
+        except ERRORS:
+            counts["UNOBSERVED"] += 1
+            continue
+        raw[entry.name] = (target, flags)
+        access = {os.O_RDONLY: "READ", os.O_WRONLY: "WRITE", os.O_RDWR: "READ_WRITE"}.get(
+            flags & os.O_ACCMODE, "UNKNOWN")
+        if flags & getattr(os, "O_PATH", 0):
+            access = "PATH_HANDLE"
+        if target.startswith("socket:["):
+            kind = "SOCKET"
+        elif not target.startswith("/"):
+            kind = "IPC_OR_ANON"
+        else:
+            kind = category(target)
+        counts[f"{kind}.{access}"] += 1
+        if target.endswith(" (deleted)"):
+            counts["DELETED_BACKING"] += 1
+    return counts, raw
+
+
+def socket_counts(path, raw_fds):
+    held = {target.removeprefix("socket:[").removesuffix("]")
+            for target, _ in raw_fds.values() if target.startswith("socket:[")}
+    if not held:
+        return Counter()
+    found = {}
+    counts = Counter()
+    for table, index in (("unix", 6), ("tcp", 9), ("tcp6", 9), ("udp", 9), ("udp6", 9)):
+        try:
+            rows = read_bounded(path / "net" / table, 4 * 1024 * 1024).splitlines()[1:]
+            for row in rows:
+                columns = row.split()
+                inode = columns[index].decode("ascii")
+                if inode in held:
+                    found[inode] = "UNIX" if table == "unix" else "INET"
+        except ERRORS:
+            counts["TABLE_UNOBSERVED"] += 1
+    counts.update(found.values())
+    counts["TRANSPORT_UNRESOLVED"] += len(held - found.keys())
+    return counts
+
+
+def lsm_state(path):
+    try:
+        label = read_bounded(path / "attr" / "current", 4096).strip().lower()
+        if label == b"unconfined" or b":unconfined_" in label:
+            return "UNCONFINED_CONTEXT_OBSERVED"
+        if label:
+            return "CONTEXT_OBSERVED_POLICY_UNVERIFIED"
+    except OSError:
+        pass
+    return "CONTEXT_UNOBSERVED"
+
+
+def namespaces(path):
+    result = {}
+    for name in NAMESPACES:
+        try:
+            result[name] = os.readlink(path / "ns" / name)
+        except OSError:
+            pass
+    return result
+
+
+def mount_counts(path):
+    counts = Counter()
+    for line in read_bounded(path / "mountinfo", 4 * 1024 * 1024).splitlines():
+        fixed, tail = line.split(b" - ", 1)
+        mount, fs = fixed.split(), tail.split()
+        counts["READ_ONLY" if b"ro" in mount[5].split(b",") or b"ro" in fs[2].split(b",")
+               else "READ_WRITE"] += 1
+        kind = category(os.fsdecode(mount[3]))
+        if kind != "OTHER_PATH":
+            counts[kind] += 1
+    return counts
+
+
+def source_pins(path, entry, mnt_comparable):
+    if entry is None or not mnt_comparable or not entry.is_absolute():
+        return {}
+    # Only hash a recognized checked-out script through the process root.
+    if entry.name not in ENTRYPOINTS or entry.parent.name != "scripts":
+        return {}
+    checkout = path / "root" / entry.parent.parent.relative_to("/")
+    executable = path / "root" / entry.relative_to("/")
+    try:
+        if not (checkout / ".git").exists():
+            return {}
+        raw = read_bounded(executable, 2 * 1024 * 1024)
+        head = subprocess.run(
+            ["/usr/bin/git", "-C", str(checkout), "rev-parse", "--verify", "HEAD"],
+            env={"PATH": "/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM": "1",
+                 "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_TERMINAL_PROMPT": "0",
+                 "GIT_OPTIONAL_LOCKS": "0"},
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            timeout=3, check=True,
+        ).stdout.decode("ascii").strip()
+        if HEX_SHA.fullmatch(head):
+            return {"checkout_head": head, "entrypoint_on_disk_sha256": hashlib.sha256(raw).hexdigest()}
+    except (*ERRORS, subprocess.SubprocessError):
+        pass
+    return {}
+
+
+def security(path):
+    selected = fields(path / "status")
+    uid, gid = (tuple(map(int, selected[key].split())) for key in (b"Uid", b"Gid"))
+    groups = tuple(map(int, selected[b"Groups"].split()))
+    privileges = {name.decode(): int(selected[name], 16)
+                  for name in (b"CapEff", b"CapPrm", b"CapInh", b"CapBnd", b"CapAmb")}
+    controls = {name.decode(): int(selected[name]) for name in (b"NoNewPrivs", b"Seccomp")}
+    if len(uid) != 4 or len(gid) != 4 or controls["Seccomp"] not in (0, 1, 2):
+        raise ValueError("PROCESS_SECURITY_FORMAT")
+    return uid, gid, groups, privileges, controls
+
+
+def observation(path, identity, entry, observer_ns):
+    if proc_identity(path) != identity:
+        raise ValueError("PID_CHANGED")
+    cred = security(path)
+    ns = namespaces(path)
+    mounts = mount_counts(path)
+    fds, raw_fds = fd_snapshot(path)
+    comparable = bool(ns.get("mnt") and ns.get("mnt") == observer_ns.get("mnt")
+                      and ns.get("user") and ns.get("user") == observer_ns.get("user"))
+    pins = source_pins(path, entry, comparable)
+    lsm = lsm_state(path)
+    sockets = socket_counts(path, raw_fds)
+    current_fds, current_raw = fd_snapshot(path)
+    if (proc_identity(path) != identity or security(path) != cred or namespaces(path) != ns
+            or mount_counts(path) != mounts or current_fds != fds or current_raw != raw_fds):
+        raise ValueError("PROCESS_CHANGED")
+    return cred, ns, mounts, fds, pins, lsm, sockets
+
+
+def scheduler_count(proc, pid, nodes):
+    seen = set()
+    while pid in nodes and pid not in seen:
+        seen.add(pid)
+        identity = nodes[pid][0]
+        if identity[0] < 1:
+            break
+        pid = identity[0]
+        path = proc / str(pid)
+        try:
+            if pid in nodes and proc_identity(path) == nodes[pid][0]:
+                if read_bounded(path / "comm", 256).strip() in (b"cron", b"crond", b"systemd"):
+                    return True
+        except ERRORS:
+            break
+    return False
+
+
+def acl_presence(fd, name):
+    try:
+        # Extended ACL metadata is checked for presence only; entries stay local.
+        os.getxattr(Path("/proc/self/fd") / str(fd) / name, "system.posix_acl_access",
+                    follow_symlinks=False)
+        return "EXTENDED_ACL_PRESENT"
+    except OSError as exc:
+        if exc.errno == errno.ENODATA:
+            return "NO_EXTENDED_POSIX_ACL_REPORTED"
+        return "POSIX_ACL_UNOBSERVED"
+
+
+def inventory(root, *, max_entries=12000, max_depth=7):
+    counts = Counter()
+
+    def walk(fd, depth, ancestors):
+        with os.scandir(fd) as entries:
+            for entry in entries:
+                counts["ENTRIES"] += 1
+                if counts["ENTRIES"] > max_entries:
+                    return False
+                relative = ancestors / entry.name
+                kind = category(str(relative))
+                if kind == "PROTECTED_PATH_METADATA":
+                    counts["PROTECTED_PATH_SKIPPED"] += 1
+                    continue
+                try:
+                    info = entry.stat(follow_symlinks=False)
+                    if stat.S_ISLNK(info.st_mode):
+                        counts["SYMLINK_UNASSESSED"] += 1
+                    elif stat.S_ISDIR(info.st_mode):
+                        counts[acl_presence(fd, entry.name)] += 1
+                        if depth == max_depth or info.st_dev != os.fstat(fd).st_dev:
+                            counts["DIRECTORY_UNASSESSED"] += 1
+                            continue
+                        directory = os.open(entry.name, READ_FLAGS | os.O_DIRECTORY, dir_fd=fd)
+                        try:
+                            if not walk(directory, depth + 1, relative):
+                                return False
+                        finally:
+                            os.close(directory)
+                    elif stat.S_ISREG(info.st_mode):
+                        counts[acl_presence(fd, entry.name)] += 1
+                        counts[kind] += 1
+                        if info.st_nlink > 1:
+                            counts["FILES_WITH_ADDITIONAL_LINKS"] += 1
+                except OSError:
+                    counts["METADATA_UNOBSERVED"] += 1
+        return True
+
+    if category(str(root)) == "PROTECTED_PATH_METADATA":
+        return {"status": "UNOBSERVED", "counts": {}}
+    try:
+        if root.resolve(strict=True) != root:
+            raise ValueError("INVENTORY_ALIAS")
+        fd = os.open(root, READ_FLAGS | os.O_DIRECTORY)
+        try:
+            bounded = walk(fd, 0, Path())
+        finally:
+            os.close(fd)
+    except ERRORS:
+        return {"status": "UNOBSERVED", "counts": counts}
+    incomplete = any(counts[key] for key in ("SYMLINK_UNASSESSED", "DIRECTORY_UNASSESSED",
+                                            "METADATA_UNOBSERVED", "PROTECTED_PATH_SKIPPED",
+                                            "POSIX_ACL_UNOBSERVED"))
+    return {"status": "PARTIAL" if incomplete or not bounded else "SCOPED_METADATA", "counts": counts}
+
+
+def p0_state(config, kb3):
+    try:
+        if config.resolve(strict=True) != config:
+            return None
+        # The state field is used only to select the metadata subtree.
+        body = json.loads(read_bounded(config, 1024 * 1024, owner_only=True))
+        state = Path(body["state"]).expanduser()
+        if state not in (kb3, config.parent) and state.is_absolute() and state.is_relative_to(kb3):
+            if state.resolve(strict=True) == state and state.is_dir():
+                return state
+    except ERRORS:
+        pass
+    return None
+
+
+def live_report(proc, kb3, selected):
+    private = kb3 / "private"
+    config = private / "A89_P0_CONFIG.json"
+    try:
+        nodes, seeds, tree, unseen = discover(proc, config, selected)
+    except OSError:
+        return {"status": "PROC_UNAVAILABLE", "roles": {}}
+    inspector = namespaces(proc / "self")
+    role_report = {}
+    role_namespaces = {}
+    for role in ROLES:
+        counters, fd_counts, mounts, caps, sources, transports = (Counter() for _ in range(6))
+        namespace_values = {name: set() for name in NAMESPACES}
+        pins = set()
+        effective_ids = {"uid": set(), "gid": set(), "group_sets": set()}
+        for pid in sorted(tree[role]):
+            if pid not in nodes:
+                counters["UNOBSERVED"] += 1
+                continue
+            identity, declared, entry, inputs = nodes[pid]
+            path = proc / str(pid)
+            try:
+                cred, ns, mount_rows, fds, source, lsm, sockets = observation(path, identity, entry, inspector)
+                if identify(path, config) != (declared, entry, inputs) or proc_identity(path) != identity:
+                    raise ValueError("EXEC_CHANGED")
+            except ERRORS:
+                counters["UNSTABLE_OR_UNOBSERVED"] += 1
+                continue
+            counters["OBSERVED"] += 1
+            counters["ENTRYPOINT_OR_CONFIG_BOUND"] += declared == role
+            counters["OPERATOR_SELECTED_UNBOUND"] += pid in selected[role] and declared != role
+            counters["SCHEDULER_ANCESTOR_OBSERVED"] += scheduler_count(proc, pid, nodes)
+            uid, gid, groups, capabilities, controls = cred
+            same_user_ns = bool(ns.get("user") and ns.get("user") == inspector.get("user"))
+            counters["EUID_EQUALS_OBSERVER"] += same_user_ns and uid[1] == os.geteuid()
+            counters["EGID_EQUALS_OBSERVER"] += same_user_ns and gid[1] == os.getegid()
+            counters["FSUID_EQUALS_EUID"] += uid[3] == uid[1]
+            counters["FSGID_EQUALS_EGID"] += gid[3] == gid[1]
+            counters["SUPPLEMENTARY_GROUP_MEMBERSHIPS"] += len(groups)
+            counters["NO_NEW_PRIVS"] += controls["NoNewPrivs"] == 1
+            counters["SECCOMP_FILTER"] += controls["Seccomp"] == 2
+            caps.update({name: bits.bit_count() for name, bits in capabilities.items()})
+            for name, bit in BOUNDARY_CAPS.items():
+                caps[f"effective_{name}"] += bool(capabilities["CapEff"] & (1 << bit))
+            if "user" in ns:
+                effective_ids["uid"].add((ns["user"], uid[1]))
+                effective_ids["gid"].add((ns["user"], gid[1]))
+                effective_ids["group_sets"].add((ns["user"], groups))
+            counters[lsm] += 1
+            transports.update(sockets)
+            for name, value in ns.items():
+                namespace_values[name].add(value)
+            mounts.update(mount_rows)
+            fd_counts.update(fds)
+            sources.update(inputs)
+            if source:
+                pins.add((source["checkout_head"], source["entrypoint_on_disk_sha256"]))
+        state = p0_state(config, kb3) if role == "P0" else private / "r13-shadow-v1"
+        direct_fds = sum(count for key, count in fd_counts.items() if key.split(".")[0] in {
+            "DATABASE", "DATABASE_SIDECAR", "CACHE", "SETTLEMENT", "FREEZE", "HISTORY",
+            "EXPORT", "GIT", "BACKUP", "ARCHIVE", "PROTECTED_PATH_METADATA"})
+        role_namespaces[role] = namespace_values
+        role_report[role] = {
+            "status": "OBSERVED_INCOMPLETE" if counters["OBSERVED"] else "NO_STABLE_PROCESS_OBSERVED",
+            "matched_roots": len(seeds[role]), "processes": counters,
+            "capabilities": caps,
+            "distinct_effective_identities": {name: len(values) for name, values in effective_ids.items()},
+            "namespaces": {name: {"distinct": len(values),
+                                  "observer_namespace_seen": bool(inspector.get(name) in values)}
+                           for name, values in namespace_values.items()},
+            "mounts": mounts, "descriptors": fd_counts, "socket_transports": transports,
+            "source_options_present": sources,
+            "source_pins": [{"checkout_head": head, "entrypoint_on_disk_sha256": sha}
+                            for head, sha in sorted(pins)],
+            "state_inventory": inventory(state) if state else {"status": "UNOBSERVED", "counts": {}},
+            "broker_boundary": ("DIRECT_DATA_PATH_DESCRIPTOR_OBSERVED" if direct_fds
+                                else "EXCLUSIVE_BROKER_ACCESS_UNPROVEN"),
+            "credential_scope": "UNVERIFIED",
+            "effective_acl_lsm_and_scheduler_policy": "UNVERIFIED",
+        }
+    return {"status": "OBSERVATION_ONLY", "roles": role_report, "unobserved_proc_entries": unseen,
+            "role_tree_overlap": len(tree["P0"] & tree["R13"]),
+            "shared_namespaces_between_roles": {
+                name: len(role_namespaces["P0"][name] & role_namespaces["R13"][name])
+                for name in NAMESPACES
+            },
+            "shared_source_cache_inventory": inventory(private / "source-cache"),
+            "blockers": ["COMPLETE_EFFECTIVE_ACCESS_GRAPH_UNVERIFIED",
+                         "LIVE_BROKER_AND_PROVIDER_SCOPES_UNVERIFIED",
+                         "DEPLOYED_ISOLATION_AND_EQUIVALENT_SYNTHETIC_RECEIPTS_UNVERIFIED",
+                         "PINNED_ROSTER_AND_COMPLETE_PIT_UNVERIFIED"]}
+
+
+def projection_report(kb3):
+    root = kb3 / "t16-4-r13-kickoff-research"
+    path = root / "retained-20261228-id-only-v1.json"
+    try:
+        try:
+            info = root.lstat()
+        except FileNotFoundError:
+            return {"status": "LOCAL_PROJECTION_UNAVAILABLE", "disposition": "QUARANTINE_RETAINED"}
+        if (root.resolve(strict=True) != root or not stat.S_ISDIR(info.st_mode)
+                or info.st_uid != os.getuid() or info.st_mode & 0o077):
+            raise ValueError("PROJECTION_DIRECTORY")
+        envelope = json.loads(read_bounded(path, 16 * 1024 * 1024, owner_only=True))
+        body = envelope["body"]
+        pin = digest(body)
+        if (pin != envelope["sha256"] or body["schema"] != "KB3_T16_4_R13_KICKOFF_ID_ONLY_V1"
+                or body["cache_before_utc"] != "2026-12-28T23:00:00Z"
+                or not re.fullmatch(r"[a-f0-9]{64}", body["export_sha256"])):
+            raise ValueError("PROJECTION_BINDING")
+        matches, occurrences, leagues, roles = (Counter() for _ in range(4))
+        unresolved = {}
+        seen = set()
+        for case in body["cases"]:
+            league = case["league"]
+            identity = league, case["native_id"]
+            decision = case["chronology"]["status"]
+            rows = case["occurrences"]
+            if identity in seen or not rows or not case["clocks"]["R13_EXPORT"]:
+                raise ValueError("PROJECTION_CASE")
+            seen.add(identity)
+            matches[decision] += 1
+            occurrences[decision] += len(rows)
+            leagues[league] += len(rows)
+            roles.update(row["role"] for row in rows)
+            if decision in ("SOURCE_CONFLICT", "INSUFFICIENT_EVIDENCE"):
+                if league != "ESP" or case["chronology"]["revised_utc"] is not None:
+                    raise ValueError("PROJECTION_UNRESOLVED_SCOPE")
+                row = unresolved.setdefault(decision, {"matches": 0, "occurrences": 0,
+                                                       "evidence_per_case": Counter()})
+                row["matches"] += 1
+                row["occurrences"] += len(rows)
+                fixture_list_gaps(case, row["evidence_per_case"])
+        unique_leagues = Counter(league for league, _ in seen)
+        if (matches != EXPECTED_MATCHES or occurrences != EXPECTED_OCCURRENCES
+                or leagues != {"ESP": 138, "GER": 10} or unique_leagues != {"ESP": 36, "GER": 5}
+                or roles != {"HISTORY_FEATURE": 126, "SETTLED": 22} or file_stamp(root.lstat()) != file_stamp(info)):
+            raise ValueError("PROJECTION_RECEIPT_SCOPE")
+        return {"status": "LOCAL_PROJECTION_PIN_AND_RECEIPT_SCOPE_MATCH",
+                "projection_sha256": pin, "bound_export_sha256": body["export_sha256"],
+                "esp_unresolved": unresolved, "disposition": "QUARANTINE_RETAINED"}
+    except FileNotFoundError:
+        return {"status": "LOCAL_PROJECTION_UNAVAILABLE", "disposition": "QUARANTINE_RETAINED"}
+    except ERRORS:
+        return {"status": "LOCAL_PROJECTION_UNVERIFIED", "disposition": "QUARANTINE_RETAINED"}
+
+
+def utc(raw):
+    value = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    if value.tzinfo is None or value.utcoffset().total_seconds() != 0:
+        raise ValueError("PROJECTION_CLOCK")
+    return value
+
+
+def fixture_list_gaps(case, counts):
+    scheduled, finished = {}, {}
+    for row in case["evidence"]:
+        if row["kind"] != "FIXTURE_LIST":
+            continue
+        observed, host, kickoff = (utc(row[key]) for key in ("observed_utc", "host_utc", "kickoff_utc"))
+        if observed <= host < kickoff and row["status"] == "scheduled":
+            scheduled.setdefault(row["resource"], set()).add(kickoff)
+        if kickoff <= observed <= host and row["status"] == "finished":
+            finished.setdefault(row["resource"], set()).add(kickoff)
+    counts["NO_PRE_KICKOFF_LIST"] += not scheduled
+    counts["NO_SAME_SOURCE_TWO_SCHEDULE_TERMS"] += not any(len(terms) > 1 for terms in scheduled.values())
+    counts["NO_TIMED_FINISHED_LIST"] += not finished
+    counts["CONFLICTING_FINISHED_TERMS"] += len(set().union(*finished.values())) > 1
+    counts["NO_ORIGINAL_ZONE_AND_PARSER_LINEAGE_RECHECKED"] += 1
+
+
+def offline(event, args):
+    if event.startswith("socket.") or event in {"os.exec", "os.posix_spawn", "ctypes.dlopen"}:
+        raise PermissionError("T16_NETWORK_OR_EXEC_DENIED")
+    if event == "subprocess.Popen":
+        executable, argv, cwd, _ = args
+        if (executable != "/usr/bin/git" or len(argv) != 6 or argv[1] != "-C"
+                or argv[3:] != ["rev-parse", "--verify", "HEAD"] or cwd is not None):
+            raise PermissionError("T16_SUBPROCESS_DENIED")
+    if event == "open":
+        _, _, flags = args
+        if flags is not None and flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND):
+            raise PermissionError("T16_WRITE_DENIED")
+
+
+class RedactedParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2, "T16_INPUT_INVALID\n")
+
+
+def main(argv=None):
+    parser = RedactedParser(description=__doc__)
+    parser.add_argument("--code-ref", required=True)
+    parser.add_argument("--p0-pid", action="append", type=int, default=[])
+    parser.add_argument("--r13-pid", action="append", type=int, default=[])
+    args = parser.parse_args(argv)
+    if not HEX_SHA.fullmatch(args.code_ref) or any(pid <= 0 for pid in args.p0_pid + args.r13_pid):
+        print("T16_INPUT_INVALID")
+        return 2
+    selected = {"P0": set(args.p0_pid), "R13": set(args.r13_pid)}
+    sys.addaudithook(offline)
+    kb3 = Path.home() / "KB3"
+    started = datetime.now(timezone.utc).isoformat()
+    try:
+        live = live_report(Path("/proc"), kb3, selected)
+    except ERRORS:
+        live = {"status": "LIVE_OBSERVATION_UNAVAILABLE"}
+    projection = projection_report(kb3)
+    snapshot = {
+        "schema": "KB3_T16_4_P0_R13_LIVE_ACCESS_V1",
+        "observed_from_utc": started, "observed_to_utc": datetime.now(timezone.utc).isoformat(),
+        "runner_ref": args.code_ref, "live": live, "retained_projection": projection,
+        "league_status": dict.fromkeys(LEAGUES, "BLOCKED"),
+        "reservation_activation": False, "admission_proof": False,
+    }
+    print(json.dumps(snapshot | {"snapshot_sha256": digest(snapshot)}, sort_keys=True))
+    return 3
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
