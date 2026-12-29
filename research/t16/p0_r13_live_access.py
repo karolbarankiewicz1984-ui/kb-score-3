@@ -1,6 +1,7 @@
 """Read-only, fail-closed T16.4 process and retained-projection receipt."""
 
 import argparse
+import codecs
 from collections import Counter
 from datetime import datetime, timezone
 import errno
@@ -22,6 +23,7 @@ BOUNDARY_CAPS = {"DAC_OVERRIDE": 1, "DAC_READ_SEARCH": 2, "SETGID": 6, "SETUID":
 ENTRYPOINTS = {
     "kb3_p2_native_owner_cycle.py": "P0",
     "kb3_r13_shadow_cycle.py": "R13",
+    "kb3_r13_shadow_cycle_userland.sh": "R13",
     "kb3_r13_backfill_once.py": "R13",
     "kb3_r13_backfill_userland.sh": "R13",
 }
@@ -36,12 +38,27 @@ EXPECTED_OCCURRENCES = {
 ERRORS = (OSError, ValueError, KeyError, IndexError, TypeError, OverflowError, AttributeError, RuntimeError)
 HEX_SHA = re.compile(r"[a-f0-9]{40}(?:[a-f0-9]{24})?")
 READ_FLAGS = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK
+PROJECTION_LIMIT = 128 * 1024 * 1024
+PROJECTION_CHUNK = 64 * 1024
+PROJECTION_VALUE_LIMIT = 256 * 1024
+JSON_SPACE = re.compile(r"[ \t\r\n]*")
+UNRESOLVED = {"SOURCE_CONFLICT", "INSUFFICIENT_EVIDENCE"}
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                      allow_nan=False).encode()
 
 
 def digest(body):
-    encoded = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
-                         allow_nan=False).encode()
-    return hashlib.sha256(encoded).hexdigest()
+    return hashlib.sha256(canonical(body)).hexdigest()
+
+
+def check_private_file(info):
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError("FILE_TYPE")
+    if info.st_uid != os.getuid() or info.st_mode & 0o077 or info.st_nlink != 1:
+        raise ValueError("FILE_OWNER")
 
 
 def read_bounded(path, limit, *, owner_only=False):
@@ -49,8 +66,8 @@ def read_bounded(path, limit, *, owner_only=False):
         info = os.fstat(stream.fileno())
         if not stat.S_ISREG(info.st_mode):
             raise ValueError("FILE_TYPE")
-        if owner_only and (info.st_uid != os.getuid() or info.st_mode & 0o077 or info.st_nlink != 1):
-            raise ValueError("FILE_OWNER")
+        if owner_only:
+            check_private_file(info)
         raw = stream.read(limit + 1)
         if len(raw) > limit:
             raise ValueError("FILE_LIMIT")
@@ -515,6 +532,12 @@ def live_report(proc, kb3, selected):
             "credential_scope": "UNVERIFIED",
             "effective_acl_lsm_and_scheduler_policy": "UNVERIFIED",
         }
+        if role == "R13":
+            role_report[role]["matched_cycle_launcher_roots"] = sum(
+                nodes[pid][2].name == "kb3_r13_shadow_cycle_userland.sh"
+                for pid in seeds[role] & nodes.keys()
+                if nodes[pid][1] == "R13" and nodes[pid][2] is not None
+            )
     return {"status": "OBSERVATION_ONLY", "roles": role_report, "unobserved_proc_entries": unseen,
             "role_tree_overlap": len(tree["P0"] & tree["R13"]),
             "shared_namespaces_between_roles": {
@@ -528,59 +551,244 @@ def live_report(proc, kb3, selected):
                          "PINNED_ROSTER_AND_COMPLETE_PIT_UNVERIFIED"]}
 
 
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("PROJECTION_DUPLICATE_FIELD")
+    return fields
+
+
+class ProjectionReader:
+    """Hash the writer's sorted JSON body one bounded value at a time."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.decoder = json.JSONDecoder(object_pairs_hook=unique_fields)
+        self.utf8 = codecs.getincrementaldecoder("utf-8")()
+        self.buffer = ""
+        self.offset = 0
+        self.size = 0
+        self.eof = False
+        self.sha256 = hashlib.sha256()
+
+    def fill(self):
+        raw = self.stream.read(min(PROJECTION_CHUNK, PROJECTION_LIMIT - self.size + 1))
+        self.size += len(raw)
+        if self.size > PROJECTION_LIMIT:
+            raise ValueError("FILE_LIMIT")
+        self.eof = not raw
+        self.buffer = self.buffer[self.offset:] + self.utf8.decode(raw, final=self.eof)
+        self.offset = 0
+
+    def peek(self):
+        while True:
+            self.offset = JSON_SPACE.match(self.buffer, self.offset).end()
+            if self.offset < len(self.buffer):
+                return self.buffer[self.offset]
+            if self.eof:
+                return None
+            self.fill()
+
+    def take(self, char):
+        if self.peek() != char:
+            raise ValueError("PROJECTION_JSON")
+        self.offset += 1
+
+    def value(self):
+        if self.peek() is None:
+            raise ValueError("PROJECTION_JSON")
+        while True:
+            try:
+                value, end = self.decoder.raw_decode(self.buffer, self.offset)
+            except json.JSONDecodeError:
+                end = self.offset
+            if (self.offset < end < len(self.buffer)
+                    and self.buffer[end] in " \t\r\n,:]}"):
+                if end - self.offset > PROJECTION_VALUE_LIMIT:
+                    raise ValueError("PROJECTION_VALUE_LIMIT")
+                self.offset = end
+                return value
+            if len(self.buffer) - self.offset >= PROJECTION_VALUE_LIMIT or self.eof:
+                raise ValueError("PROJECTION_JSON_OR_VALUE_LIMIT")
+            self.fill()
+
+    def items(self, left, right):
+        self.take(left)
+        if self.peek() != right:
+            yield
+            while self.peek() == ",":
+                self.take(",")
+                yield
+        self.take(right)
+
+    def array(self, read_item=None):
+        self.sha256.update(b"[")
+        for index, _ in enumerate(self.items("[", "]")):
+            if index:
+                self.sha256.update(b",")
+            if read_item is None:
+                value = self.value()
+                self.sha256.update(canonical(value))
+                yield value
+            else:
+                yield read_item()
+        self.sha256.update(b"]")
+
+    def object(self, keep, arrays):
+        result = {}
+        self.sha256.update(b"{")
+        previous = None
+        for _ in self.items("{", "}"):
+            key = self.value()
+            self.take(":")
+            # The retained writer sorts every object. Check the streamed keys before
+            # hashing them in that order. Smaller values use the canonical encoder.
+            if not isinstance(key, str) or (previous is not None and key <= previous):
+                raise ValueError("PROJECTION_FIELD_ORDER")
+            if previous is not None:
+                self.sha256.update(b",")
+            self.sha256.update(canonical(key) + b":")
+            previous = key
+            if key in arrays:
+                result[key] = arrays[key](result)
+            else:
+                value = self.value()
+                self.sha256.update(canonical(value))
+                if key in keep:
+                    result[key] = value
+        self.sha256.update(b"}")
+        return result
+
+
+def discard(rows):
+    for _ in rows:
+        pass
+
+
+def projection_cases(reader):
+    def evidence(case):
+        rows = reader.array()
+        if case["chronology"]["status"] in UNRESOLVED:
+            return fixture_list_gaps(rows, case["clocks"])
+        discard(rows)
+
+    def read_case():
+        return reader.object({"league", "native_id", "chronology", "occurrences", "clocks"},
+                             {"evidence": evidence})
+
+    matches, occurrences, leagues, roles = (Counter() for _ in range(4))
+    unresolved = {}
+    seen = set()
+    expected_cases = sum(EXPECTED_MATCHES.values())
+    for case in reader.array(read_case):
+        league = case["league"]
+        native_id = case["native_id"]
+        identity = league, native_id
+        decision = case["chronology"]["status"]
+        rows = case["occurrences"]
+        if (not isinstance(native_id, str) or not 1 <= len(native_id) <= 256
+                or identity in seen or len(seen) >= expected_cases
+                or not isinstance(rows, list) or not rows
+                or not case["clocks"]["R13_EXPORT"] or league not in {"ESP", "GER"}
+                or decision not in EXPECTED_MATCHES or len(rows) > EXPECTED_OCCURRENCES[decision]):
+            raise ValueError("PROJECTION_CASE")
+        for row in rows:
+            role = row["role"]
+            if role not in {"HISTORY_FEATURE", "SETTLED"}:
+                raise ValueError("PROJECTION_RECEIPT_SCOPE")
+            roles[role] += 1
+        seen.add(identity)
+        matches[decision] += 1
+        occurrences[decision] += len(rows)
+        leagues[league] += len(rows)
+        if decision in UNRESOLVED:
+            if league != "ESP" or case["chronology"]["revised_utc"] is not None:
+                raise ValueError("PROJECTION_UNRESOLVED_SCOPE")
+            row = unresolved.setdefault(decision, {"matches": 0, "occurrences": 0,
+                                                   "evidence_per_case": Counter()})
+            row["matches"] += 1
+            row["occurrences"] += len(rows)
+            row["evidence_per_case"].update(case["evidence"])
+    if (matches != EXPECTED_MATCHES or occurrences != EXPECTED_OCCURRENCES
+            or leagues != {"ESP": 138, "GER": 10}
+            or Counter(league for league, _ in seen) != {"ESP": 36, "GER": 5}
+            or roles != {"HISTORY_FEATURE": 126, "SETTLED": 22}):
+        raise ValueError("PROJECTION_RECEIPT_SCOPE")
+    return unresolved
+
+
+def read_projection(stream):
+    reader = ProjectionReader(stream)
+    envelope = {}
+    for _ in reader.items("{", "}"):
+        key = reader.value()
+        reader.take(":")
+        if key in envelope or key not in {"body", "sha256"}:
+            raise ValueError("PROJECTION_ENVELOPE")
+        if key == "body":
+            envelope[key] = reader.object(
+                {"schema", "cache_before_utc", "export_sha256"},
+                {"cases": lambda _: projection_cases(reader),
+                 "index_receipts": lambda _: discard(reader.array()),
+                 "schedules": lambda _: discard(reader.array())},
+            )
+        else:
+            envelope[key] = reader.value()
+    pin = reader.sha256.hexdigest()
+    body = envelope["body"]
+    if pin != envelope["sha256"]:
+        raise ValueError("PROJECTION_SHA256_MISMATCH")
+    if (reader.peek() is not None or body["schema"] != "KB3_T16_4_R13_KICKOFF_ID_ONLY_V1"
+            or body["cache_before_utc"] != "2026-12-28T23:00:00Z"
+            or not re.fullmatch(r"[a-f0-9]{64}", body["export_sha256"])):
+        raise ValueError("PROJECTION_BINDING")
+    return pin, body["export_sha256"], body["cases"]
+
+
 def projection_report(kb3):
     root = kb3 / "t16-4-r13-kickoff-research"
-    path = root / "retained-20261228-id-only-v1.json"
+    name = "retained-20261228-id-only-v1.json"
+    disposition = "QUARANTINE_RETAINED"
+    observed_bytes = None
     try:
-        try:
-            info = root.lstat()
-        except FileNotFoundError:
-            return {"status": "LOCAL_PROJECTION_UNAVAILABLE", "disposition": "QUARANTINE_RETAINED"}
+        info = root.lstat()
         if (root.resolve(strict=True) != root or not stat.S_ISDIR(info.st_mode)
                 or info.st_uid != os.getuid() or info.st_mode & 0o077):
             raise ValueError("PROJECTION_DIRECTORY")
-        envelope = json.loads(read_bounded(path, 16 * 1024 * 1024, owner_only=True))
-        body = envelope["body"]
-        pin = digest(body)
-        if (pin != envelope["sha256"] or body["schema"] != "KB3_T16_4_R13_KICKOFF_ID_ONLY_V1"
-                or body["cache_before_utc"] != "2026-12-28T23:00:00Z"
-                or not re.fullmatch(r"[a-f0-9]{64}", body["export_sha256"])):
-            raise ValueError("PROJECTION_BINDING")
-        matches, occurrences, leagues, roles = (Counter() for _ in range(4))
-        unresolved = {}
-        seen = set()
-        for case in body["cases"]:
-            league = case["league"]
-            identity = league, case["native_id"]
-            decision = case["chronology"]["status"]
-            rows = case["occurrences"]
-            if identity in seen or not rows or not case["clocks"]["R13_EXPORT"]:
-                raise ValueError("PROJECTION_CASE")
-            seen.add(identity)
-            matches[decision] += 1
-            occurrences[decision] += len(rows)
-            leagues[league] += len(rows)
-            roles.update(row["role"] for row in rows)
-            if decision in ("SOURCE_CONFLICT", "INSUFFICIENT_EVIDENCE"):
-                if league != "ESP" or case["chronology"]["revised_utc"] is not None:
-                    raise ValueError("PROJECTION_UNRESOLVED_SCOPE")
-                row = unresolved.setdefault(decision, {"matches": 0, "occurrences": 0,
-                                                       "evidence_per_case": Counter()})
-                row["matches"] += 1
-                row["occurrences"] += len(rows)
-                fixture_list_gaps(case, row["evidence_per_case"])
-        unique_leagues = Counter(league for league, _ in seen)
-        if (matches != EXPECTED_MATCHES or occurrences != EXPECTED_OCCURRENCES
-                or leagues != {"ESP": 138, "GER": 10} or unique_leagues != {"ESP": 36, "GER": 5}
-                or roles != {"HISTORY_FEATURE": 126, "SETTLED": 22} or file_stamp(root.lstat()) != file_stamp(info)):
-            raise ValueError("PROJECTION_RECEIPT_SCOPE")
-        return {"status": "LOCAL_PROJECTION_PIN_AND_RECEIPT_SCOPE_MATCH",
-                "projection_sha256": pin, "bound_export_sha256": body["export_sha256"],
-                "esp_unresolved": unresolved, "disposition": "QUARANTINE_RETAINED"}
+        directory = os.open(root, READ_FLAGS | os.O_DIRECTORY)
+        try:
+            if file_stamp(os.fstat(directory)) != file_stamp(info):
+                raise ValueError("PROJECTION_DIRECTORY_CHANGED")
+            with os.fdopen(os.open(name, READ_FLAGS, dir_fd=directory), "rb") as stream:
+                original = os.fstat(stream.fileno())
+                check_private_file(original)
+                observed_bytes = original.st_size
+                if observed_bytes > PROJECTION_LIMIT:
+                    raise ValueError("FILE_LIMIT")
+                pin, export, unresolved = read_projection(stream)
+                try:
+                    named = os.stat(name, dir_fd=directory, follow_symlinks=False)
+                    current_root = root.lstat()
+                except FileNotFoundError:
+                    raise ValueError("FILE_CHANGED") from None
+                if (file_stamp(original) != file_stamp(os.fstat(stream.fileno()))
+                        or file_stamp(original) != file_stamp(named)
+                        or file_stamp(info) != file_stamp(current_root)):
+                    raise ValueError("FILE_CHANGED")
+        finally:
+            os.close(directory)
+        return {"status": "LOCAL_PROJECTION_PIN_AND_RECEIPT_SCOPE_MATCH", "projection_sha256": pin,
+                "bound_export_sha256": export, "projection_bytes": observed_bytes,
+                "esp_unresolved": unresolved, "disposition": disposition}
     except FileNotFoundError:
-        return {"status": "LOCAL_PROJECTION_UNAVAILABLE", "disposition": "QUARANTINE_RETAINED"}
-    except ERRORS:
-        return {"status": "LOCAL_PROJECTION_UNVERIFIED", "disposition": "QUARANTINE_RETAINED"}
+        return {"status": "LOCAL_PROJECTION_UNAVAILABLE", "disposition": disposition}
+    except ERRORS as exc:
+        reason = exc.args[0] if isinstance(exc, ValueError) and len(exc.args) == 1 else None
+        if reason not in ("FILE_LIMIT", "FILE_CHANGED", "PROJECTION_SHA256_MISMATCH",
+                          "PROJECTION_BINDING", "PROJECTION_RECEIPT_SCOPE"):
+            reason = "PROJECTION_READ_OR_VALIDATION"
+        return {"status": "LOCAL_PROJECTION_UNVERIFIED", "reason": reason,
+                "projection_bytes": observed_bytes, "disposition": disposition}
 
 
 def utc(raw):
@@ -590,21 +798,35 @@ def utc(raw):
     return value
 
 
-def fixture_list_gaps(case, counts):
+def fixture_list_gaps(rows, clocks):
     scheduled, finished = {}, {}
-    for row in case["evidence"]:
+    distinct_terms = set()
+    for row in rows:
         if row["kind"] != "FIXTURE_LIST":
             continue
         observed, host, kickoff = (utc(row[key]) for key in ("observed_utc", "host_utc", "kickoff_utc"))
+        resource = row["resource"]
+        if not isinstance(resource, str) or len(resource) > 256:
+            raise ValueError("PROJECTION_FIXTURE_RESOURCE")
+        distinct_terms.add((resource, kickoff))
+        if len(distinct_terms) > 256:
+            raise ValueError("PROJECTION_FIXTURE_TERMS_LIMIT")
         if observed <= host < kickoff and row["status"] == "scheduled":
-            scheduled.setdefault(row["resource"], set()).add(kickoff)
+            scheduled.setdefault(resource, set()).add(kickoff)
         if kickoff <= observed <= host and row["status"] == "finished":
-            finished.setdefault(row["resource"], set()).add(kickoff)
-    counts["NO_PRE_KICKOFF_LIST"] += not scheduled
-    counts["NO_SAME_SOURCE_TWO_SCHEDULE_TERMS"] += not any(len(terms) > 1 for terms in scheduled.values())
-    counts["NO_TIMED_FINISHED_LIST"] += not finished
-    counts["CONFLICTING_FINISHED_TERMS"] += len(set().union(*finished.values())) > 1
-    counts["NO_ORIGINAL_ZONE_AND_PARSER_LINEAGE_RECHECKED"] += 1
+            finished.setdefault(resource, set()).add(kickoff)
+    terms = sorted({utc(clock) for times in clocks.values() for clock in times})
+    return Counter({
+        "NO_PRE_KICKOFF_LIST": int(not scheduled),
+        "NO_SAME_SOURCE_TWO_SCHEDULE_TERMS": int(not any(len(terms) > 1 for terms in scheduled.values())),
+        "NO_TIMED_FINISHED_LIST": int(not finished),
+        "CONFLICTING_FINISHED_TERMS": int(len(set().union(*finished.values())) > 1),
+        "NO_FINISHED_TERM_WITH_SAME_SOURCE_PRE_KICKOFF_LIST": int(
+            not any(terms & scheduled.get(source, set()) for source, terms in finished.items())),
+        "TWO_CANDIDATES_ONE_OR_TWO_HOURS_APART": int(
+            len(terms) == 2 and (terms[1] - terms[0]).total_seconds() in {3600, 7200}),
+        "NO_ORIGINAL_ZONE_AND_PARSER_LINEAGE_RECHECKED": 1,
+    })
 
 
 def offline(event, args):

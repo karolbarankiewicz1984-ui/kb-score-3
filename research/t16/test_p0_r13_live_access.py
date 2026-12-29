@@ -1,3 +1,4 @@
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -113,15 +114,28 @@ class LiveAccessTests(unittest.TestCase):
             ("scripts/kb3_p2_native_owner_cycle.py", []),
         )
 
-    def test_projection_receipt_only_and_no_rebuild(self):
+    def test_matches_r13_hourly_launcher_between_workers(self):
+        proc = self.root / "proc"
+        launcher = proc / "42"
+        launcher.mkdir(parents=True)
+        name = "kb3_r13_shadow_cycle_userland.sh"
+        (launcher / "cmdline").write_bytes(f"bash\0scripts/{name}\0loop\0".encode())
+        (launcher / "cwd").symlink_to(self.root, target_is_directory=True)
+        with patch.object(runner, "proc_identity", return_value=(1, 10)):
+            _, seeds, tree, _ = runner.discover(proc, self.root / "config",
+                                                {"P0": set(), "R13": set()})
+        self.assertEqual(seeds["R13"], {42})
+        self.assertEqual(tree["R13"], {42})
+
+    def projection_fixture(self):
         kb3 = self.root / "KB3"
-        self.assertEqual(runner.projection_report(kb3)["status"], "LOCAL_PROJECTION_UNAVAILABLE")
-        self.assertFalse(kb3.exists())
         root = kb3 / "t16-4-r13-kickoff-research"
         root.mkdir(parents=True, mode=0o700)
         path = root / "retained-20261228-id-only-v1.json"
         body = {"schema": "KB3_T16_4_R13_KICKOFF_ID_ONLY_V1",
-                "cache_before_utc": "2026-12-28T23:00:00Z", "export_sha256": "a" * 64, "cases": []}
+                "cache_before_utc": "2026-12-28T23:00:00Z", "export_sha256": "a" * 64,
+                "cases": [], "schedules": [["test-é", "2026-12-28T08:00:00Z", "1" * 64]],
+                "index_receipts": [[12345, "2" * 64, "2026-12-28T08:00:00Z"]]}
         clock = "2026-12-28T12:00:00+00:00"
         position = 0
         for decision, num_matches in runner.EXPECTED_MATCHES.items():
@@ -140,16 +154,119 @@ class LiveAccessTests(unittest.TestCase):
                     "occurrences": rows, "clocks": {"R13_EXPORT": [clock]}, "evidence": [],
                     "chronology": {"status": decision, "revised_utc": clock if "DOCUMENTED" in decision else None},
                 })
-        envelope = {"body": body, "sha256": runner.digest(body)}
-        path.write_text(json.dumps(envelope))
-        path.chmod(0o600)
-        report = runner.projection_report(kb3)
+        return kb3, path, body
+
+    def write_projection(self, path, body, *, pin=None):
+        pin = runner.digest(body) if pin is None else pin
+        with os.fdopen(os.open(path, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600), "w") as stream:
+            json.dump({"body": body, "sha256": pin}, stream, sort_keys=True)
+        return pin
+
+    def test_projection_receipt_only_and_no_rebuild(self):
+        kb3 = self.root / "KB3"
+        self.assertEqual(runner.projection_report(kb3)["status"], "LOCAL_PROJECTION_UNAVAILABLE")
+        self.assertFalse(kb3.exists())
+        kb3, path, body = self.projection_fixture()
+        pin = self.write_projection(path, body)
+        with patch.object(runner, "PROJECTION_CHUNK", 13):
+            report = runner.projection_report(kb3)
         self.assertEqual(report["status"], "LOCAL_PROJECTION_PIN_AND_RECEIPT_SCOPE_MATCH")
+        self.assertEqual(report["projection_sha256"], pin)
         self.assertEqual(report["esp_unresolved"]["SOURCE_CONFLICT"]["occurrences"], 12)
         self.assertEqual(report["esp_unresolved"]["INSUFFICIENT_EVIDENCE"]["matches"], 11)
         self.assertNotIn(SECRET, json.dumps(report))
-        envelope["body"]["cases"][0]["league"] = "ESP"
-        path.write_text(json.dumps(envelope))
+        body["cases"][0]["league"] = "ESP"
+        self.write_projection(path, body)
+        report = runner.projection_report(kb3)
+        self.assertEqual(report["status"], "LOCAL_PROJECTION_UNVERIFIED")
+        self.assertEqual(report["reason"], "PROJECTION_RECEIPT_SCOPE")
+
+    def test_projection_over_16_mib_with_esp_analysis(self):
+        kb3, path, body = self.projection_fixture()
+        case = next(row for row in body["cases"] if row["chronology"]["status"] == "SOURCE_CONFLICT")
+        earlier, later = "2026-12-28T12:00:00Z", "2026-12-28T13:00:00Z"
+        case["clocks"]["CATALOG"] = [later]
+        evidence = {"kind": "FIXTURE_LIST", "resource": "pitchapi:step17xg:fixtures:ESP:2026/2027",
+                    "status": "scheduled", "observed_utc": "2026-12-28T08:00:00Z",
+                    "host_utc": "2026-12-28T09:00:00Z", "kickoff_utc": earlier, "raw": earlier,
+                    "zip_sha256": "1" * 64, "payload_sha256": "2" * 64,
+                    "cipher_sha256": "3" * 64, "manifest_sha256": "4" * 64}
+        case["evidence"] = [evidence | {"artifact_id": index + 10_000} for index in range(32_000)]
+        case["evidence"] += [
+            evidence | {"kickoff_utc": later},
+            evidence | {"status": "finished", "observed_utc": "2026-12-28T15:00:00Z",
+                        "host_utc": "2026-12-28T16:00:00Z", "kickoff_utc": later},
+        ]
+        pin = self.write_projection(path, body)
+        self.assertGreater(path.stat().st_size, 16 * 1024 * 1024)
+        stamp = runner.file_stamp(path.stat())
+        report = runner.projection_report(kb3)
+        self.assertEqual(report["status"], "LOCAL_PROJECTION_PIN_AND_RECEIPT_SCOPE_MATCH")
+        self.assertEqual(report["projection_sha256"], pin)
+        self.assertEqual(report["projection_bytes"], path.stat().st_size)
+        gaps = report["esp_unresolved"]["SOURCE_CONFLICT"]["evidence_per_case"]
+        self.assertEqual(gaps["NO_SAME_SOURCE_TWO_SCHEDULE_TERMS"], 2)
+        self.assertEqual(gaps["NO_FINISHED_TERM_WITH_SAME_SOURCE_PRE_KICKOFF_LIST"], 2)
+        self.assertEqual(gaps["TWO_CANDIDATES_ONE_OR_TWO_HOURS_APART"], 1)
+        self.assertEqual(runner.file_stamp(path.stat()), stamp)
+
+    def test_projection_rejects_file_over_new_limit(self):
+        kb3, path, body = self.projection_fixture()
+        self.write_projection(path, body)
+        with path.open("ab") as stream:
+            stream.truncate(runner.PROJECTION_LIMIT + 1)
+        report = runner.projection_report(kb3)
+        self.assertEqual(report["status"], "LOCAL_PROJECTION_UNVERIFIED")
+        self.assertEqual(report["reason"], "FILE_LIMIT")
+        self.assertEqual(report["projection_bytes"], runner.PROJECTION_LIMIT + 1)
+        self.assertNotIn("esp_unresolved", report)
+        with patch.object(runner, "PROJECTION_LIMIT", 4):
+            with self.assertRaisesRegex(ValueError, "FILE_LIMIT"):
+                runner.ProjectionReader(BytesIO(b"     ")).peek()
+
+    def test_projection_rejects_file_replaced_during_read(self):
+        kb3, path, body = self.projection_fixture()
+        self.write_projection(path, body)
+        replacement = path.with_suffix(".replacement")
+        self.write_projection(replacement, body)
+        read = runner.read_projection
+
+        def read_then_replace(stream):
+            report = read(stream)
+            os.replace(replacement, path)
+            return report
+
+        with patch.object(runner, "read_projection", side_effect=read_then_replace):
+            report = runner.projection_report(kb3)
+        self.assertEqual(report["status"], "LOCAL_PROJECTION_UNVERIFIED")
+        self.assertEqual(report["reason"], "FILE_CHANGED")
+        self.assertNotIn("esp_unresolved", report)
+
+    def test_projection_rejects_bad_sha256(self):
+        kb3, path, body = self.projection_fixture()
+        self.write_projection(path, body, pin="0" * 64)
+        report = runner.projection_report(kb3)
+        self.assertEqual(report["status"], "LOCAL_PROJECTION_UNVERIFIED")
+        self.assertEqual(report["reason"], "PROJECTION_SHA256_MISMATCH")
+        self.assertNotIn("esp_unresolved", report)
+
+    def test_projection_rejects_duplicate_fixture_with_valid_sha256(self):
+        kb3, path, body = self.projection_fixture()
+        body["cases"][1]["native_id"] = body["cases"][0]["native_id"]
+        self.write_projection(path, body)
+        self.assertEqual(runner.projection_report(kb3)["status"], "LOCAL_PROJECTION_UNVERIFIED")
+
+    def test_projection_rejects_wide_permissions_and_links(self):
+        kb3, path, body = self.projection_fixture()
+        self.write_projection(path, body)
+        path.chmod(0o640)
+        self.assertEqual(runner.projection_report(kb3)["status"], "LOCAL_PROJECTION_UNVERIFIED")
+        path.chmod(0o600)
+        linked = path.with_suffix(".linked")
+        os.link(path, linked)
+        self.assertEqual(runner.projection_report(kb3)["status"], "LOCAL_PROJECTION_UNVERIFIED")
+        path.unlink()
+        path.symlink_to(linked)
         self.assertEqual(runner.projection_report(kb3)["status"], "LOCAL_PROJECTION_UNVERIFIED")
 
     def test_report_rejects_sensitive_arguments_and_blocks_writes_and_sockets(self):
