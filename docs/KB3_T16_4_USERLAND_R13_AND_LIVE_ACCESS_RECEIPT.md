@@ -2,6 +2,22 @@
 
 Podstawa badawcza `bf0b2c941db6339c798f204c3e9452a02219cdc5`. Odbiór konfliktów kickoffu pochodzi z UserLAnd z 28.12.2026 i został zgłoszony przez właściciela. Odbiór efektywnych uprawnień żywych P0/R13 pozostaje zablokowany dla wszystkich ośmiu lig. [Rejestr KB3](KB3_REJESTR_ROZBUDOWY_MODELI_I_DANYCH_2026-12-16.md#odbiór-rozbieżności-kickoffu-i-zegarów--userland-28122026) · [Plan odbioru](KB3_T16_4_P0_R13_TRAIN_EVAL_ACCEPTANCE_PLAN.md)
 
+## Odbiór wznowienia R13 w UserLAnd, 29.12.2026, 09:20 CET
+
+Właściciel zatwierdził wznowienie jednej godzinowej pętli R13 z trwałym logiem `r13-cycle.log` i przekazał wynik rzeczywistego odbioru w UserLAnd.
+
+| Kontrola | Dowód przekazany przez właściciela |
+|---|---|
+| Integralność kodu | SHA256 launchera PASS, SHA256 workera PASS |
+| Zgoda na wznowienie | `R13_RESUME_APPROVED` |
+| Weryfikacja zamrożeń | `R13_FROZEN_VERIFIED 26 MATCHES 12` |
+| Rozliczenia | `R13_SETTLEMENT_NEW 0`, `SETTLED 26`, `DISTINCT_MATURE_MISSING 0` |
+| Nowe zamrożenia | `R13_FROZEN_NEW 0` |
+| Zakończenie pierwszego cyklu po wznowieniu | `R13_CYCLE_READY NO_PROVIDER_CALLS NO_METRICS NO_PRODUCTION_CHANGES` |
+| Oczekiwanie pętli | `R13_NEXT_CYCLE_IN_3600_SECONDS` |
+
+Przyczyna wcześniejszego zakończenia procesu pozostaje nieustalona. Marker oczekiwania odnotowuje przejście pętli do przerwy po zakończonym cyklu. **Odbiór kolejnego automatycznego cyklu pozostaje oczekiwany.** Kolejny odbiór może oprzeć się na odczycie późniejszych markerów z tego samego logu. Odbiór efektywnych uprawnień P0/R13, PIT, dopuszczenie TRAIN80/EVAL100 i aktywacja rezerwacji pozostają zablokowane. [Rejestr KB3](KB3_REJESTR_ROZBUDOWY_MODELI_I_DANYCH_2026-12-16.md#t164--odbiór-wznowienia-r13-w-userland-29122026-0920-cet)
+
 ## Rzeczywisty odbiór 29.12.2026, 08:20 CET
 
 Właściciel zgłosił `LOCAL_PROJECTION_PIN_AND_RECEIPT_SCOPE_MATCH` dla runnera z rewizji `563fcae9600b066d85b33a5e284e5abaed0565e0`. Rzeczywisty plik miał **27 490 598 B**. **Problem techniczny `FILE_LIMIT` zamknięty.** Odbiór potwierdza odczyt zachowanego pliku, sumę kontrolną jego ciała i zakres receipt. Zgodność deklarowanego pinu eksportu z pierwotnym eksportem pozostaje oddzielnym dowodem. Źródłem wpisu jest wynik przekazany przez właściciela.
@@ -70,6 +86,14 @@ Odbiór obejmuje 48 wystąpień. Przedmeczowy zapis istnieje dla 3 meczów. Dla 
 Tryb `--esp-details` po weryfikacji projekcji grupuje najpierw 3 konflikty, potem 11 przypadków z brakami dowodów. Numery spraw są w obrębie grupy i projekcji. Pokazuje terminy per źródło, role wystąpień, luki, zakwalifikowanie list przedmeczowych i końcowych, zachowany zapis `raw`, przeliczenie jawnego offsetu oraz skrajne pary czasów obserwacji i hosta z pinami list i ZIP. Osobno ujęte są zegary katalogowe oraz statystyki Step17, #249 i A7. Żadna rozbieżność ani zgodność offsetu sama nie weryfikuje pochodzenia parsera. Odczyt używa zachowanej projekcji i nie odbudowuje jej z prywatnych plików. Wyniki szczegółowe powinny pozostać lokalne.
 
 **Nowe rozstrzygnięcia offline wynoszą 0.** Ponowna kwalifikacja wymaga udowodnionej sekwencji zmiany w tym samym zasobie albo odtworzenia rozbieżności parsera z tych samych oryginalnych bajtów i jawnej strefy lub offsetu. Wtedy dla każdego zależnego freeze trzeba powiązać harmonogram, indeks i proof oraz przeliczyć cutoff od najwcześniejszego właściwego kickoffu. R13 wymaga `source_as_of ≤ captured ≤ host < kickoff − 120 min`. T16.4 wymaga `captured < kickoff − 90 min` i `host ≤ kickoff − 90 min`. Dojrzałość należy sprawdzić od potwierdzonego końcowego terminu z progiem 3 h, odrębnym sprawdzeniem granic źródła/hosta i zgodnością tożsamości historycznego rozliczenia. Dla historii cech sprawdzić całe właściwe okno poprzedników i ścisłą kolejność, z proof sprzed `source_as_of`. W tym odbiorze nie wykonano tych obliczeń na nierozstrzygniętym ESP. Utrzymano 14 kwarantann ESP, 10 wykluczeń GER oraz 3 historyczne kwarantanny FRA/POL. [Reguły i wcześniejsze zegary](KB3_T16_4_R13_KICKOFF_REVIEW_2026-12-28.md#wpływ-na-historię-cech-i-rozliczenia)
+
+### Uzupełnienie odczytowej analizy ESP, 29.12.2026
+
+Porównano liczniki z odbioru o 08:20 z definicjami w `fixture_list_gaps`. Zgodne powiązanie wymaga tego samego terminu i zasobu w przedmeczowej liście `scheduled` i późniejszej liście `finished`. Osiem meczów bez kwalifikującej się zapowiedzi należy więc do dziesięciu bez zgodnego powiązania. Wśród pozostałych trzech dwie sprawy mają zapowiedź bez powiązania, a jedna ma zapowiedź i zgodną listę końcową. W żadnej z 11 spraw nie ma dwóch różnych kwalifikujących się zapowiedzi w tym samym zasobie. Dla tej jednej sprawy zgodna para potwierdza zachowanie jednego terminu w dwóch listach. Do udokumentowania zmiany potrzebna jest dodatkowo wcześniejsza, odmienna zapowiedź z tego zasobu i spójna kolejność dowodów. [Czytnik zachowanej projekcji](../research/t16/p0_r13_live_access.py) · [Klasyfikator chronologii](../research/t16/r13_kickoff_review.py)
+
+Sprawdzono zakres zachowanych dowodów uzupełniających. Manifest publicznej obserwacji z 28.12 obejmuje dwa mecze FRA i jeden POL. Generator sidecaru OpenFootball Step14 wskazuje terminarz `2026-27/en.1.json`. To samo źródło potwierdzono w zachowanych plikach z 27.10, 24.11 i 27.12. Te materiały nie dostarczają chronologii dla rozpatrywanych 14 meczów ESP. Szczegóły wiążące pary skonfliktowanych list z poszczególnymi meczami oraz oryginalnym offsetem i parserem pozostają w dowodach do odczytu w UserLAnd. [Manifest obserwacji](../research/t16/evidence/public-observation-2026-12-28T181732Z/public-observation-manifest.json) · [Generator sidecaru](../src/kb3_step14_public_sidecar.py) · [Zachowane obserwacje Step14](../data/pit_sidecar/step14_openfootball)
+
+**Wynik przeglądu: 0 nowych rozstrzygnięć.** Utrzymano 3 `SOURCE_CONFLICT` i 11 `INSUFFICIENT_EVIDENCE`, łącznie 14 meczów i 60 wystąpień z zależnymi prognozami w kwarantannie. Brak nowych zaliczeń cutoffów R13 i T16.4, dojrzałości i historii cech. Obowiązują 10 wykluczeń GER, trzy historyczne kwarantanny FRA/POL, ochrona HOLDOUT50 i ENG TEST oraz blokady TRAIN80/EVAL100. TRAIN 0/8, niezależne EVAL 0/8, rezerwacje 0.
 
 ## Monitoring M0-720
 

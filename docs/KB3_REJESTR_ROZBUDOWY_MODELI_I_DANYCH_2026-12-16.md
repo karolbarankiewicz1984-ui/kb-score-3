@@ -2,6 +2,14 @@
 
 **Utworzono: 16.12.2026 (Europe/Warsaw).** Rejestr projektowy, żywy dokument — aktualizować po każdej decyzji, badaniu, zakupie lub wdrożeniu. Nie zastępuje formalnego planu 29 kroków ani [rejestru operacyjnego](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md). Decyzje o nowych modelach pozostają oddzielone od bieżącej eksploatacji.
 
+## T16.4 — odbiór wznowienia R13 w UserLAnd, 29.12.2026, 09:20 CET
+
+**Odebrano zatwierdzone przez właściciela wznowienie jednej godzinowej pętli R13 z trwałym logiem `r13-cycle.log`.** SHA256 launchera i workera: PASS. Pierwszy cykl zweryfikował 26 zamrożonych wierszy dla 12 meczów. Stan rozliczeń wyniósł 26, przy 0 nowych rozliczeń, 0 dojrzałych meczów bez rozliczenia i 0 nowych zamrożeń. Właściciel przekazał `R13_CYCLE_READY NO_PROVIDER_CALLS NO_METRICS NO_PRODUCTION_CHANGES` oraz `R13_NEXT_CYCLE_IN_3600_SECONDS`. Przyczyna wcześniejszego zakończenia procesu pozostaje nieustalona. **Odbiór kolejnego automatycznego cyklu pozostaje oczekiwany.** [Dowody odbioru](KB3_T16_4_USERLAND_R13_AND_LIVE_ACCESS_RECEIPT.md#odbiór-wznowienia-r13-w-userland-29122026-0920-cet)
+
+**Odczyt ESP.** Dalszy przegląd 14 meczów i 60 wystąpień dał 0 nowych rozstrzygnięć. W grupie 11 spraw z brakami osiem nie ma kwalifikującej się listy przedmeczowej, dwie mają taką listę bez zgodnego powiązania z końcowym terminem tego samego zasobu, a jedna ma takie powiązanie. Wszystkim jedenastu brakuje dwóch różnych zapowiedzi z tego samego zasobu. Trzy konflikty wymagają porównania zachowanych list i pochodzenia parsera dla poszczególnych meczów. [Uzupełnienie analizy ESP](KB3_T16_4_USERLAND_R13_AND_LIVE_ACCESS_RECEIPT.md#uzupełnienie-odczytowej-analizy-esp-29122026)
+
+Obowiązują kwarantanny 14 meczów ESP i zależnych prognoz, trzy historyczne kwarantanny FRA/POL oraz 10 wykluczeń GER. TRAIN80/EVAL100, HOLDOUT50 i ENG TEST pozostają chronione. TRAIN 0/8, niezależne EVAL 0/8, rezerwacje 0. Odbiór wznowienia dotyczy pętli operacyjnej R13. Bramki PIT i dostępu P0/R13 nadal mają status `BLOCKED` we wszystkich ośmiu ligach.
+
 ## T16.4 — odbiór rzeczywistej projekcji UserLAnd, 29.12.2026, 08:20 CET
 
 **Odczyt projekcji przyjęty. `FILE_LIMIT` zamknięty dla rzeczywistego pliku.** Właściciel zgłosił `LOCAL_PROJECTION_PIN_AND_RECEIPT_SCOPE_MATCH` dla runnera z `563fcae9600b066d85b33a5e284e5abaed0565e0`, `projection_bytes=27490598`, `QUARANTINE_RETAINED`, `admission_proof=false`, `reservation_activation=false` i kod wyjścia 3. P0 miał 1 dopasowany korzeń. R13 miał 0 dopasowanych korzeni i 0 korzeni launchera cyklu, `NO_STABLE_PROCESS_OBSERVED`. Przyczyna stanu R13 pozostaje nieustalona. [Zakres odbioru i polecenie UserLAnd](KB3_T16_4_USERLAND_R13_AND_LIVE_ACCESS_RECEIPT.md)
