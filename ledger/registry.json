@@ -2,6 +2,50 @@
   "active": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1",
   "audit": [],
   "models": {
+    "07ce17c8b244e9b200c0f55a094175fce3367deac7a4db59b6dd1ecde7b1b865": {
+      "freezes": {
+        "f005d9094a1f156c48a694ee9d5ea2d3f7096cc568dbfb5f317076dda0ee1e03": {
+          "at": "2026-12-29T13:31:53.427013Z",
+          "pin": "6c20d04da10a24529b767245092147ae2df1c8a98320b02557dd5b30580ec958",
+          "proof": {
+            "artifact_id": 18148539200,
+            "artifact_sha256": "b436cafcbba13e3c217d7d14c9c823b16b93ec476668f97b66459b5c0adc2773",
+            "host_created_at_utc": "2026-12-29T13:31:54.000000Z"
+          }
+        }
+      },
+      "review": {
+        "candidate": "07ce17c8b244e9b200c0f55a094175fce3367deac7a4db59b6dd1ecde7b1b865",
+        "compared_to": "M0_ELO_POISSON_RESEARCH_720TRAIN_V1",
+        "coverage": null,
+        "eligible_settled_parents": 0,
+        "horizon": "EARLY_90MIN_OR_MORE",
+        "market": "1X2_90MIN",
+        "matched_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "paired": 0,
+        "paired_ci": {
+          "brier_sum3": {
+            "ci95": null,
+            "n": 0,
+            "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+            "week_blocks": 0
+          },
+          "log_loss": {
+            "ci95": null,
+            "n": 0,
+            "status": "INSUFFICIENT_INDEPENDENT_WEEKS",
+            "week_blocks": 0
+          }
+        },
+        "recommendation": "KEEP_ACTIVE",
+        "scores": {
+          "active": null,
+          "candidate": null
+        }
+      },
+      "settlements": {},
+      "status": "SHADOW"
+    },
     "1b12c7d6201ebcdb32cde3cc0c46ef1a0ba0cf53dc1d3fced3a4a40ac4440be2": {
       "freezes": {
         "07b4f91c5a4dc4b487836d9a02b1ce08e76d4ecd107b22b7e5f16e4ca37418c8": {
@@ -317,6 +361,15 @@
             "artifact_id": 18067939953,
             "artifact_sha256": "cb01fce9936e610313402decf5cb35d4855781827e9be61ed0a67c2fc73db9f0",
             "host_created_at_utc": "2026-12-28T16:59:05.000000Z"
+          }
+        },
+        "f005d9094a1f156c48a694ee9d5ea2d3f7096cc568dbfb5f317076dda0ee1e03": {
+          "at": "2026-12-29T13:31:52.631518Z",
+          "pin": "1f001f97b471bbb9683e7bedf64a5ec7b3a069ffc15e0f8e3c791db613db8ac1",
+          "proof": {
+            "artifact_id": 18148539200,
+            "artifact_sha256": "b436cafcbba13e3c217d7d14c9c823b16b93ec476668f97b66459b5c0adc2773",
+            "host_created_at_utc": "2026-12-29T13:31:54.000000Z"
           }
         },
         "f4cf54681e3149594d9a28191ea34e87954aba5b869a30d7229243f55f81a7db": {
@@ -2045,6 +2098,15 @@
             "host_created_at_utc": "2026-12-08T07:45:21.000000Z"
           }
         },
+        "f005d9094a1f156c48a694ee9d5ea2d3f7096cc568dbfb5f317076dda0ee1e03": {
+          "at": "2026-12-29T13:31:52.631518Z",
+          "pin": "3101dc8074e1ed95067f1a2e4129d7d8f884605f9b01715a398804c969471bfe",
+          "proof": {
+            "artifact_id": 18148539200,
+            "artifact_sha256": "b436cafcbba13e3c217d7d14c9c823b16b93ec476668f97b66459b5c0adc2773",
+            "host_created_at_utc": "2026-12-29T13:31:54.000000Z"
+          }
+        },
         "f4b9704cad72ea1b3efac311ced043c2622f2e4fc5ae1853d5f07971f100b4e9": {
           "at": "2026-12-05T15:48:46.574035Z",
           "pin": "5200f8d60db2939845865e538c2fcc6265b65aca9ac95bdcf69a8086217837f6",
@@ -3412,6 +3474,15 @@
             "artifact_id": 18067939953,
             "artifact_sha256": "cb01fce9936e610313402decf5cb35d4855781827e9be61ed0a67c2fc73db9f0",
             "host_created_at_utc": "2026-12-28T16:59:05.000000Z"
+          }
+        },
+        "f005d9094a1f156c48a694ee9d5ea2d3f7096cc568dbfb5f317076dda0ee1e03": {
+          "at": "2026-12-29T13:31:52.631518Z",
+          "pin": "b75691e1f81dfbec93ed410be9b5d878ed7f96876fcdebf7a0fc6f4f80075d65",
+          "proof": {
+            "artifact_id": 18148539200,
+            "artifact_sha256": "b436cafcbba13e3c217d7d14c9c823b16b93ec476668f97b66459b5c0adc2773",
+            "host_created_at_utc": "2026-12-29T13:31:54.000000Z"
           }
         },
         "f4cf54681e3149594d9a28191ea34e87954aba5b869a30d7229243f55f81a7db": {
