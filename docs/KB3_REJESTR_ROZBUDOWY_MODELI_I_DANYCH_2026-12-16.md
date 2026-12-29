@@ -2,6 +2,16 @@
 
 **Utworzono: 16.12.2026 (Europe/Warsaw).** Rejestr projektowy, żywy dokument — aktualizować po każdej decyzji, badaniu, zakupie lub wdrożeniu. Nie zastępuje formalnego planu 29 kroków ani [rejestru operacyjnego](KB3_ACTIVE_STATUS_AND_NEXT_ACTIONS_2026-11-24.md). Decyzje o nowych modelach pozostają oddzielone od bieżącej eksploatacji.
 
+## T16.4 — odbiór rzeczywistej projekcji UserLAnd, 29.12.2026, 08:20 CET
+
+**Odczyt projekcji przyjęty. `FILE_LIMIT` zamknięty dla rzeczywistego pliku.** Właściciel zgłosił `LOCAL_PROJECTION_PIN_AND_RECEIPT_SCOPE_MATCH` dla runnera z `563fcae9600b066d85b33a5e284e5abaed0565e0`, `projection_bytes=27490598`, `QUARANTINE_RETAINED`, `admission_proof=false`, `reservation_activation=false` i kod wyjścia 3. P0 miał 1 dopasowany korzeń. R13 miał 0 dopasowanych korzeni i 0 korzeni launchera cyklu, `NO_STABLE_PROCESS_OBSERVED`. Przyczyna stanu R13 pozostaje nieustalona. [Zakres odbioru i polecenie UserLAnd](KB3_T16_4_USERLAND_R13_AND_LIVE_ACCESS_RECEIPT.md)
+
+**ESP pozostaje w kwarantannie.** `SOURCE_CONFLICT` obejmuje 3 mecze i 12 wystąpień. `INSUFFICIENT_EVIDENCE` obejmuje 11 meczów i 48 wystąpień, w tym 8 bez listy sprzed kickoffu, 11 bez dwóch terminów z tego samego zasobu i 10 bez powiązania listy końcowej z listą sprzed kickoffu tego samego zasobu. Obydwie grupy mają po 0 meczów bez listy końcowej osadzonej w czasie. Łańcuch oryginalnej strefy i parsera pozostaje niezweryfikowany dla 3+11 meczów. Odczyt offline nie rozstrzygnął nowych przypadków, więc brak nowych zaliczeń cutoffów R13/T16.4, dojrzałości i historii cech. Utrzymano 10 wykluczeń GER i trzy historyczne kwarantanny FRA/POL. [Diagnostyka ESP i dowody](KB3_T16_4_USERLAND_R13_AND_LIVE_ACCESS_RECEIPT.md#diagnostyka-esp)
+
+**Monitoring M0-720 według najnowszego stanu przekazanego przez właściciela.** 532 prognozy, 498 rozliczeń, 531 host proof, 28/28 host proof dla propozycji TRAIN i 0/8 lig zakwalifikowanych. TRAIN/EVAL 0/8, aktywne rezerwacje 0. HOLDOUT50, ENG TEST i TRAIN80/EVAL100 pozostają chronione. [Porównanie z wcześniejszymi receipts](KB3_T16_4_USERLAND_R13_AND_LIVE_ACCESS_RECEIPT.md#monitoring-m0-720)
+
+**Weryfikacja offline.** 131 testów PASS, w tym 23 testy izolacji Linux z syntetycznymi danymi. Przypięte polecenie sprawdzono przy użyciu lokalnej referencji Git i syntetycznych receipts. Sprawdzono 52 opublikowane paczki Step17 z ich manifestami i receipts. Szczegóły 14 spraw oraz diagnoza zachowanego logu R13 oczekują na odczyt na telefonie. [Odczyt i walidacja](KB3_T16_4_USERLAND_R13_AND_LIVE_ACCESS_RECEIPT.md)
+
 ## T16.4 — odbiór diagnostyki tożsamości R13 w UserLAnd (28.12.2026)
 
 **Odebrano stan 429 potwierdzonych i 377 nierozpoznanych wystąpień.** Dowód pochodzi ze zrzutu terminala właściciela w trybie `RETAINED_OWNER_EXPORT`. Odczyt dotyczy 806 wystąpień i 302 różnych par liga–native ID z zachowanego eksportu obserwacji `2026-12-28T15:29:23.041762+00:00`. Przypięty katalog `A7_R13` zawiera 7329 rekordów.
@@ -49,7 +59,7 @@ Cloud nie miał dostępu do zachowanej projekcji ani do żywych P0/R13. Runner U
 
 ### Naprawa odczytu zachowanej projekcji i wykrywania R13 — 29.12.2026
 
-Odbiór UserLAnd o 07:42 CET na `0b3df6a92c93de1206d239964c991815cecd3631` zgłosił zgodny SHA256 runnera, `R13_MATCHED_PID_COUNT=0` oraz `LOCAL_PROJECTION_UNVERIFIED` po `FILE_LIMIT` przy 16 MiB. Na `research/t16-4-append-only` czytnik przypięty do `563fcae9600b066d85b33a5e284e5abaed0565e0` weryfikuje zachowany plik strumieniowo w porcjach po 64 KiB przy limicie 128 MiB. Zachowuje kontrole właściciela, trybu, SHA256, niezmienności, zakresu receipt i unikalności. Syntetyczny odczyt 130 034 594 B PASS. **86 testów offline i 23 testy izolacji Linux PASS.** Odbiór rzeczywistej projekcji czeka na UserLAnd.
+Odbiór UserLAnd o 07:42 CET na `0b3df6a92c93de1206d239964c991815cecd3631` zgłosił zgodny SHA256 runnera, `R13_MATCHED_PID_COUNT=0` oraz `LOCAL_PROJECTION_UNVERIFIED` po `FILE_LIMIT` przy 16 MiB. Na `research/t16-4-append-only` czytnik przypięty do `563fcae9600b066d85b33a5e284e5abaed0565e0` weryfikuje zachowany plik strumieniowo w porcjach po 64 KiB przy limicie 128 MiB. Zachowuje kontrole właściciela, trybu, SHA256, niezmienności, zakresu receipt i unikalności. Syntetyczny odczyt 130 034 594 B PASS. **86 testów offline i 23 testy izolacji Linux PASS.** Na tym etapie oczekiwano na odbiór rzeczywistej projekcji w UserLAnd.
 
 Runner uwzględnia launcher godzinowy R13, który wcześniej mógł być pominięty między cyklami. Przyczyna braku procesu na urządzeniu pozostaje nieustalona. Plan obejmuje odczyt logu, sprawdzenie możliwego zakończenia sesji przez Androida, integralność stanu i ręczne wznowienie jednej przypiętej instancji po osobnej decyzji. Po pozytywnej weryfikacji projekcji runner zwraca agregaty dla 14 ESP i 60 wystąpień, w tym powiązania list i różnice godziny lub dwóch do sprawdzenia z dowodem strefy. Kwarantanna ESP i FRA/POL, 10 wykluczeń GER oraz blokady TRAIN80/EVAL100 obowiązują. TRAIN 0/8, EVAL 0/8, rezerwacje 0. [Diagnostyka i przypięte polecenie UserLAnd](KB3_T16_4_USERLAND_R13_AND_LIVE_ACCESS_RECEIPT.md)
 

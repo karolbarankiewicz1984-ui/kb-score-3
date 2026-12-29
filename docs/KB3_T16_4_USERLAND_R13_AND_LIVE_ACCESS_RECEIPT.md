@@ -2,6 +2,12 @@
 
 Podstawa badawcza `bf0b2c941db6339c798f204c3e9452a02219cdc5`. Odbiór konfliktów kickoffu pochodzi z UserLAnd z 28.12.2026 i został zgłoszony przez właściciela. Odbiór efektywnych uprawnień żywych P0/R13 pozostaje zablokowany dla wszystkich ośmiu lig. [Rejestr KB3](KB3_REJESTR_ROZBUDOWY_MODELI_I_DANYCH_2026-12-16.md#odbiór-rozbieżności-kickoffu-i-zegarów--userland-28122026) · [Plan odbioru](KB3_T16_4_P0_R13_TRAIN_EVAL_ACCEPTANCE_PLAN.md)
 
+## Rzeczywisty odbiór 29.12.2026, 08:20 CET
+
+Właściciel zgłosił `LOCAL_PROJECTION_PIN_AND_RECEIPT_SCOPE_MATCH` dla runnera z rewizji `563fcae9600b066d85b33a5e284e5abaed0565e0`. Rzeczywisty plik miał **27 490 598 B**. **Problem techniczny `FILE_LIMIT` zamknięty.** Odbiór potwierdza odczyt zachowanego pliku, sumę kontrolną jego ciała i zakres receipt. Zgodność deklarowanego pinu eksportu z pierwotnym eksportem pozostaje oddzielnym dowodem. Źródłem wpisu jest wynik przekazany przez właściciela.
+
+P0 `matched_roots=1`. R13 `matched_roots=0`, `matched_cycle_launcher_roots=0`, `NO_STABLE_PROCESS_OBSERVED`. Odbiór zakończył się `QUARANTINE_RETAINED`, `admission_proof=false`, `reservation_activation=false` i kodem 3. [Rejestr KB3](KB3_REJESTR_ROZBUDOWY_MODELI_I_DANYCH_2026-12-16.md#t164--odbiór-rzeczywistej-projekcji-userland-29122026-0820-cet)
+
 ## Odbiór 29.12.2026, 07:42 CET
 
 Właściciel zgłosił dla `0b3df6a92c93de1206d239964c991815cecd3631` zgodny SHA256 runnera, `R13_MATCHED_PID_COUNT=0` i `LOCAL_PROJECTION_UNVERIFIED`. W odczycie `projection_report` (linia 542) `read_bounded` zatrzymał się na `FILE_LIMIT` (linia 56) po przekroczeniu 16 MiB. Błąd wystąpił przed weryfikacją SHA256 i zakresu projekcji.
@@ -39,9 +45,35 @@ W obu konserwatywnych kontrolach wszystkie 10 FAIL wystąpiło w GER, w tym 6 `H
 
 Kwarantanna badawcza obejmuje 14 meczów ESP, 60 wystąpień i zależne prognozy. Wykluczenia zastosowane z powodu 10 konserwatywnych FAIL w GER również obowiązują. Podane liczby wystąpień nie są liczbą odrębnych prognoz. Statusy istniejących danych produkcyjnych wynikają z dotychczasowych rejestrów.
 
-Cloud nie ma kopii projekcji. Po `LOCAL_PROJECTION_PIN_AND_RECEIPT_SCOPE_MATCH` runner wypisze `esp_unresolved` osobno dla 11 przypadków niedostatku dowodów i 3 konfliktów. Liczy braki list sprzed kickoffu, braki dwóch różnych zapowiedzi z tego samego zasobu, braki i sprzeczności list końcowych oraz brak powiązania końcowego terminu z wcześniejszą listą tego samego zasobu. Oznacza też przypadki z dokładnie dwoma kandydatami oddalonymi o godzinę lub dwie. Liczniki mogą się pokrywać. Różnica czasu wyznacza przypadki do sprawdzenia oryginalnego zapisu strefy i parsera. Raport zawiera deklarowany pin eksportu, a jego zgodność z oryginałem pozostaje odrębnym dowodem.
+## Diagnostyka ESP
 
-W dalszym przeglądzie lokalnym dla każdego z 14 meczów zestawić po natywnym ID zachowane listy tego samego zasobu, ich czasy obserwacji i utrwalenia na hoście oraz listę `finished` dla tego samego terminu. Szukać wcześniejszej i późniejszej zapowiedzi sprzed kickoffu oraz późniejszego, zgodnego potwierdzenia zakończenia. Dla trzech konfliktów porównać sprzeczne terminy z zachowanym zapisem źródłowym `raw`, jawnym offsetem i wersją parsera. Jeśli łańcuch jest kompletny, ponownie sprawdzić cutoff R13 i T16.4 od najwcześniejszego właściwego terminu, dojrzałość od potwierdzonego terminu końcowego i kolejność historii dla każdego zależnego wystąpienia. Brak dowodu utrzymuje kwarantannę 14 meczów oraz zależnych prognoz. Odbiór odczytu pozostawia w mocy 10 wykluczeń GER i trzy historyczne kwarantanny FRA/POL. [Reguły chronologii i zegarów](KB3_T16_4_R13_KICKOFF_REVIEW_2026-12-28.md)
+### Trzy przypadki SOURCE_CONFLICT
+
+Odbiór 08:20 potwierdza 3 mecze i 12 wystąpień. Wszystkie 3 mają listę `finished` z `kickoff ≤ observed ≤ host`. Wszystkie 3 mają `NO_ORIGINAL_ZONE_AND_PARSER_LINEAGE_RECHECKED`. Zbiorczy odbiór nie wskazuje, które pary list są sprzeczne. Kod źródłowy przypisuje ten status przy różnych czasach kickoffu na listach końcowych, różnym kickoffie w równoczesnych zapowiedziach lub więcej niż jednym terminie na listach przedmeczowych po wykluczeniu wcześniej obsłużonych przypadków. Te trzy ścieżki wymagają odczytu po meczu i zasobie. [Klasyfikator chronologii](../research/t16/r13_kickoff_review.py)
+
+W Cloud sprawdzono 52 opublikowane paczki Step17. W każdej rozmiar i SHA256 pliku `XG_SOURCE.enc` zgadzają się z manifestem, a SHA256 zgadza się też z readiness receipt. W rewizjach dodających te manifesty workflow deklaruje `pitchapi==0.1.6`. Kod przechwytujący przekazuje do receipt wynik `to_plain` z SDK. Projekcja z rewizji `bf0b2c94` zachowuje pole `time_utc` z tego payloadu jako `raw`, hash payloadu i czasy obserwacji oraz hosta. Normalizuje zapis z jawnym offsetem do UTC przez `datetime.fromisoformat` i `astimezone`. Opublikowane metadane nie wiążą pierwotnych bajtów odpowiedzi i faktycznie użytej wersji parsera z oboma konkurencyjnymi zapisami. Deklaracja zależności i poprawne przeliczenie offsetu w zachowanym zapisie nie wystarczają do przypisania różnicy błędowi parsera lub zmianie harmonogramu. [Archiwa Step17](../data/pit_sidecar/step17_native_xg_eight) · [Konfiguracja SDK](../.github/workflows/kb3-step17-native-xg-eight-daily.yml) · [Przechwytywanie](../src/kb3_step17_xg_capture.py) · [Projekcja źródła](../research/t16/r13_retained_sources.py)
+
+### Jedenaście przypadków INSUFFICIENT_EVIDENCE
+
+| Warunek w odbiorze 08:20 | Mecze |
+|---|---:|
+| Brak listy `scheduled` z `observed ≤ host < kickoff` | 8 |
+| Brak dwóch różnych terminów zapisanych przed kickoffem w tym samym zasobie | 11 |
+| Brak zgodnego terminu `finished` i przedmeczowej listy tego samego zasobu | 10 |
+| Brak listy `finished` osadzonej w czasie | 0 |
+| Oryginalna strefa i wersja parsera bez ponownego potwierdzenia | 11 |
+
+Odbiór obejmuje 48 wystąpień. Przedmeczowy zapis istnieje dla 3 meczów. Dla 1 meczu termin z listy przedmeczowej da się powiązać z listą końcową tego samego zasobu. Dla żadnego nie ma dwóch różnych kwalifikujących się zapowiedzi z tego zasobu. Wcześniejszy przegląd wykorzystał 24 zweryfikowane archiwa w cache Step17/R13, odebrany #249, A7 i T04 oraz przypięte katalogi M0-720 i Step17. #249 i A7 poświadczają zachowane obserwacje statystyk, a katalogi dostarczają zachowanych terminów i osobnych zegarów. Do rozstrzygnięcia zmiany godziny nadal potrzeba uporządkowanej chronologii list. Plik projekcji, prywatny cache i mapowanie 14 spraw są dostępne na telefonie. Publiczne piny zaszyfrowanych paczek nie pozwalają przypisać list do konkretnych spraw w Cloud. [Pochodzenie dowodów i reguły](KB3_T16_4_R13_KICKOFF_REVIEW_2026-12-28.md#dowody-i-chronologia)
+
+### Odczyt poszczególnych przypadków i warunki rozstrzygnięcia
+
+Tryb `--esp-details` po weryfikacji projekcji grupuje najpierw 3 konflikty, potem 11 przypadków z brakami dowodów. Numery spraw są w obrębie grupy i projekcji. Pokazuje terminy per źródło, role wystąpień, luki, zakwalifikowanie list przedmeczowych i końcowych, zachowany zapis `raw`, przeliczenie jawnego offsetu oraz skrajne pary czasów obserwacji i hosta z pinami list i ZIP. Osobno ujęte są zegary katalogowe oraz statystyki Step17, #249 i A7. Żadna rozbieżność ani zgodność offsetu sama nie weryfikuje pochodzenia parsera. Odczyt używa zachowanej projekcji i nie odbudowuje jej z prywatnych plików. Wyniki szczegółowe powinny pozostać lokalne.
+
+**Nowe rozstrzygnięcia offline wynoszą 0.** Ponowna kwalifikacja wymaga udowodnionej sekwencji zmiany w tym samym zasobie albo odtworzenia rozbieżności parsera z tych samych oryginalnych bajtów i jawnej strefy lub offsetu. Wtedy dla każdego zależnego freeze trzeba powiązać harmonogram, indeks i proof oraz przeliczyć cutoff od najwcześniejszego właściwego kickoffu. R13 wymaga `source_as_of ≤ captured ≤ host < kickoff − 120 min`. T16.4 wymaga `captured < kickoff − 90 min` i `host ≤ kickoff − 90 min`. Dojrzałość należy sprawdzić od potwierdzonego końcowego terminu z progiem 3 h, odrębnym sprawdzeniem granic źródła/hosta i zgodnością tożsamości historycznego rozliczenia. Dla historii cech sprawdzić całe właściwe okno poprzedników i ścisłą kolejność, z proof sprzed `source_as_of`. W tym odbiorze nie wykonano tych obliczeń na nierozstrzygniętym ESP. Utrzymano 14 kwarantann ESP, 10 wykluczeń GER oraz 3 historyczne kwarantanny FRA/POL. [Reguły i wcześniejsze zegary](KB3_T16_4_R13_KICKOFF_REVIEW_2026-12-28.md#wpływ-na-historię-cech-i-rozliczenia)
+
+## Monitoring M0-720
+
+Najnowszy stan od właściciela to **532 prognozy, 498 rozliczeń, 531 host proof, 28/28 proof propozycji TRAIN i 0/8 lig zakwalifikowanych**. W przypiętych receipts 28.12 odczytano wcześniejsze 531 prognoz i 498 rozliczeń. Zachowana propozycja 28 ma w poprzednim snapshocie 16 weryfikacji host proof i 12 braków. Wynik 28/28 zapisano jako aktualizację monitoringu przekazaną przez właściciela, bez przepisywania pinu ani stanu tej wcześniejszej propozycji. Aktualizacja nie spełnia wymogów rozłączności i PIT. TRAIN 0/8, niezależne EVAL 0/8, aktywne rezerwacje 0. [Forecast receipt](../data/pit_sidecar/m0_720_eight/2026-12-28/forecast-022300091376/RECEIPT.json) · [Settlement receipt](../data/pit_sidecar/m0_720_eight/2026-12-28/settle-021047794182/RECEIPT.json) · [Przypięta propozycja](../research/t16/evidence/forward-cohort-proposal-2026-12-28.json)
 
 ## Odczyt żywych P0/R13
 
@@ -54,37 +86,70 @@ W dalszym przeglądzie lokalnym dla każdego z 14 meczów zestawić po natywnym 
 
 Metadane prywatnych ścieżek, PID, argumenty uruchomienia, nazwy gniazd i adresy pozostają lokalne. Raport wypisuje tylko agregaty, piny i statusy. Runner nie odczytuje `/proc/*/environ`, nie otwiera zawartości baz lub cache, nie łączy się z usługami i nie wysyła sygnałów. Odczyt zawartości plików jest ograniczony do metadanych proc, konfiguracji do wskazania stanu P0, rozpoznanego pliku kodu i zachowanej projekcji. Dopuszczone polecenie Git sprawdza lokalny HEAD. Widoczność w proc pod UserLAnd/PRoot może być częściowa. `NO_STABLE_PROCESS_OBSERVED` obejmuje także brak widocznej pętli w oknie próby. Opcjonalne flagi `--p0-pid` i `--r13-pid` pozwalają dodać znany właścicielowi PID działającej pętli. Przypisanie bez potwierdzonego entrypointu lub konfiguracji jest oznaczane jako niepowiązane.
 
-## Diagnostyka R13 i warunki późniejszego wznowienia
+## Diagnostyka R13 na telefonie
 
-Kod z 07:42 pomijał `kb3_r13_shadow_cycle_userland.sh`. W udokumentowanym launcherze proces Pythona pracuje tylko w trakcie cyklu, a między cyklami pozostają launcher i `sleep 3600`. Nowy odczyt rozpoznaje launcher i raportuje go jako `live.roles.R13.matched_cycle_launcher_roots`. Warto porównać ten licznik z `matched_roots`, `processes.OBSERVED` i `live.unobserved_proc_entries`. Zero w pojedynczej próbce może wynikać z zakończenia procesu, niepełnej widoczności `/proc`, opakowania komendy przez inny launcher lub przerwy między obserwacjami. [Przypięty launcher](https://github.com/karolbarankiewicz1984-ui/kb-score-3/blob/5a53ee364d81d228243b444db399519e1db5656c/scripts/kb3_r13_shadow_cycle_userland.sh)
+Kod z 07:42 pomijał `kb3_r13_shadow_cycle_userland.sh`. Odbiór 08:20 używał już rozpoznawania launchera i nadal zwrócił 0 korzeni launchera oraz 0 dopasowanych korzeni R13. W udokumentowanej pętli worker działa w czasie cyklu, a między cyklami pozostają launcher i `sleep 3600`. Wyłącznie z tej próbki nie da się ustalić, czy pętla zakończyła się, czy była poza widocznością `/proc` tej sesji. [Referencyjny launcher](https://github.com/karolbarankiewicz1984-ui/kb-score-3/blob/5a53ee364d81d228243b444db399519e1db5656c/scripts/kb3_r13_shadow_cycle_userland.sh)
 
-1. W drugiej sesji tego samego UserLAnd sprawdzić lokalnie launcher, proces cyklu i ich pochodzenie. Gdy widać jedną żywą pętlę lub aktywny cykl, pozostawić je w ruchu. Przy niepełnym `/proc` porównać z lokalnym `ps` w sesji właściciela i ponowić wyłącznie odczyt. Brak zgodności pozostawia stan nieustalony.
-2. Porównać czas ostatniego `R13_CYCLE_READY`, `R13_NEXT_CYCLE_IN_3600_SECONDS` albo pierwszego błędu w zachowanym logu z zamknięciem sesji, restartem urządzenia i dostępną historią zakończeń aplikacji w Androidzie. Jawny ślad systemowy może wskazać zatrzymanie przez Androida lub pod presją pamięci. Przerwa w logu sama nie wskazuje przyczyny. Launcher ma `set -e`, więc także błąd cyklu lub brak unikalnego wejścia może zakończyć pętlę.
-3. Przed decyzją wznowienia potwierdzić brak aktywnego launchera i workera z sesji właściciela. Sprawdzić istniejącą rewizję i piny launchera, entrypointu, protokołu, wejść, zamrożeń, rozliczeń i zachowanych archiwów. Użyć wcześniejszego odczytowego odbioru R13 z blokadą współdzieloną. Gdy zgłosi `R13_DIAG_CYCLE_BUSY_RETRY_LATER`, poczekać na naturalny koniec cyklu. Zachować plik blokady, cache, dowody i księgi także po przerwaniu procesu. [Wcześniejszy odczyt R13](KB3_T03_LEDGER_RECONCILIATION_2026-12-23.md#odbiór-telefonu--druga-sesja-userland)
-4. Ewentualny start wymaga osobnej decyzji właściciela. Po pozytywnym odczycie uruchomić ręcznie tylko jedną instancję zatwierdzonego, przypiętego launchera w jego istniejącym prywatnym stanie, z zachowaniem blokady cyklu. Oryginalny launcher ma opcje odświeżenia istniejącego źródła GitHub i publikacji następnego freeze R13, więc tej komendy nie zawiera odczyt poniżej. Po pierwszym cyklu sprawdzić `R13_CYCLE_READY`, zgodność receipt i brak duplikatów, a po 3600 s potwierdzić utrzymanie jednej pętli. Jeśli Android kończy sesję, zachować prywatny log i przy osobnym wznowieniu utrzymać sesję na pierwszym planie na czas tego odbioru. Brak poświadczenia cyklu nie uzasadnia uruchomienia drugiej instancji.
+Osobny runner `r13_phone_diagnose.py` zlicza widoczne launchery i workery, porównuje istniejące pliki w `r13-shadow-v1/cycle-code/scripts` z referencją i sprawdza istniejący inode pliku `lock` w `/proc/locks`. Obserwacja blokady odbywa się bez jej zajmowania, więc nie koliduje z nieblokującą blokadą wyłączną cyklu. `NO_MATCHING_FLOCK_VISIBLE` oznacza brak dopasowanego wpisu w dostępnym widoku. `LOCK_TABLE_UNAVAILABLE` pozostawia stan nieustalony. Raport pomija argumenty i identyfikatory procesów. Kod launchera i workera służy wyłącznie do porównania sum kontrolnych. [Runner R13](../research/t16/r13_phone_diagnose.py) · [Referencyjny worker](https://github.com/karolbarankiewicz1984-ui/kb-score-3/blob/e9dcaa46e812d6d82c370fb57c211279050fa53b/scripts/kb3_r13_shadow_cycle.py)
+
+Jeśli istnieje dokładnie jeden log z domyślnych lokalizacji `~/KB3/private/r13-shadow-v1/{cycle,r13-cycle}.log` lub `~/KB3/private/r13-cycle.log`, runner odczyta jego ostatnie 256 KiB. Dla innego istniejącego logu, albo kilku domyślnych, można przed uruchomieniem ustawić `R13_CYCLE_LOG` na pełną ścieżkę pod `~/KB3`. Obsługiwane są pliki właściciela z rozszerzeniem `.log`, `.txt` lub `.out`. W raporcie pojawiają się tylko znane markery, daty obecne przy markerach i osobno czas modyfikacji pliku. `R13_CYCLE_INPUT_NOT_UNIQUE` umożliwia wskazanie błędu wejścia w danym uruchomieniu, a `R13_CYCLE_STOPPED` potwierdza ogólny błąd cyklu. Po `R13_CYCLE_READY` lub markerze uśpienia bez późniejszego błędu przyczyna późniejszego zakończenia pozostaje nieznana. Ustalenie związku z zakończeniem sesji, restartem urządzenia lub presją pamięci wymaga zachowanego śladu systemowego, który da się skorelować z logiem. Odczyt nie uruchamia cyklu ani pętli R13.
 
 **Bramka odbioru:** BEL, ESP, FRA, GER, ITA, NED, POL i TUR mają status `BLOCKED`. Dowód wymaga jeszcze kompletnych praw dostępu przed pobraniem i po dojrzałości, dopasowania syntetycznych prób do rzeczywistych entrypointów i niezmienionych reguł wdrożenia, pinu rosteru, sprawdzenia rozłączności i PIT. Stan wdrożenia izolacji nie został potwierdzony. Rezerwacje TRAIN/EVAL pozostają zamknięte, a kalibracja nie jest dopuszczona.
 
 ## Jedno polecenie na UserLAnd
 
-Uruchom w istniejącym klonie `kb-score-3` na telefonie. Polecenie pobierze wyłącznie wskazaną gałąź z GitHub i sprawdzi, czy przypięty commit do niej należy. Po weryfikacji SHA256 wykona z pamięci dokładnie kod z tego commitu. Git zapisze pobrane obiekty i `FETCH_HEAD`. Runner wypisze jedną linię JSON i zwróci kod `3`, który oznacza utrzymanie blokady T16.4 także po udanym odczycie projekcji. Do przekazania wystarczy linia JSON.
+Uruchom w istniejącym klonie `kb-score-3` w drugiej sesji UserLAnd. Polecenie pobiera wyłącznie referencję badawczą z GitHub, sprawdza przynależność commitu i SHA256 obu czytników, a następnie wykonuje je z pamięci. Git zapisze pobrane obiekty i `FETCH_HEAD`. Pierwszy JSON zawiera odczyt projekcji i szczegóły ESP, a drugi diagnostykę R13. Kod 3 oznacza utrzymanie bramki T16.4. Do dalszej analizy wystarczą liczniki, statusy i rozpoznane markery. Szczegółowe zegary i piny list można obejrzeć lokalnie.
 
 ```bash
-bash -c '
+bash <<'KB3_USERLAND'
 set -euo pipefail
 export GIT_TERMINAL_PROMPT=0
-ref=563fcae9600b066d85b33a5e284e5abaed0565e0
+ref=8a34aad89b2e845748aeed0921ff7e679b1486ae
 git fetch --quiet --no-tags --no-recurse-submodules https://github.com/karolbarankiewicz1984-ui/kb-score-3.git refs/heads/research/t16-4-append-only
 git merge-base --is-ancestor "$ref" FETCH_HEAD || { printf "%s\n" T16_RESEARCH_REF_MISMATCH >&2; exit 2; }
-runner=$(git cat-file blob "$ref:research/t16/p0_r13_live_access.py")
-pin=$(printf "%s\n" "$runner" | sha256sum)
-test "${pin%% *}" = 4aee155bf4d1531212bf9b50f924c117d1e202c0f5adbd40843a30b780ced479 || { printf "%s\n" T16_RUNNER_PIN_MISMATCH >&2; exit 2; }
-printf "%s\n" "$runner" | "$HOME/KB3/private/laliga-venv-128/bin/python" -I -B - --code-ref "$ref"
-'
+"$HOME/KB3/private/laliga-venv-128/bin/python" -I -B - "$ref" <<'KB3_PY'
+import hashlib
+import os
+import subprocess
+import sys
+from types import ModuleType
+
+ref = sys.argv[1]
+pins = {
+    "p0_r13_live_access": "76ad3713c03a7f600f119423caac2214e217ff7e174c8864315f64cb12139e93",
+    "r13_phone_diagnose": "232349b00168bc17b3873aa298634447b80d1ad3b457ca3867a41cbf602a45aa",
+}
+sources = {}
+for name, expected in pins.items():
+    path = f"research/t16/{name}.py"
+    raw = subprocess.check_output(["git", "cat-file", "blob", f"{ref}:{path}"])
+    if hashlib.sha256(raw).hexdigest() != expected:
+        sys.exit("T16_RUNNER_PIN_MISMATCH")
+    sources[name] = compile(raw, path, "exec")
+
+for name in ("research", "research.t16"):
+    package = sys.modules[name] = ModuleType(name)
+    package.__path__ = []
+sys.modules["research"].t16 = sys.modules["research.t16"]
+for name, code in sources.items():
+    module = ModuleType(f"research.t16.{name}")
+    sys.modules[module.__name__] = module
+    setattr(sys.modules["research.t16"], name, module)
+    exec(code, module.__dict__)
+
+log = os.environ.get("R13_CYCLE_LOG")
+arguments = ["--code-ref", ref]
+live = sys.modules["research.t16.p0_r13_live_access"].main(arguments + ["--esp-details"])
+phone = sys.modules["research.t16.r13_phone_diagnose"].main(
+    arguments + (["--cycle-log", log] if log else [])
+)
+sys.exit(3 if (live, phone) == (3, 3) else 2)
+KB3_PY
+KB3_USERLAND
 ```
 
 ## Weryfikacja offline i zakres zmian
 
-86 testów offline oraz 23 istniejące testy izolacji Linux z syntetycznymi danymi zakończyły się PASS. W tym 14 testów runnera obejmuje poprawną projekcję powyżej 16 MiB, odmowę przy nowym limicie i błędnym SHA256, podmianę pliku, uprawnienia, linki, duplikaty, zakres receipt oraz wykrycie launchera R13 w przerwie między cyklami. Osobny odczyt całym runnerem syntetycznego pliku o wielkości 130 034 594 B (124,0 MiB) w Cloud uzyskał PASS przy szczytowym RSS 13 888 KiB. Rzeczywisty rozmiar i wynik odczytu prywatnego pliku oraz stan R13 pozostają do potwierdzenia w UserLAnd.
+W aktualnym sprawdzeniu przeszło **131/131 testów offline**, w tym 23 testy izolacji Linux z syntetycznymi danymi w osobnych przestrzeniach. Do testu izolacji workera R13 użyto pięciu plików z rewizji `e9dcaa46e812d6d82c370fb57c211279050fa53b`, zgodnych z istniejącymi pinami testu. Weryfikacja obejmuje strumieniowy odczyt projekcji powyżej 16 MiB z grupami ESP, replay offsetu, odmowę przy złym pinie projekcji, interpretację logu, obserwację blokady po inode oraz odmowę odczytu dowiązania. Przypięte polecenie przetestowano z lokalną referencją Git i syntetycznym katalogiem telefonu. Zwróciło dwa JSON i kod 3. Zmieniony pin kodu zatrzymał wykonanie przed raportem. Wcześniejsza próba syntetyczna odczytała 130 034 594 B, a rzeczywisty odbiór 08:20 potwierdził plik 27 490 598 B.
 
-Zmiany obejmują rejestr, ten raport i kod testowy na `research/t16-4-append-only`. Odbiór nie dodał wyników ani rezerwacji i nie wykonał operacji na procesach P0/R13, produkcji, HOLDOUT50, ENG TEST, sportowym API, treningach ani promocjach.
+Zmiany obejmują rejestr, raport i diagnostykę na `research/t16-4-append-only`. Przyrost rozliczeń i rezerwacji wynosi 0. HOLDOUT50, ENG TEST, TRAIN80/EVAL100 oraz dotychczasowe wykluczenia zachowują ochronę.
