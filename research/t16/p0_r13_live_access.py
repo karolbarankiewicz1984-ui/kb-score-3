@@ -665,11 +665,13 @@ def discard(rows):
         pass
 
 
-def projection_cases(reader):
+def projection_cases(reader, *, detailed=False):
     def evidence(case):
         rows = reader.array()
         if case["chronology"]["status"] in UNRESOLVED:
-            return fixture_list_gaps(rows, case["clocks"])
+            detail = EspEvidence() if detailed else None
+            gaps = fixture_list_gaps(rows, case["clocks"], detail=detail)
+            return gaps, detail
         discard(rows)
 
     def read_case():
@@ -678,6 +680,7 @@ def projection_cases(reader):
 
     matches, occurrences, leagues, roles = (Counter() for _ in range(4))
     unresolved = {}
+    cases_by_status = {status: [] for status in ("SOURCE_CONFLICT", "INSUFFICIENT_EVIDENCE")}
     seen = set()
     expected_cases = sum(EXPECTED_MATCHES.values())
     for case in reader.array(read_case):
@@ -708,16 +711,25 @@ def projection_cases(reader):
                                                    "evidence_per_case": Counter()})
             row["matches"] += 1
             row["occurrences"] += len(rows)
-            row["evidence_per_case"].update(case["evidence"])
+            gaps, detail = case["evidence"]
+            row["evidence_per_case"].update(gaps)
+            if detail is not None:
+                cases = cases_by_status[decision]
+                cases.append(detail.report(case, gaps, len(cases) + 1))
     if (matches != EXPECTED_MATCHES or occurrences != EXPECTED_OCCURRENCES
             or leagues != {"ESP": 138, "GER": 10}
             or Counter(league for league, _ in seen) != {"ESP": 36, "GER": 5}
             or roles != {"HISTORY_FEATURE": 126, "SETTLED": 22}):
         raise ValueError("PROJECTION_RECEIPT_SCOPE")
-    return unresolved
+    result = {"esp_unresolved": unresolved}
+    if detailed:
+        result["esp_case_details"] = [
+            {"decision": decision, "cases": cases} for decision, cases in cases_by_status.items()
+        ]
+    return result
 
 
-def read_projection(stream):
+def read_projection(stream, *, detailed=False):
     reader = ProjectionReader(stream)
     envelope = {}
     for _ in reader.items("{", "}"):
@@ -728,7 +740,7 @@ def read_projection(stream):
         if key == "body":
             envelope[key] = reader.object(
                 {"schema", "cache_before_utc", "export_sha256"},
-                {"cases": lambda _: projection_cases(reader),
+                {"cases": lambda _: projection_cases(reader, detailed=detailed),
                  "index_receipts": lambda _: discard(reader.array()),
                  "schedules": lambda _: discard(reader.array())},
             )
@@ -745,7 +757,7 @@ def read_projection(stream):
     return pin, body["export_sha256"], body["cases"]
 
 
-def projection_report(kb3):
+def projection_report(kb3, *, detailed=False):
     root = kb3 / "t16-4-r13-kickoff-research"
     name = "retained-20261228-id-only-v1.json"
     disposition = "QUARANTINE_RETAINED"
@@ -765,7 +777,8 @@ def projection_report(kb3):
                 observed_bytes = original.st_size
                 if observed_bytes > PROJECTION_LIMIT:
                     raise ValueError("FILE_LIMIT")
-                pin, export, unresolved = read_projection(stream)
+                pin, export, evidence = (read_projection(stream, detailed=True) if detailed
+                                         else read_projection(stream))
                 try:
                     named = os.stat(name, dir_fd=directory, follow_symlinks=False)
                     current_root = root.lstat()
@@ -779,13 +792,13 @@ def projection_report(kb3):
             os.close(directory)
         return {"status": "LOCAL_PROJECTION_PIN_AND_RECEIPT_SCOPE_MATCH", "projection_sha256": pin,
                 "bound_export_sha256": export, "projection_bytes": observed_bytes,
-                "esp_unresolved": unresolved, "disposition": disposition}
+                "disposition": disposition, **evidence}
     except FileNotFoundError:
         return {"status": "LOCAL_PROJECTION_UNAVAILABLE", "disposition": disposition}
     except ERRORS as exc:
         reason = exc.args[0] if isinstance(exc, ValueError) and len(exc.args) == 1 else None
         if reason not in ("FILE_LIMIT", "FILE_CHANGED", "PROJECTION_SHA256_MISMATCH",
-                          "PROJECTION_BINDING", "PROJECTION_RECEIPT_SCOPE"):
+                          "PROJECTION_BINDING", "PROJECTION_RECEIPT_SCOPE", "ESP_DETAIL_WINDOW_LIMIT"):
             reason = "PROJECTION_READ_OR_VALIDATION"
         return {"status": "LOCAL_PROJECTION_UNVERIFIED", "reason": reason,
                 "projection_bytes": observed_bytes, "disposition": disposition}
@@ -798,16 +811,137 @@ def utc(raw):
     return value
 
 
-def fixture_list_gaps(rows, clocks):
+SOURCE_CLOCKS = {"R13_EXPORT", "M0_720", "STEP17_XG", "A7", "R13_249", "STEP17_R13_CACHE", "T04"}
+RAW_KICKOFF = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}"
+    r"(?:[.,][0-9]{1,6})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])?"
+)
+
+
+def retained_offset(raw, kickoff):
+    """Replay only the timestamp preserved in the receipt's fixture payload."""
+    if not isinstance(raw, str) or not RAW_KICKOFF.fullmatch(raw):
+        return "RAW_TIMESTAMP_UNAVAILABLE_OR_UNSUPPORTED", None, None
+    try:
+        stamp = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        offset = stamp.utcoffset()
+        if offset is None:
+            return "RAW_WITHOUT_OFFSET", raw, None
+        minutes = int(offset.total_seconds() // 60)
+        status = "RETAINED_OFFSET_MATCH" if stamp == kickoff else "RETAINED_OFFSET_MISMATCH"
+        return status, raw, minutes
+    except (ValueError, OverflowError):
+        return "RAW_TIMESTAMP_UNAVAILABLE_OR_UNSUPPORTED", None, None
+
+
+class EspEvidence:
+    """Group retained list rows by source and clock. Keep each group's first and last receipt."""
+
+    def __init__(self):
+        self.windows = {}
+        self.other = {}
+        self.other_unknown = 0
+
+    def other_receipt(self, row):
+        kind = row["kind"]
+        if kind == "CATALOG_CLOCK":
+            source = row["source"] if row["source"] in SOURCE_CLOCKS else "OTHER_CATALOG"
+            observed, host = utc(row["observed_utc"]).isoformat(), ""
+        elif kind == "STATS":
+            source = "STEP17_R13_CACHE"
+            observed, host = (utc(row[key]).isoformat() for key in ("observed_utc", "host_utc"))
+        elif kind in {"A7", "R13"}:
+            source = "A7" if kind == "A7" else "R13_249"
+            observed, host = (utc(row[key]).isoformat()
+                              for key in ("observed_at_utc", "host_created_at_utc"))
+        else:
+            self.other_unknown += 1
+            return
+        kickoff = utc(row["kickoff_utc"]).isoformat()
+        self.record(self.other, (kind, source, kickoff), (observed, host))
+
+    def fixture_list(self, row, observed, host, kickoff):
+        resource = row["resource"]
+        if resource not in {"pitchapi:step17xg:fixtures:ESP:2025/2026",
+                            "pitchapi:step17xg:fixtures:ESP:2026/2027"}:
+            resource = "OTHER_RESOURCE"
+        status = row["status"]
+        if status not in {"scheduled", "finished", "postponed", "delayed"}:
+            status = "OTHER_STATUS"
+        timing = "OTHER_TIMING"
+        if host < observed:
+            timing = "OBSERVED_AFTER_HOST"
+        elif status == "scheduled" and host < kickoff:
+            timing = "TIMED_PRE_KICKOFF"
+        elif status == "finished" and kickoff <= observed:
+            timing = "TIMED_FINISHED"
+        check, raw, offset = retained_offset(row.get("raw"), kickoff)
+        key = (resource, kickoff, status, timing, raw or "", check, offset)
+        payload = row.get("payload_sha256")
+        zip_pin = row.get("zip_sha256")
+        pins = tuple(pin if isinstance(pin, str) and re.fullmatch(r"[a-f0-9]{64}", pin) else ""
+                     for pin in (payload, zip_pin))
+        self.record(self.windows, key, (observed, host, *pins))
+
+    @staticmethod
+    def record(windows, key, sample):
+        if key not in windows:
+            if len(windows) >= 512:
+                raise ValueError("ESP_DETAIL_WINDOW_LIMIT")
+            windows[key] = (1, sample, sample)
+        else:
+            count, first, last = windows[key]
+            windows[key] = (count + 1, min(first, sample), max(last, sample))
+
+    @staticmethod
+    def sample(values):
+        observed, host, payload, archive = values
+        return {"observed_utc": observed.isoformat(), "host_utc": host.isoformat(),
+                "payload_sha256": payload or None, "zip_sha256": archive or None}
+
+    def report(self, case, gaps, number):
+        sources = {}
+        for source, terms in case["clocks"].items():
+            label = source if source in SOURCE_CLOCKS else "OTHER_CATALOG"
+            sources.setdefault(label, set()).update(utc(term).isoformat() for term in terms)
+        groups = []
+        for key, (count, first, last) in sorted(self.windows.items(), key=lambda item: item[1][1]):
+            resource, kickoff, status, timing, raw, check, offset = key
+            groups.append({"resource": resource, "kickoff_utc": kickoff.isoformat(),
+                           "list_status": status, "timing": timing, "rows": count,
+                           "retained_raw": raw or None, "offset_minutes": offset, "offset_replay": check,
+                           "first": self.sample(first), "last": self.sample(last)})
+        other = [
+            {"kind": kind, "source": source, "kickoff_utc": kickoff, "rows": count,
+             "first_observed_utc": first[0], "first_host_utc": first[1] or None,
+             "last_observed_utc": last[0], "last_host_utc": last[1] or None}
+            for (kind, source, kickoff), (count, first, last) in sorted(
+                self.other.items(), key=lambda item: item[1][1])
+        ]
+        return {"case": number, "gaps": sorted(name for name, value in gaps.items() if value),
+                "occurrences_by_role": Counter(row["role"] for row in case["occurrences"]),
+                "candidate_clocks_by_source": {source: sorted(terms) for source, terms in sources.items()},
+                "fixture_list_windows": groups, "other_receipt_windows": other,
+                "unknown_receipt_rows": self.other_unknown,
+                "original_zone_and_parser_lineage": "NOT_PROVEN_BY_RETAINED_PROJECTION",
+                "dependent_occurrence_recheck": "BLOCKED_KICKOFF_UNRESOLVED",
+                "disposition": "QUARANTINE_RETAINED"}
+
+
+def fixture_list_gaps(rows, clocks, *, detail=None):
     scheduled, finished = {}, {}
     distinct_terms = set()
     for row in rows:
         if row["kind"] != "FIXTURE_LIST":
+            if detail is not None:
+                detail.other_receipt(row)
             continue
         observed, host, kickoff = (utc(row[key]) for key in ("observed_utc", "host_utc", "kickoff_utc"))
         resource = row["resource"]
         if not isinstance(resource, str) or len(resource) > 256:
             raise ValueError("PROJECTION_FIXTURE_RESOURCE")
+        if detail is not None:
+            detail.fixture_list(row, observed, host, kickoff)
         distinct_terms.add((resource, kickoff))
         if len(distinct_terms) > 256:
             raise ValueError("PROJECTION_FIXTURE_TERMS_LIMIT")
@@ -853,6 +987,7 @@ def main(argv=None):
     parser.add_argument("--code-ref", required=True)
     parser.add_argument("--p0-pid", action="append", type=int, default=[])
     parser.add_argument("--r13-pid", action="append", type=int, default=[])
+    parser.add_argument("--esp-details", action="store_true")
     args = parser.parse_args(argv)
     if not HEX_SHA.fullmatch(args.code_ref) or any(pid <= 0 for pid in args.p0_pid + args.r13_pid):
         print("T16_INPUT_INVALID")
@@ -865,7 +1000,7 @@ def main(argv=None):
         live = live_report(Path("/proc"), kb3, selected)
     except ERRORS:
         live = {"status": "LIVE_OBSERVATION_UNAVAILABLE"}
-    projection = projection_report(kb3)
+    projection = projection_report(kb3, detailed=args.esp_details)
     snapshot = {
         "schema": "KB3_T16_4_P0_R13_LIVE_ACCESS_V1",
         "observed_from_utc": started, "observed_to_utc": datetime.now(timezone.utc).isoformat(),

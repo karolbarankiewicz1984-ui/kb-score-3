@@ -200,7 +200,7 @@ class LiveAccessTests(unittest.TestCase):
         pin = self.write_projection(path, body)
         self.assertGreater(path.stat().st_size, 16 * 1024 * 1024)
         stamp = runner.file_stamp(path.stat())
-        report = runner.projection_report(kb3)
+        report = runner.projection_report(kb3, detailed=True)
         self.assertEqual(report["status"], "LOCAL_PROJECTION_PIN_AND_RECEIPT_SCOPE_MATCH")
         self.assertEqual(report["projection_sha256"], pin)
         self.assertEqual(report["projection_bytes"], path.stat().st_size)
@@ -208,7 +208,39 @@ class LiveAccessTests(unittest.TestCase):
         self.assertEqual(gaps["NO_SAME_SOURCE_TWO_SCHEDULE_TERMS"], 2)
         self.assertEqual(gaps["NO_FINISHED_TERM_WITH_SAME_SOURCE_PRE_KICKOFF_LIST"], 2)
         self.assertEqual(gaps["TWO_CANDIDATES_ONE_OR_TWO_HOURS_APART"], 1)
+        conflict, insufficient = report["esp_case_details"]
+        self.assertEqual((conflict["decision"], len(conflict["cases"])), ("SOURCE_CONFLICT", 3))
+        self.assertEqual((insufficient["decision"], len(insufficient["cases"])), ("INSUFFICIENT_EVIDENCE", 11))
+        detail = conflict["cases"][0]
+        self.assertEqual(detail["fixture_list_windows"][0]["rows"], 32_000)
+        self.assertIn("RETAINED_OFFSET_MISMATCH",
+                      {window["offset_replay"] for window in detail["fixture_list_windows"]})
+        self.assertEqual(detail["dependent_occurrence_recheck"], "BLOCKED_KICKOFF_UNRESOLVED")
+        self.assertNotIn(SECRET, json.dumps(report))
         self.assertEqual(runner.file_stamp(path.stat()), stamp)
+
+    def test_details_use_explicit_offset_and_withhold_details_for_invalid_pin(self):
+        kb3, path, body = self.projection_fixture()
+        case = next(row for row in body["cases"] if row["chronology"]["status"] == "SOURCE_CONFLICT")
+        kickoff = "2026-12-28T12:00:00Z"
+        case["evidence"] = [
+            {"kind": "FIXTURE_LIST", "resource": "pitchapi:step17xg:fixtures:ESP:2026/2027",
+             "status": "finished", "observed_utc": "2026-12-28T15:00:00Z",
+             "host_utc": "2026-12-28T16:00:00Z", "kickoff_utc": kickoff,
+             "raw": "2026-12-28T13:00:00+01:00"},
+            {"kind": "CATALOG_CLOCK", "source": "M0_720", "kickoff_utc": kickoff,
+             "observed_utc": "2026-12-28T09:00:00Z"},
+        ]
+        self.write_projection(path, body)
+        result = runner.projection_report(kb3, detailed=True)["esp_case_details"][0]["cases"][0]
+        [window] = result["fixture_list_windows"]
+        self.assertEqual((window["offset_minutes"], window["offset_replay"]), (60, "RETAINED_OFFSET_MATCH"))
+        self.assertEqual(result["other_receipt_windows"][0]["first_host_utc"], None)
+        self.assertEqual(result["original_zone_and_parser_lineage"], "NOT_PROVEN_BY_RETAINED_PROJECTION")
+        self.write_projection(path, body, pin="1" * 64)
+        invalid = runner.projection_report(kb3, detailed=True)
+        self.assertEqual(invalid["reason"], "PROJECTION_SHA256_MISMATCH")
+        self.assertNotIn("esp_case_details", invalid)
 
     def test_projection_rejects_file_over_new_limit(self):
         kb3, path, body = self.projection_fixture()
