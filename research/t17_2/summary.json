@@ -1,0 +1,79 @@
+{
+  "forecasts": 535,
+  "input": {
+    "price_and_clock": 1287,
+    "raw": 1375
+  },
+  "runs": 35,
+  "scenarios": {
+    "5": {
+      "leagues": {
+        "ESP": 16,
+        "FRA": 4,
+        "ITA": 2,
+        "POL": 5
+      },
+      "markets": {
+        "('1x2', 0)": 78,
+        "('bothteamsscore', 0)": 54,
+        "('totals', 1.5)": 41,
+        "('totals', 2.5)": 54,
+        "('totals', 3.5)": 53
+      },
+      "matches": 27,
+      "observations": {
+        "cutoff": 31,
+        "order": 21,
+        "pass": 1235
+      },
+      "records_sha256": "89119b184d4d012ae28402019180fc0c14dc35497c679ff3c33a356da4f31cc0",
+      "selections": 280
+    },
+    "15": {
+      "leagues": {
+        "ESP": 16,
+        "FRA": 4,
+        "ITA": 2,
+        "POL": 5
+      },
+      "markets": {
+        "('1x2', 0)": 78,
+        "('bothteamsscore', 0)": 54,
+        "('totals', 1.5)": 41,
+        "('totals', 2.5)": 54,
+        "('totals', 3.5)": 53
+      },
+      "matches": 27,
+      "observations": {
+        "cutoff": 31,
+        "order": 21,
+        "pass": 1235
+      },
+      "records_sha256": "89119b184d4d012ae28402019180fc0c14dc35497c679ff3c33a356da4f31cc0",
+      "selections": 280
+    },
+    "30": {
+      "leagues": {
+        "ESP": 16,
+        "FRA": 4,
+        "ITA": 2,
+        "POL": 5
+      },
+      "markets": {
+        "('1x2', 0)": 78,
+        "('bothteamsscore', 0)": 54,
+        "('totals', 1.5)": 41,
+        "('totals', 2.5)": 54,
+        "('totals', 3.5)": 53
+      },
+      "matches": 27,
+      "observations": {
+        "cutoff": 31,
+        "order": 21,
+        "pass": 1235
+      },
+      "records_sha256": "89119b184d4d012ae28402019180fc0c14dc35497c679ff3c33a356da4f31cc0",
+      "selections": 280
+    }
+  }
+}
