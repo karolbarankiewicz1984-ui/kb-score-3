@@ -1,0 +1,87 @@
+{
+  "schema": "kb3-step14-independent-recheck-v1",
+  "checked_at_utc": "2026-12-30",
+  "mode": "EVIDENCE_ONLY_NO_ORIGINAL_M1_NO_TEST",
+  "contract": {
+    "features": 121,
+    "flags": 38,
+    "train": 760,
+    "validation": 380
+  },
+  "reviewed": [
+    "docs/STEP14_COMPREHENSIVE_HISTORIC_PREMATCH_RECONSTRUCTION_2026-10-28.md",
+    "data/audits/STEP14_INDEPENDENT_RECHECK_2026-12-23.json",
+    "data/audits/STEP14_GATE_B_INDEPENDENT_FINAL_ACCEPTANCE_2026-10-29.json"
+  ],
+  "prior_native_fixture_identity_verified": 1140,
+  "original_historical_pit_train_certified": 0,
+  "original_historical_pit_validation_certified": 0,
+  "original_pitchapi_team_xg_first_publication_proven": false,
+  "independent_159_field_no_leakage_pass": false,
+  "observed_actions": [
+    {
+      "id": 52732300745,
+      "conclusion": "success",
+      "scope": "research backfill"
+    },
+    {
+      "id": 52748272146,
+      "conclusion": "success",
+      "scope": "prospective archive"
+    },
+    {
+      "id": 52755829545,
+      "conclusion": "success",
+      "scope": "public schedule sidecar"
+    },
+    {
+      "id": 52770416573,
+      "conclusion": "success",
+      "scope": "three league capture"
+    },
+    {
+      "id": 52650332926,
+      "conclusion": "success",
+      "scope": "research ablation"
+    },
+    {
+      "id": 52549495609,
+      "conclusion": "failure",
+      "scope": "previous day three league capture"
+    }
+  ],
+  "backfill": {
+    "report": "data/pit_sidecar/historical_multistat/2026-12-30/run-52732300745-1-summary/ACCELERATED_CAPTURE_REPORT.json",
+    "cumulative_match_stats": 7735,
+    "effective_xg_verified": 6886,
+    "delta_since_dec23": {
+      "match_stats": 23,
+      "verified_xg": 21
+    },
+    "effective_xg5_pair_complete": 2130,
+    "effective_xg10_pair_complete": 688,
+    "effective_xg15_pair_complete": 224,
+    "provider_original_pit_certified": false
+  },
+  "public_reference_review": [
+    {
+      "url": "https://pitchapi.dev/docs/changelog",
+      "entry_date": "2026-12-27",
+      "finding": "Historical archive expansion to 2009/10 for six competitions and other older seasons documents current coverage, not original publication timestamps or historical versions."
+    },
+    {
+      "url": "https://pitchapi.dev/guides/historical-xg-data",
+      "finding": "Current archive and shot-level aggregation do not establish original team-stat xG publication before target kickoff."
+    },
+    {
+      "url": "https://pitchapi.dev/docs/matches",
+      "finding": "Team-stat and match identity endpoint documentation does not supply first-publication evidence for historical values."
+    }
+  ],
+  "limitations": "Identity and certification counts carried forward, not recomputed. Read committed research summary and actual workflow conclusions, not encrypted payloads or full test logs. No new independently timestamped original historical row witness established. No new provider calls.",
+  "gate14": "PENDING",
+  "original_m1_fit_allowed": false,
+  "original_m1_fit_performed": false,
+  "test_accessed_by_this_audit": false,
+  "full_independent_audit_pass": false
+}
