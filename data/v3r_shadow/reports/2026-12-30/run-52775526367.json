@@ -1,0 +1,30 @@
+{
+  "already_scored_or_ineligible_m0": {
+    "already_shadowed": 382,
+    "not_sufficiently_future": 150
+  },
+  "existing_m0_not_modified": true,
+  "historical_train_n": 4555,
+  "host_attestation_pending": true,
+  "model_research_only": true,
+  "model_version": "KB3_V3R_CATBOOST_NO_XG_14_FORWARD_RESEARCH_V1",
+  "new_future_frozen_forecasts": 6,
+  "new_m0_parent_candidates": 6,
+  "new_pinned_model_built": false,
+  "no_automatic_champion_promotion": true,
+  "official_fit_increment": 0,
+  "pinned_model_sha256": "0faa6159d9d94f8e4931506103ede2d77ada0542f618eb2309ff4da95f78c946",
+  "production_approved": false,
+  "protected_eng_test_not_accessed": true,
+  "provider_errors_by_type": {},
+  "provider_network_request_count": 3,
+  "provider_request_cap": 17,
+  "report_sha256": "736509340c16fd4f2e50c3f5ef20c3c313a96902d7a4da5392d8dfa9336be3b6",
+  "run_utc": "2026-12-30T15:00:41.469030Z",
+  "schema": "kb3-v3r-forward-shadow-actual-run-v1",
+  "source_chain_sha256": "8ba212b81b7213dfebd89f97cd774cd9a4979b7825b71e94c5005e4bcdcccd61",
+  "source_cipher_sha256": "f0a6174cdf23d1ad148fad067037f68bf1d083b7898c06e496bade2857ba12f8",
+  "source_missing_leagues": {},
+  "source_observation_after_capture_excluded": 0,
+  "unavailable_reasons": {}
+}
