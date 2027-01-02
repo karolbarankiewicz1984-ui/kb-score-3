@@ -1,0 +1,105 @@
+{
+  "M1_training_or_original_gate14_pass": false,
+  "calibration_auto_activated": false,
+  "captured_at_utc": "2027-01-02T14:51:56.022348Z",
+  "evaluation": {
+    "P1_02_status": "BLOCKED_UNTIL_INDEPENDENT_PUBLICATION_PROOF",
+    "aggregate_score": {
+      "brier_sum3": 0.6124290522912914,
+      "log_loss": 1.021870541458719,
+      "n": 199,
+      "reliability_top1": [
+        {
+          "bin": 3,
+          "count": 42,
+          "mean_confidence": 0.3841991056103584,
+          "observed_top1_accuracy": 0.3333333333333333
+        },
+        {
+          "bin": 4,
+          "count": 133,
+          "mean_confidence": 0.4477917336871108,
+          "observed_top1_accuracy": 0.49624060150375937
+        },
+        {
+          "bin": 5,
+          "count": 24,
+          "mean_confidence": 0.5311227424714529,
+          "observed_top1_accuracy": 0.7916666666666666
+        }
+      ],
+      "top1_accuracy": 0.49748743718592964,
+      "top1_ece_10bins": 0.07453827153735904
+    },
+    "as_of_utc": "2027-01-02T14:51:56.182681Z",
+    "candidate": {
+      "automatic_activation": false,
+      "old_candidate_exists_needs_audit": false,
+      "reason": "P1_02_UNATTESTED_PUBLICATION",
+      "requires_independent_exact_bytes_and_github_time": true,
+      "scored_settlements_not_fit_eligible": 199,
+      "state": "BLOCKED_LEGACY_NO_INDEPENDENT_HOST_PROOF"
+    },
+    "diagnostics_available": true,
+    "future_holdout_minimum": 50,
+    "historic_M1_gate14_pass": false,
+    "legacy_host_proof_fit_eligible": false,
+    "new_calibration_candidate": null,
+    "new_holdout_review": null,
+    "original_TEST_leak": false,
+    "production_calibration_activated": false,
+    "schema": "kb3-real-PitchAPI-M0-1X2-settle-logloss-brier-sum3-and-forward-calibration-v1",
+    "scored_independent_matches": 199,
+    "temperature_fit_minimum": 100
+  },
+  "forecast_existing_preflight": {
+    "independently_existing_repo_forecast_hashes": 221,
+    "match_hash_identical": true,
+    "server_first_publication_utc_independently_proven": false
+  },
+  "network_call_count": 4,
+  "no_new_provider_subscription": true,
+  "original_Premier_League_TEST_accessed": false,
+  "original_source_chain_sha256": "9cc83117925942df80e63cbbef8eb4a8d9e9ac1ab3bd46ae6212512297427133",
+  "original_source_cipher_sha256": "caff35f343b1ed32a5f1e5f3cc3b8dd96cf26f0a1e77a9b5d9d5101fe8777053",
+  "original_source_encrypted": true,
+  "persistent_sqlite_after_sha256": "91de6589157a75e44caa1a186254547ab2746d1412fbf175a51f7a3768cb498a",
+  "processed_leagues": [
+    "ESP",
+    "ITA",
+    "GER"
+  ],
+  "receipt_sha256": "ce4bc996b8a01c7d7b01b569a5400c9aa58ce40b30b197e9833d5ee50ab93d86",
+  "schema": "kb3-step14-real-network-postmatch-3league-M0-1x2-scoring-v1",
+  "settlement": {
+    "actual_server_check_at_utc": "2027-01-02T14:51:56.110831Z",
+    "new_settlements": [
+      {
+        "brier_sum3": 0.4665760438809228,
+        "forecast_id": "c96ea57ca571c1e36b50bf377c2292a196604f9946da964cb0fb8319685005f1",
+        "forecast_sha256": "c96ea57ca571c1e36b50bf377c2292a196604f9946da964cb0fb8319685005f1",
+        "frozen_kickoff_utc": "2027-01-02T11:30:00Z",
+        "label_1x2": "1",
+        "league_country": "ITA",
+        "log_loss": 0.8148730691690171,
+        "observed_at_utc": "2027-01-02T14:51:55.902280Z",
+        "provider_match_id": "m_1ZiBX1",
+        "schema": "kb3-real-PitchAPI-M0-1X2-settle-logloss-brier-sum3-and-forward-calibration-v1",
+        "score_away": 1,
+        "score_home": 2,
+        "settlement_sha256": "2a12e0e5ee94e058f961669b178a8c1e184b772d25a0532e21cf7c3fcd029534",
+        "source_sha256": "796980da155a42a0b6121c3315441894ba4f9857f6b2aa72c4d355bbaa9daf50"
+      }
+    ],
+    "newly_settled": 1,
+    "original_M1_gate14_pass": false,
+    "original_PL_2026_27_TEST_used": false,
+    "pending_unsettled": 22,
+    "review_needed": [],
+    "schema": "kb3-real-PitchAPI-M0-1X2-settle-logloss-brier-sum3-and-forward-calibration-v1",
+    "skipped_reason_counts": {
+      "TOO_EARLY": 22
+    },
+    "total_settled": 199
+  }
+}
