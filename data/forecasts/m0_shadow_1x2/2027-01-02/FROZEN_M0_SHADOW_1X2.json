@@ -1,0 +1,115 @@
+{
+  "actual_derived_forecasts": 3,
+  "actual_generated_utc": "2027-01-02T13:53:52.242444Z",
+  "calibration_status": "NOT_STARTED",
+  "eligible_for_betting_claims": false,
+  "historic_provider_original_PIT_verified": false,
+  "individual_forecasts": [
+    {
+      "away": "Roma",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1598.95857,
+        "home": 1440.96319
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 1.3204966289264066,
+        "home": 1.2627824740118532
+      },
+      "feature_cutoff_utc": "2027-01-02T13:53:49.511758Z",
+      "feature_sha256": "9363815a859bd9a1b1c0321dea7bd3de6dd3e8376511b6cf97484f1668f9faee",
+      "feature_snapshot_id": "815d23ce1e56cc90d1c1e2afc18365ff941380aefeae1311f1123a54a53d0b8b",
+      "forecast_sha256": "e14f53ed6a87a59d2c8cda16ad32a3a3ec97dd9b91d93a6cac70c4b8aa534f4d",
+      "generated_at_utc": "2027-01-02T13:53:52.242444Z",
+      "home": "Venezia",
+      "kickoff_utc": "2027-01-05T17:30:00Z",
+      "league": "ITA",
+      "match_id": "m_1Ed9b8",
+      "p_1x2": {
+        "1": 0.3540531566080294,
+        "2": 0.38116846832626866,
+        "X": 0.26477837506570195
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    },
+    {
+      "away": "Monza",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1493.80027,
+        "home": 1449.71609
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 1.195226371755932,
+        "home": 1.3951332060639199
+      },
+      "feature_cutoff_utc": "2027-01-02T13:53:49.511758Z",
+      "feature_sha256": "8850d247e3be8d5e253a5c08488999679017ba9c06234eb5df69c3fc44731569",
+      "feature_snapshot_id": "7b4216e2c2bad580dbc3961bd006d70193f631961d92316a93702d699e4c4055",
+      "forecast_sha256": "4e52f478ebd096c2811a79112d586d8bddba6d644c1b8f50b3f3e038b997f7ea",
+      "generated_at_utc": "2027-01-02T13:53:52.242444Z",
+      "home": "Genoa",
+      "kickoff_utc": "2027-01-05T17:30:00Z",
+      "league": "ITA",
+      "match_id": "m_4Ye5Zt",
+      "p_1x2": {
+        "1": 0.41537581517964095,
+        "2": 0.32171394494180666,
+        "X": 0.2629102398785524
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    },
+    {
+      "away": "Fiorentina",
+      "calibrated": false,
+      "elo_pre_match": {
+        "away": 1438.86311,
+        "home": 1607.88903
+      },
+      "engine": "KB3_ELO_POISSON_M0_V0_1",
+      "evidence_state": "OBSERVED_BEFORE_KICKOFF_NOT_ORIGINAL_HISTORIC_PIT",
+      "expected_goals": {
+        "away": 0.9918972679197069,
+        "home": 1.6811216785557095
+      },
+      "feature_cutoff_utc": "2027-01-02T13:53:49.511758Z",
+      "feature_sha256": "495c7f52ad3f80743c514041c9a17adaa06889082185ab690cd4044f453015d6",
+      "feature_snapshot_id": "a254f2229f96cd5b74d32aeadfbe26c2b476e0a3def9200151d42c7c29abb673",
+      "forecast_sha256": "9dbf8da9205441ffdcbe5680929c016781b77c6b1a434cdf83436df0714de8b0",
+      "generated_at_utc": "2027-01-02T13:53:52.242444Z",
+      "home": "Milan",
+      "kickoff_utc": "2027-01-05T19:45:00Z",
+      "league": "ITA",
+      "match_id": "m_2lO2fv",
+      "p_1x2": {
+        "1": 0.5353684637630038,
+        "2": 0.22257935883123137,
+        "X": 0.2420521774057648
+      },
+      "parameter_status": "ILLUSTRATIVE_UNFITTED_NOT_FOR_BETTING",
+      "params_sha256": "0535d6c0095815eb42937994d7392504ba9a43d588bd256bf8e0e4d029c8a9ff",
+      "phase": "EARLY",
+      "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+      "training_allowed": false
+    }
+  ],
+  "mode": "M0_SHADOW_PROVISIONAL_UNFITTED",
+  "original_2026_27_Premier_League_TEST_touched": false,
+  "original_M1_training_or_calibration": false,
+  "report_sha256": "6890e3e290585f879eb8759265e33a85bb6445f17aa5fdf3fbb583a880e4d305",
+  "schema": "kb3-real-forward-M0-Elo-Poisson-shadow-1x2-v1",
+  "source": "REAL_PITCHAPI_OBSERVED_BEFORE_TARGET_FROM_SQLITE",
+  "total_immutable_forecasts": 221
+}
